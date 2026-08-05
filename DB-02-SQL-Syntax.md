@@ -303,6 +303,126 @@ DELETE FROM emp WHERE deptno = 40;
 
 ---
 
+## WHERE 보조 연산자
+
+### BETWEEN (범위)
+
+```sql
+-- 급여 2000~3000 사이
+SELECT * FROM emp WHERE sal BETWEEN 2000 AND 3000;
+
+-- 날짜 범위
+SELECT * FROM emp WHERE hiredate BETWEEN '1981-01-01' AND '1981-12-31';
+
+-- NOT BETWEEN
+SELECT * FROM emp WHERE sal NOT BETWEEN 2000 AND 3000;
+```
+
+### IN (목록)
+
+```sql
+-- 직무가 MANAGER 또는 ANALYST인 사원
+SELECT * FROM emp WHERE job IN ('MANAGER', 'ANALYST');
+
+-- 부서 10, 20번 사원
+SELECT * FROM emp WHERE deptno IN (10, 20);
+
+-- NOT IN
+SELECT * FROM emp WHERE deptno NOT IN (30);
+```
+
+### IS NULL / IS NOT NULL
+
+```sql
+-- 보너스(comm)가 NULL인 사원
+SELECT ename, comm FROM emp WHERE comm IS NULL;
+
+-- 보너스가 있는 사원
+SELECT ename, comm FROM emp WHERE comm IS NOT NULL;
+```
+
+---
+
+## JOIN
+
+여러 테이블의 데이터를 연결하여 조회.
+
+### INNER JOIN (교집합)
+
+두 테이블 모두에 일치하는 행만 반환.
+
+```sql
+-- 사원 이름과 소속 부서명
+SELECT e.ename, d.dname, d.loc
+FROM emp e
+INNER JOIN dept d ON e.deptno = d.deptno;
+
+-- JOIN + WHERE
+SELECT e.ename, d.dname
+FROM emp e
+INNER JOIN dept d ON e.deptno = d.deptno
+WHERE d.loc = 'DALLAS';
+```
+
+### LEFT JOIN (왼쪽 기준)
+
+왼쪽 테이블 전체 + 오른쪽 일치 행 (없으면 NULL).
+
+```sql
+-- 부서 전체 + 소속 사원 (사원 없는 부서도 표시)
+SELECT d.dname, e.ename
+FROM dept d
+LEFT JOIN emp e ON d.deptno = e.deptno;
+```
+
+### RIGHT JOIN (오른쪽 기준)
+
+오른쪽 테이블 전체 + 왼쪽 일치 행 (없으면 NULL).
+
+```sql
+SELECT d.dname, e.ename
+FROM emp e
+RIGHT JOIN dept d ON e.deptno = d.deptno;
+```
+
+### JOIN 비교
+
+| JOIN 유형 | 결과 |
+|----------|------|
+| INNER JOIN | 양쪽 모두 일치하는 행만 |
+| LEFT JOIN | 왼쪽 전체 + 오른쪽 일치 (없으면 NULL) |
+| RIGHT JOIN | 오른쪽 전체 + 왼쪽 일치 (없으면 NULL) |
+
+---
+
+## 서브쿼리 (SubQuery)
+
+쿼리 안에 포함된 쿼리. 괄호 `()`로 감쌈.
+
+```sql
+-- 전체 평균 급여보다 높은 사원
+SELECT ename, sal
+FROM emp
+WHERE sal > (SELECT AVG(sal) FROM emp);
+
+-- 가장 급여가 높은 사원의 이름
+SELECT ename, sal
+FROM emp
+WHERE sal = (SELECT MAX(sal) FROM emp);
+
+-- 부서 20번 사원과 같은 직무를 가진 사원
+SELECT ename, job
+FROM emp
+WHERE job IN (SELECT DISTINCT job FROM emp WHERE deptno = 20);
+
+-- SELECT 절 서브쿼리 (스칼라 서브쿼리)
+SELECT ename, sal,
+       (SELECT AVG(sal) FROM emp) AS avg_sal
+FROM emp;
+```
+
+---
+
 ## DCL (Data Control Language)
 
 ```sql

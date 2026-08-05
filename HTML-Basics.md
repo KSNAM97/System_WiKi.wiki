@@ -346,3 +346,166 @@ H<sub>2</sub>O   <!-- 아래 첨자: H₂O -->
 | `action` | 데이터를 전송할 서버 URL |
 | `method="get"` | URL에 데이터 포함 (주소창에 노출) |
 | `method="post"` | 본문에 데이터 포함 (보안상 유리) |
+
+---
+
+## 목록 태그 (ul / ol / li)
+
+### 순서 없는 목록 (ul)
+
+```html
+<ul>
+    <li>사과</li>
+    <li>바나나</li>
+    <li>포도</li>
+</ul>
+```
+
+### 순서 있는 목록 (ol)
+
+```html
+<ol>
+    <li>첫 번째</li>
+    <li>두 번째</li>
+    <li>세 번째</li>
+</ol>
+```
+
+### 중첩 목록
+
+```html
+<ul>
+    <li>과일
+        <ul>
+            <li>사과</li>
+            <li>바나나</li>
+        </ul>
+    </li>
+    <li>채소
+        <ul>
+            <li>당근</li>
+            <li>브로콜리</li>
+        </ul>
+    </li>
+</ul>
+```
+
+| 태그 | 설명 |
+|------|------|
+| `<ul>` | 순서 없는 목록 (Unordered List) — 기본 점(●) |
+| `<ol>` | 순서 있는 목록 (Ordered List) — 번호(1, 2, 3...) |
+| `<li>` | 목록 항목 (List Item) — ul/ol 안에서만 사용 |
+
+---
+
+## 테이블 태그 (table)
+
+```html
+<table border="1">
+    <thead>
+        <tr>
+            <th>이름</th>
+            <th>직무</th>
+            <th>급여</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>홍길동</td>
+            <td>개발자</td>
+            <td>3,000,000</td>
+        </tr>
+        <tr>
+            <td>김철수</td>
+            <td>디자이너</td>
+            <td>2,500,000</td>
+        </tr>
+    </tbody>
+</table>
+```
+
+### 셀 병합
+
+```html
+<!-- colspan: 열(가로) 병합 -->
+<td colspan="2">2칸 가로 병합</td>
+
+<!-- rowspan: 행(세로) 병합 -->
+<td rowspan="3">3칸 세로 병합</td>
+```
+
+| 태그 | 설명 |
+|------|------|
+| `<table>` | 테이블 시작 |
+| `<thead>` | 테이블 헤더 행 그룹 |
+| `<tbody>` | 테이블 본문 행 그룹 |
+| `<tr>` | 테이블 행 (Table Row) |
+| `<th>` | 헤더 셀 (굵게, 가운데 정렬) |
+| `<td>` | 데이터 셀 |
+| `colspan` | 열 병합 속성 |
+| `rowspan` | 행 병합 속성 |
+
+---
+
+## 시맨틱 태그 (Semantic Tag)
+
+의미 있는 태그 — 검색엔진 최적화(SEO)와 접근성 향상.
+
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>시맨틱 구조</title>
+</head>
+<body>
+    <header>
+        <h1>사이트 제목</h1>
+        <nav>
+            <ul>
+                <li><a href="#">홈</a></li>
+                <li><a href="#">소개</a></li>
+                <li><a href="#">문의</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section>
+            <h2>주요 섹션</h2>
+            <article>
+                <h3>게시글 제목</h3>
+                <p>게시글 내용입니다.</p>
+            </article>
+        </section>
+
+        <aside>
+            <p>사이드바 (광고, 관련 링크 등)</p>
+        </aside>
+    </main>
+
+    <footer>
+        <p>Copyright 2024. All rights reserved.</p>
+    </footer>
+</body>
+</html>
+```
+
+| 태그 | 역할 |
+|------|------|
+| `<header>` | 페이지 또는 섹션의 머리말 |
+| `<nav>` | 사이트 내 주요 탐색 메뉴 |
+| `<main>` | 페이지 핵심 콘텐츠 (페이지당 1개) |
+| `<section>` | 주제별 콘텐츠 구역 |
+| `<article>` | 독립적으로 배포 가능한 콘텐츠 (뉴스, 블로그 글) |
+| `<aside>` | 본문과 간접적으로 관련된 내용 (사이드바) |
+| `<footer>` | 페이지 또는 섹션의 바닥글 |
+
+### div vs 시맨틱 태그
+
+| 구분 | div | 시맨틱 태그 |
+|------|-----|------------|
+| 의미 | 없음 (범용 컨테이너) | 역할 명확히 표현 |
+| SEO | 불리 | 유리 |
+| 접근성 | 낮음 | 높음 (스크린리더 지원) |
+| 가독성 | 낮음 | 높음 |
