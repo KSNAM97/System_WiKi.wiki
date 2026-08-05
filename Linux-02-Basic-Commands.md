@@ -469,16 +469,37 @@ ss -t state established
 
 Rocky 9까지 주로 사용. Rocky 10부터 기본 설치에서 제외 (`dnf install net-tools`로 설치 가능).
 
+### 옵션 설명
+
+| 옵션 | 의미 |
+|------|------|
+| `-l` | 리스닝(LISTEN) 상태 소켓만 |
+| `-n` | 호스트명 대신 숫자(IP:포트)로 출력 |
+| `-t` | TCP 소켓만 |
+| `-u` | UDP 소켓만 |
+| `-p` | 소켓을 사용 중인 프로세스 이름/PID 출력 |
+| `-a` | 모든 소켓 (LISTEN + ESTABLISHED 등) |
+| `-r` | 라우팅 테이블 출력 |
+
 ```bash
-netstat -tuln     # 리스닝 포트 (ss -tuln과 동일한 역할)
-netstat -an       # 모든 연결
-netstat -r        # 라우팅 테이블 (ip route와 동일)
-netstat -p        # 프로세스 이름 포함
+netstat -lntp              # TCP 리스닝 포트 + 프로세스 (가장 자주 사용)
+netstat -lnup              # UDP 리스닝 포트 + 프로세스
+netstat -lntup             # TCP+UDP 리스닝 포트 + 프로세스
+netstat -an                # 모든 소켓 (연결 포함)
+netstat -r                 # 라우팅 테이블
+
+# 특정 포트 필터링
+netstat -lntp | grep :3306   # MySQL 포트 확인
+netstat -lntp | grep :80     # HTTP 포트 확인
+netstat -lntp | grep :22     # SSH 포트 확인
 ```
+
+### ss vs netstat 비교
 
 | 구 명령어 | 대체 명령어 |
 |---------|-----------|
-| `netstat -tuln` | `ss -tuln` |
+| `netstat -lntp` | `ss -lntp` |
+| `netstat -lntp \| grep :3306` | `ss -lntp \| grep :3306` |
 | `netstat -an` | `ss -an` |
 | `netstat -r` | `ip route` |
 | `ifconfig` | `ip addr` |
@@ -492,6 +513,7 @@ LiSt Open Files. 프로세스가 열고 있는 파일, 소켓, 포트를 확인�
 ```bash
 lsof -i            # 네트워크 연결 전체
 lsof -i :80        # 80번 포트를 사용 중인 프로세스
+lsof -i :3306      # MySQL 포트 확인
 lsof -i :22        # SSH 포트 확인
 lsof -i TCP        # TCP 연결만
 lsof -p 1234       # PID 1234가 열고 있는 파일
@@ -503,4 +525,207 @@ lsof /var/log/messages  # 특정 파일을 연 프로세스
 # 포트 충돌 시 어떤 프로세스가 사용 중인지 확인
 lsof -i :8080
 ss -tulnp | grep :8080
+netstat -lntp | grep :8080
+```
+
+---
+
+## 서비스 상태 확인 (systemctl)
+
+```bash
+systemctl status httpd          # 서비스 상태 + 최근 로그
+systemctl status sshd
+systemctl is-active httpd       # active / inactive 출력
+systemctl is-enabled httpd      # enabled / disabled 출력
+systemctl list-units --type=service             # 실행 중인 서비스 목록
+systemctl list-units --type=service --all       # 전체 서비스 (중지 포함)
+systemctl list-unit-files --type=service        # 자동시작 설정 목록
+```
+
+```bash
+# 서비스 제어
+systemctl start httpd
+systemctl stop httpd
+systemctl restart httpd
+systemctl reload httpd          # 설정 재로드 (재시작 없이)
+systemctl enable httpd          # 부팅 시 자동시작 등록
+systemctl disable httpd         # 자동시작 해제
+```
+
+---
+
+## 로그 확인 (journalctl)
+
+systemd 기반 통합 로그 조회 명령어.
+
+```bash
+journalctl -u httpd             # 특정 서비스 로그
+journalctl -u httpd -f          # 실시간 로그 (tail -f 역할)
+journalctl -u httpd --since "1 hour ago"
+journalctl -u httpd --since "2024-01-01" --until "2024-01-02"
+journalctl -xe                  # 오류 발생 직후 전체 로그 (부팅 오류 등)
+journalctl -p err               # 에러 레벨 이상만 출력
+journalctl --disk-usage         # 로그 디스크 사용량
+journalctl -b                   # 현재 부팅 이후 로그
+journalctl -b -1                # 이전 부팅 로그
+```
+
+---
+
+## 시스템 자원 상태 확인
+
+### 메모리 (free)
+
+```bash
+free -h             # 메모리/스왑 사용량 (보기 쉬운 단위)
+free -m             # MB 단위
+free -s 2           # 2초마다 반복 출력
+```
+
+```
+              total   used   free   shared  buff/cache  available
+Mem:           15Gi   3.2Gi  8.1Gi   312Mi      3.9Gi      11Gi
+Swap:         2.0Gi      0B  2.0Gi
+```
+
+### 디스크 사용량 (df / du)
+
+```bash
+df -h               # 파티션별 디스크 사용량
+df -h /             # 루트 파티션만
+df -i               # inode 사용량 확인
+
+du -sh /var/log     # 특정 디렉터리 전체 크기
+du -sh /*           # 루트 하위 디렉터리별 크기
+du -sh /var/log/* | sort -rh | head -10   # 큰 것부터 10개
+```
+
+### CPU / 부하 (uptime / vmstat)
+
+```bash
+uptime              # 현재 시간, 가동 시간, 로드 평균
+# 출력 예: 10:30:01 up 5 days, 2:10, 2 users, load average: 0.15, 0.10, 0.08
+#          로드 평균: 1분/5분/15분 평균 (CPU 코어 수보다 크면 과부하)
+
+vmstat 1 5          # 1초 간격으로 5회 CPU/메모리/IO 상태 출력
+vmstat -s           # 시스템 전체 메모리 통계 요약
+```
+
+### CPU 정보
+
+```bash
+lscpu               # CPU 아키텍처, 코어 수, 소켓 수 등
+nproc               # 사용 가능한 CPU 코어 수
+cat /proc/cpuinfo   # 상세 CPU 정보
+```
+
+---
+
+## 네트워크 상태 확인 (ip)
+
+```bash
+ip addr             # IP 주소 / 인터페이스 상태 (ifconfig 대체)
+ip addr show ens160 # 특정 인터페이스만
+ip link show        # 인터페이스 링크 상태
+ip route            # 라우팅 테이블 (route -n 대체)
+ip route show default   # 기본 게이트웨이 확인
+ip neigh            # ARP 캐시 (arp -n 대체)
+```
+
+```bash
+# 네트워크 연결 테스트
+ping -c 4 8.8.8.8           # ICMP 연결 확인 (4회)
+ping -c 4 google.com        # DNS 해석 + 연결 확인
+traceroute 8.8.8.8          # 경로 추적
+tracepath 8.8.8.8           # traceroute 대체 (root 불필요)
+
+# HTTP 응답 확인
+curl -I http://localhost     # HTTP 헤더만 확인
+curl -v http://localhost     # 상세 요청/응답
+curl http://localhost/index.html
+wget -q -O /dev/null http://localhost   # 다운로드 없이 응답 확인
+```
+
+---
+
+## 방화벽 상태 확인 (firewall-cmd)
+
+```bash
+firewall-cmd --state                    # 방화벽 실행 상태
+firewall-cmd --list-all                 # 현재 zone 전체 규칙
+firewall-cmd --list-services            # 허용된 서비스 목록
+firewall-cmd --list-ports               # 허용된 포트 목록
+firewall-cmd --get-active-zones         # 활성 zone 확인
+
+# 포트/서비스 추가 (--permanent: 영구 적용, 이후 --reload 필요)
+firewall-cmd --permanent --add-service=http
+firewall-cmd --permanent --add-port=3306/tcp
+firewall-cmd --reload
+```
+
+---
+
+## SELinux 상태 확인
+
+```bash
+getenforce          # Enforcing / Permissive / Disabled 출력
+sestatus            # SELinux 상태 상세 정보
+sestatus -v         # 더 자세한 정보
+
+# 임시 변경 (재부팅 후 원래대로)
+setenforce 0        # Permissive 모드로 (로그만, 차단 안 함)
+setenforce 1        # Enforcing 모드로 복귀
+
+# 영구 변경: /etc/selinux/config 에서 SELINUX= 값 수정
+```
+
+---
+
+## 부팅 / 하드웨어 정보
+
+```bash
+# 시스템 정보
+uname -r            # 커널 버전
+uname -a            # 전체 시스템 정보
+hostnamectl         # 호스트명, OS, 커널 버전 한 번에
+cat /etc/os-release # OS 버전 상세
+
+# 하드웨어 정보
+lsblk               # 블록 장치(디스크/파티션) 트리 구조
+lsblk -f            # 파일시스템 포함
+lspci               # PCI 장치 목록 (그래픽카드, NIC 등)
+lsusb               # USB 장치 목록
+dmidecode -t memory # 메모리 슬롯/용량 정보 (root 필요)
+
+# 부팅 메시지
+dmesg               # 커널 링 버퍼 메시지 전체
+dmesg | tail -20    # 최근 20줄
+dmesg | grep -i error   # 에러 메시지 필터
+dmesg -T            # 타임스탬프 포함
+```
+
+---
+
+## 포트 점유 확인 — 종합 패턴
+
+특정 포트가 열려 있는지, 어떤 프로세스가 사용 중인지 확인하는 실무 패턴.
+
+```bash
+# MySQL(3306) 예시 — 세 가지 방법 중 하나 사용
+netstat -lntp | grep :3306
+ss -lntp | grep :3306
+lsof -i :3306
+
+# HTTP(80)
+netstat -lntp | grep :80
+ss -tulnp | grep :80
+
+# 모든 리스닝 포트 한 번에
+ss -lntp
+netstat -lntp
+
+# 프로세스명으로 포트 확인
+ss -lntp | grep mysqld
+ss -lntp | grep httpd
+ss -lntp | grep sshd
 ```

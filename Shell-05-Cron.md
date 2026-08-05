@@ -249,3 +249,90 @@ run-parts --test /etc/cron.daily
 grep cron /var/log/cron | tail -20
 journalctl -u crond --since "1 hour ago"
 ```
+
+---
+
+## cron 환경변수 설정
+
+cron은 로그인 쉘과 다른 최소 환경에서 실행되므로 PATH가 달라 스크립트가 실패하는 경우가 많다.
+
+```bash
+# crontab -e 상단에 환경변수 선언
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=admin@example.com    # 오류 발생 시 메일 수신 (빈 값이면 메일 안 보냄)
+MAILTO=""                   # 메일 발송 비활성화
+
+# 실제 crontab 예시 (상단에 환경변수 선언)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=""
+
+0 3 * * * /scripts/backup.sh >> /var/log/backup.log 2>&1
+```
+
+> **팁**: 스크립트 내부에서도 명령어 절대경로를 사용하면 PATH 문제를 방지할 수 있다.  
+> `tar`, `find` 대신 `/bin/tar`, `/usr/bin/find` 형식으로 작성.
+
+### cron 접근 제어
+
+```bash
+# /etc/cron.allow  : 이 파일이 있으면, 파일에 적힌 사용자만 crontab 사용 가능
+# /etc/cron.deny   : 이 파일이 있으면, 파일에 적힌 사용자는 crontab 사용 불가
+
+# cron.allow 존재 시 → 목록에 있는 사용자만 허용
+echo "user1" >> /etc/cron.allow
+
+# cron.deny 존재 시 → 목록에 없는 사용자는 모두 허용
+echo "baduser" >> /etc/cron.deny
+```
+
+---
+
+## at (일회성 예약 실행)
+
+cron이 반복 실행이라면, `at`은 **지정한 시각에 한 번만** 명령을 실행한다.
+
+```bash
+# at 설치 (없는 경우)
+dnf install -y at
+systemctl start atd
+systemctl enable atd
+```
+
+### at 기본 사용법
+
+```bash
+# 특정 시각에 실행
+at 02:30
+at> /scripts/backup.sh
+at> 		# Ctrl+D 로 입력 종료
+
+# 날짜/시간 지정
+at 14:00 2026-12-31
+at noon tomorrow          # 내일 정오
+at midnight               # 자정
+at now + 30 minutes       # 지금부터 30분 후
+at now + 2 hours          # 2시간 후
+at now + 1 day            # 1일 후
+
+# 파일로 명령 전달
+at now + 10 minutes < /scripts/task.sh
+```
+
+### at 작업 관리
+
+```bash
+atq              # 예약된 작업 목록 확인
+at -l            # atq와 동일
+
+atrm 3           # 작업 번호 3번 삭제
+at -d 3          # atrm과 동일
+```
+
+### at 접근 제어
+
+```bash
+# /etc/at.allow  : 이 파일이 있으면, 목록에 있는 사용자만 at 사용 가능
+# /etc/at.deny   : 이 파일이 있으면, 목록에 없는 사용자는 모두 사용 가능
+```

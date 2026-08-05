@@ -46,6 +46,96 @@ ssh -v root@서버IP         # 디버그 모드
 
 ---
 
+## SSH 키 기반 인증
+
+비밀번호 없이 공개키/개인키 쌍으로 인증. 보안성이 높고 자동화 스크립트에 필수.
+
+### 키 생성 (클라이언트에서)
+
+```bash
+# RSA 4096비트 키 쌍 생성
+ssh-keygen -t rsa -b 4096
+
+# 저장 경로: 기본값 ~/.ssh/id_rsa (개인키), ~/.ssh/id_rsa.pub (공개키)
+# 패스프레이즈: 비워두면 비밀번호 없이 접속 가능
+
+# 키 목록 확인
+ls -l ~/.ssh/
+# id_rsa      ← 개인키 (절대 공유 금지, 권한 600 필수)
+# id_rsa.pub  ← 공개키 (서버에 등록)
+```
+
+### 공개키 서버에 등록
+
+```bash
+# 방법1: ssh-copy-id (자동, 권장)
+ssh-copy-id user@서버IP
+ssh-copy-id -i ~/.ssh/id_rsa.pub user@서버IP
+
+# 방법2: 수동 복사
+cat ~/.ssh/id_rsa.pub | ssh user@서버IP 'cat >> ~/.ssh/authorized_keys'
+
+# 서버에서 직접 작성
+mkdir -p ~/.ssh
+vi ~/.ssh/authorized_keys    # 공개키 내용 붙여넣기
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+```
+
+### 키 인증 접속 테스트
+
+```bash
+ssh user@서버IP              # 비밀번호 없이 접속
+ssh -i ~/.ssh/id_rsa user@서버IP   # 키 파일 명시
+```
+
+### sshd_config 키 인증 설정
+
+```bash
+vi /etc/ssh/sshd_config
+
+PubkeyAuthentication yes          # 공개키 인증 허용
+AuthorizedKeysFile .ssh/authorized_keys
+PasswordAuthentication no         # 비밀번호 인증 비활성화 (키만 허용 시)
+
+systemctl restart sshd
+```
+
+---
+
+## ~/.ssh/config (클라이언트 설정)
+
+자주 접속하는 서버를 별칭으로 등록해 접속 편의성을 높인다.
+
+```bash
+vi ~/.ssh/config
+```
+
+```
+# 서버 별칭 설정
+Host web1
+    HostName 192.168.10.100
+    User root
+    Port 22
+    IdentityFile ~/.ssh/id_rsa
+
+Host db-server
+    HostName 192.168.10.200
+    User dbadmin
+    Port 2222
+    IdentityFile ~/.ssh/id_rsa
+```
+
+```bash
+# 등록 후 단축 접속
+ssh web1
+ssh db-server
+
+chmod 600 ~/.ssh/config    # 권한 설정 필수
+```
+
+---
+
 ## SCP (Secure Copy)
 
 SSH를 이용한 파일 전송
