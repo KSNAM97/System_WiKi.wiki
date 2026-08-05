@@ -209,6 +209,95 @@ PS1='[\u@\h \W]\$ '
 source ~/.bashrc
 ```
 
+## 변수 기본값 / 조건부 확장
+
+변수가 없거나 빈 값일 때 대체 값을 제공하는 패턴.
+
+| 구문 | 의미 |
+|------|------|
+| `${var:-default}` | var가 없거나 빈 값이면 default 사용 (변수는 변경 안 됨) |
+| `${var:=default}` | var가 없거나 빈 값이면 default로 설정하고 사용 |
+| `${var:+value}` | var가 있으면 value 사용, 없으면 빈 값 |
+| `${var:?message}` | var가 없으면 오류 메시지 출력 후 종료 |
+
+```bash
+# ${var:-default}  -- 가장 자주 사용
+name=""
+echo "${name:-홍길동}"    # 홍길동 (name은 여전히 빈 값)
+
+# 함수 인자 기본값
+backup() {
+    local dest="${1:-/backup}"
+    echo "백업 위치: $dest"
+}
+backup              # 백업 위치: /backup
+backup /tmp/bak     # 백업 위치: /tmp/bak
+
+# ${var:=default}
+unset COLOR
+echo "${COLOR:=blue}"   # blue
+echo $COLOR             # blue (변수도 변경됨)
+
+# ${var:?message} -- 필수 변수 검증
+echo "${DB_HOST:?DB_HOST 환경변수를 설정하세요}"
+```
+
+---
+
+## readonly (읽기 전용 변수)
+
+한 번 설정하면 변경/삭제할 수 없는 상수 선언.
+
+```bash
+readonly MAX_RETRY=3
+readonly LOG_DIR=/var/log/myapp
+
+echo $MAX_RETRY         # 3
+MAX_RETRY=5             # 오류: readonly variable
+
+# 읽기 전용 변수 목록 확인
+readonly -p
+
+# 환경 변수로 export + readonly
+readonly -x APP_VERSION="1.0.0"
+```
+
+---
+
+## 특수 변수
+
+| 변수 | 의미 |
+|------|------|
+| `$?` | 직전 명령의 종료 코드 (0=성공, 1~=실패) |
+| `$$` | 현재 쉘의 PID |
+| `$!` | 마지막 백그라운드 프로세스의 PID |
+| `$0` | 스크립트 이름 |
+| `$1`~`$9` | 위치 매개변수 (인자) |
+| `$#` | 인자 개수 |
+| `$@` | 모든 인자 (각각 독립) |
+| `$*` | 모든 인자 (하나의 문자열) |
+
+```bash
+# $? 종료 코드 활용
+ls /tmp
+echo $?          # 0 (성공)
+ls /존재안함
+echo $?          # 2 (실패)
+
+# 종료 코드로 분기
+if [ $? -eq 0 ]; then
+    echo "성공"
+else
+    echo "실패"
+fi
+
+# $$ 현재 PID - 임시 파일 이름에 활용
+tmpfile="/tmp/myapp_$$.tmp"
+echo "임시파일: $tmpfile"
+```
+
+---
+
 ### date 명령어 형식
 
 ```bash

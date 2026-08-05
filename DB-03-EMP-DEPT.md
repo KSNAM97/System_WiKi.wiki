@@ -314,3 +314,210 @@ FROM emp e
 INNER JOIN dept d ON e.deptno = d.deptno
 WHERE d.loc = 'DALLAS';
 ```
+
+---
+
+## LEFT JOIN / RIGHT JOIN
+
+INNER JOIN은 두 테이블에 모두 있는 행만 반환. OUTER JOIN은 한쪽에만 있는 행도 포함.
+
+```sql
+-- LEFT JOIN: 왼쪽(customer) 전체 + 오른쪽(orders) 매칭 없으면 NULL
+SELECT c.name, o.product, o.amount
+FROM customer c
+LEFT JOIN orders o ON c.customer_id = o.customer_id;
+-- 주문이 없는 고객도 포함, 주문 관련 컬럼은 NULL
+
+-- RIGHT JOIN: 오른쪽(orders) 전체 + 왼쪽(customer) 매칭 없으면 NULL
+SELECT c.name, o.product
+FROM customer c
+RIGHT JOIN orders o ON c.customer_id = o.customer_id;
+
+-- 주문한 적 없는 고객만 조회 (LEFT JOIN + IS NULL)
+SELECT c.name
+FROM customer c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.customer_id IS NULL;
+
+-- emp-dept LEFT JOIN (부서가 없는 사원도 출력)
+SELECT e.ename, e.deptno, d.dname
+FROM emp e
+LEFT JOIN dept d ON e.deptno = d.deptno;
+```
+
+### JOIN 종류 비교
+
+| 종류 | 설명 |
+|------|------|
+| `INNER JOIN` | 두 테이블 모두 일치하는 행만 |
+| `LEFT JOIN` | 왼쪽 테이블 전체 + 오른쪽 일치 행 |
+| `RIGHT JOIN` | 오른쪽 테이블 전체 + 왼쪽 일치 행 |
+
+---
+
+## DISTINCT (중복 제거)
+
+```sql
+-- 직무 종류만 조회 (중복 제거)
+SELECT DISTINCT job FROM emp;
+
+-- 부서번호 목록 (중복 제거)
+SELECT DISTINCT deptno FROM emp ORDER BY deptno;
+
+-- 여러 컬럼 조합의 중복 제거
+SELECT DISTINCT job, deptno FROM emp ORDER BY deptno, job;
+```
+
+---
+
+## NULL 처리
+
+```sql
+-- comm이 NULL인 사원 조회
+SELECT ename, comm FROM emp WHERE comm IS NULL;
+
+-- comm이 NULL이 아닌 사원
+SELECT ename, comm FROM emp WHERE comm IS NOT NULL;
+
+-- NULL을 0으로 대체 (IFNULL)
+SELECT ename, sal, IFNULL(comm, 0) AS comm FROM emp;
+
+-- NULL 포함 합계 계산
+SELECT ename, sal + IFNULL(comm, 0) AS total FROM emp;
+
+-- COALESCE: 여러 값 중 NULL이 아닌 첫 번째 값 반환
+SELECT ename, COALESCE(comm, 0) AS comm FROM emp;
+```
+
+---
+
+## DML (INSERT / UPDATE / DELETE)
+
+### INSERT — 데이터 삽입
+
+```sql
+-- 단일 행 삽입
+INSERT INTO dept (deptno, dname, loc)
+VALUES (50, 'IT', 'SEOUL');
+
+-- 컬럼 생략 (전체 컬럼 순서대로)
+INSERT INTO dept VALUES (60, 'HR', 'BUSAN');
+
+-- 여러 행 동시 삽입
+INSERT INTO dept VALUES
+(70, 'FINANCE', 'INCHEON'),
+(80, 'LEGAL',   'DAEGU');
+```
+
+### UPDATE — 데이터 수정
+
+```sql
+-- 특정 조건의 행 수정
+UPDATE emp SET sal = 3500 WHERE empno = 7369;
+
+-- 여러 컬럼 동시 수정
+UPDATE emp SET sal = 3000, comm = 500 WHERE ename = 'SMITH';
+
+-- 계산식 사용
+UPDATE emp SET sal = sal * 1.1 WHERE deptno = 20;
+
+-- 전체 행 수정 (WHERE 없이 → 주의!)
+UPDATE emp SET comm = 0;
+```
+
+### DELETE — 데이터 삭제
+
+```sql
+-- 조건에 맞는 행 삭제
+DELETE FROM emp WHERE empno = 9999;
+
+-- 특정 부서 사원 삭제
+DELETE FROM emp WHERE deptno = 50;
+
+-- 전체 삭제 (WHERE 없이 → 주의!)
+DELETE FROM emp;
+
+-- TRUNCATE: 전체 삭제 (DELETE보다 빠름, 롤백 불가)
+TRUNCATE TABLE emp;
+```
+
+---
+
+## 문자열 함수
+
+```sql
+-- 대/소문자 변환
+SELECT UPPER(ename) FROM emp;     -- SMITH → SMITH (이미 대문자)
+SELECT LOWER(ename) FROM emp;     -- SMITH → smith
+SELECT UPPER('hello')             -- HELLO
+
+-- 문자열 길이
+SELECT ename, LENGTH(ename) FROM emp;
+SELECT ename FROM emp WHERE LENGTH(ename) = 5;  -- 이름이 5글자
+
+-- 부분 문자열
+SELECT SUBSTRING('HELLO WORLD', 1, 5);   -- HELLO (1번째부터 5글자)
+SELECT SUBSTR(ename, 1, 3) FROM emp;     -- 이름 앞 3글자
+
+-- 공백 제거
+SELECT TRIM('  hello  ');      -- 'hello'
+SELECT LTRIM('  hello  ');     -- 'hello  '
+SELECT RTRIM('  hello  ');     -- '  hello'
+
+-- 문자열 연결
+SELECT CONCAT(ename, ' (', job, ')') FROM emp;   -- SMITH (CLERK)
+
+-- 문자열 치환
+SELECT REPLACE(ename, 'A', '*') FROM emp;   -- ALLEN → *LLEN
+
+-- 문자열 위치
+SELECT LOCATE('LL', 'ALLEN');   -- 2 (LL이 2번째 위치)
+```
+
+---
+
+## 날짜 함수
+
+```sql
+-- 현재 날짜/시간
+SELECT NOW();             -- 2026-08-05 10:30:00
+SELECT CURDATE();         -- 2026-08-05
+SELECT CURTIME();         -- 10:30:00
+
+-- 날짜 구성 요소 추출
+SELECT YEAR(hiredate), MONTH(hiredate), DAY(hiredate) FROM emp;
+SELECT YEAR(hiredate) AS 입사년도 FROM emp WHERE ename = 'SMITH';
+
+-- 날짜 차이 계산
+SELECT ename, hiredate,
+       DATEDIFF(CURDATE(), hiredate) AS 근무일수
+FROM emp;
+
+-- 날짜 포맷 변환
+SELECT DATE_FORMAT(hiredate, '%Y년 %m월 %d일') AS 입사일 FROM emp;
+SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s');
+
+-- 날짜 더하기/빼기
+SELECT DATE_ADD(hiredate, INTERVAL 1 YEAR) FROM emp;   -- 1년 후
+SELECT DATE_SUB(NOW(), INTERVAL 30 DAY);               -- 30일 전
+```
+
+---
+
+## 숫자 함수
+
+```sql
+-- 반올림 / 올림 / 내림
+SELECT ROUND(sal, 0) FROM emp;          -- 소수점 반올림
+SELECT ROUND(1234.567, 1);              -- 1234.6
+SELECT CEIL(1.1);                       -- 2 (올림)
+SELECT FLOOR(1.9);                      -- 1 (내림)
+
+-- 절댓값 / 나머지
+SELECT ABS(-1500);                      -- 1500
+SELECT MOD(10, 3);                      -- 1 (10 % 3)
+SELECT 10 % 3;                          -- 1 (동일)
+
+-- 집계 함수
+SELECT COUNT(*), SUM(sal), AVG(sal), MAX(sal), MIN(sal) FROM emp;
+```

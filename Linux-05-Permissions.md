@@ -152,3 +152,49 @@ drwxrws---. 2 root team1 ...
 | Set-GID | 2xxx | `chmod 2770 dir` |
 | Sticky Bit | 1xxx | `chmod 1777 dir` |
 | 복합 | 6xxx, 7xxx | `chmod 6755 file` (UID+GID) |
+
+---
+
+## ACL (Access Control List)
+
+기본 `rwx` 권한보다 세밀하게 특정 사용자/그룹에 개별 권한을 부여.
+
+```bash
+# ACL 확인
+getfacl file.txt
+getfacl /data/
+
+# 특정 사용자에게 읽기/쓰기 권한 부여
+setfacl -m u:user1:rw file.txt
+
+# 특정 그룹에게 읽기 권한 부여
+setfacl -m g:devteam:r /data/
+
+# 기본 ACL 설정 (디렉터리 내 신규 파일에 자동 적용)
+setfacl -d -m u:user1:rw /shared/
+
+# 재귀 적용
+setfacl -R -m u:user1:rx /data/
+
+# 특정 사용자 ACL 제거
+setfacl -x u:user1 file.txt
+
+# 모든 ACL 초기화
+setfacl -b file.txt
+```
+
+### getfacl 출력 예시
+
+```
+# file: file.txt
+# owner: root
+# group: root
+user::rw-          ← 소유자
+user:user1:rw-     ← user1에게 ACL로 부여된 권한
+group::r--         ← 그룹
+mask::rw-          ← 유효 권한 마스크
+other::r--         ← 기타
+```
+
+> **ACL 활성화**: 파일시스템이 ACL을 지원해야 한다. ext4/xfs는 기본으로 지원.  
+> `ls -l`에서 권한 뒤에 `+`가 붙으면 ACL이 적용된 파일이다. (`-rw-rw-r--+`)

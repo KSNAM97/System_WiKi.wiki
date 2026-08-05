@@ -128,3 +128,73 @@ vi +42 /etc/named.conf    # 42번 줄에서 파일 열기
 vi -R /etc/passwd
 view /etc/passwd
 ```
+
+---
+
+## 비주얼 모드 (Visual Mode)
+
+텍스트를 마우스 없이 블록 선택할 때 사용.
+
+| 키 | 동작 |
+|----|------|
+| `v` | 문자 단위 비주얼 모드 |
+| `V` | 줄 단위 비주얼 모드 |
+| `Ctrl+v` | 블록(열) 단위 비주얼 모드 |
+
+```
+비주얼 모드 진입 → 방향키로 영역 선택 → 작업 수행
+  y  : 선택 영역 복사
+  d  : 선택 영역 삭제
+  >  : 들여쓰기
+  <  : 내어쓰기
+  ~  : 대/소문자 전환
+```
+
+```bash
+# 활용 예
+# 여러 줄 앞에 # 주석 추가: Ctrl+v → 줄 선택 → I → # → Esc
+# 여러 줄 삭제: V → 줄 선택 → d
+```
+
+---
+
+## 외부 명령 실행 (:!)
+
+라인 명령 모드에서 vi를 종료하지 않고 셸 명령을 실행한다.
+
+```
+:!ls -l           # 현재 디렉터리 목록 확인
+:!cat /etc/hosts  # 다른 파일 내용 확인
+:!systemctl status httpd   # 서비스 상태 확인
+
+:r /etc/hosts     # 다른 파일 내용을 현재 커서 아래에 삽입
+:r !date          # 명령 결과를 커서 아래에 삽입
+```
+
+---
+
+## ~/.vimrc 설정 파일
+
+vim 시작 시 자동으로 적용되는 사용자 설정 파일.
+
+```bash
+vi ~/.vimrc
+```
+
+```vim
+set number          " 줄 번호 표시
+set tabstop=4       " 탭 크기 4칸
+set shiftwidth=4    " 들여쓰기 4칸
+set expandtab       " 탭을 스페이스로 변환
+set autoindent      " 자동 들여쓰기
+set hlsearch        " 검색 결과 하이라이트
+set ignorecase      " 검색 시 대소문자 구분 안 함
+set smartcase       " 대문자 포함 시 대소문자 구분
+syntax on           " 문법 강조 활성화
+set cursorline      " 현재 줄 강조
+```
+
+```bash
+# 적용 확인
+source ~/.vimrc   # 또는 vim 재시작
+```

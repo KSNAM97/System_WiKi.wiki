@@ -1,5 +1,23 @@
 # 파티션과 마운트 (Partition & Mount)
 
+## 파티션 테이블 종류 (MBR vs GPT)
+
+| 항목 | MBR | GPT |
+|------|-----|-----|
+| 최대 디스크 크기 | 2TB | 8ZB (사실상 무제한) |
+| 최대 파티션 수 | 4개 기본 (확장 파티션으로 추가 가능) | 128개 |
+| 부트 방식 | BIOS | UEFI (BIOS 호환도 가능) |
+| 도구 | `fdisk` | `gdisk`, `parted` |
+| 복구 정보 | 단일 MBR | GPT 헤더 앞뒤 이중 저장 |
+
+```bash
+# 파티션 테이블 확인
+fdisk -l /dev/sdb          # MBR/GPT 모두 표시
+parted /dev/sdb print      # 상세 정보
+```
+
+---
+
 ## 파티션 개념
 
 하나의 물리적 디스크를 논리적으로 나누는 것
@@ -123,6 +141,19 @@ UUID=xxxx-xxxx    /data    ext4    defaults    0    0
 | dump | 백업 여부 (0=미사용, 1=사용) |
 | fsck | 부팅 시 파일시스템 검사 순서 (0=생략) |
 
+### 주요 마운트 옵션
+
+| 옵션 | 설명 |
+|------|------|
+| `defaults` | rw, suid, dev, exec, auto, nouser, async 조합 |
+| `ro` | 읽기 전용 |
+| `rw` | 읽기/쓰기 |
+| `noexec` | 실행 파일 실행 금지 |
+| `nosuid` | Set-UID/GID 비트 무시 |
+| `noauto` | `mount -a` 시 자동 마운트 제외 |
+| `nofail` | 마운트 실패해도 부팅 계속 진행 |
+| `_netdev` | 네트워크 연결 후 마운트 (NFS 등에 사용) |
+
 ### UUID 확인
 
 ```bash
@@ -138,6 +169,89 @@ mount -a
 
 # 오류 확인
 mount -av
+```
+
+---
+
+## ext4 vs xfs 비교
+
+| 항목 | ext4 | xfs |
+|------|------|-----|
+| 최대 파일 크기 | 16TB | 8EB |
+| 최대 볼륨 크기 | 1EB | 8EB |
+| 복구 속도 | 느림 | 빠름 |
+| 축소 | 가능 (`resize2fs`) | **불가** |
+| 기본 파일시스템 | Ubuntu 계열 | **RHEL/Rocky 계열** |
+| 저널링 | O | O |
+
+---
+
+## 스왑 (Swap)
+
+물리 메모리가 부족할 때 디스크 공간을 임시 메모리처럼 사용하는 영역.
+
+### 스왑 파티션 설정
+
+```bash
+# 1. 파티션 생성 (fdisk에서 타입을 Linux swap으로 변경)
+fdisk /dev/sdb
+# n → p → 번호 → 크기 → t → 82(Linux swap) → w
+
+# 2. 스왑 포맷
+mkswap /dev/sdb2
+
+# 3. 스왑 활성화
+swapon /dev/sdb2
+
+# 4. 스왑 확인
+swapon -s
+free -h
+
+# 5. 비활성화
+swapoff /dev/sdb2
+```
+
+### 스왑 파일 생성 (파티션 없이)
+
+```bash
+# 1. 스왑 파일 생성 (2GB)
+dd if=/dev/zero of=/swapfile bs=1M count=2048
+
+# 2. 권한 설정 (root만 읽기/쓰기)
+chmod 600 /swapfile
+
+# 3. 스왑 포맷
+mkswap /swapfile
+
+# 4. 활성화
+swapon /swapfile
+
+# 5. /etc/fstab에 등록 (영구)
+echo "/swapfile none swap defaults 0 0" >> /etc/fstab
+```
+
+---
+
+## 파일시스템 검사 및 복구
+
+### ext4 파일시스템 — fsck
+
+```bash
+# 마운트 해제 후 검사 (마운트 상태에서 실행 금지)
+umount /dev/sdb1
+fsck /dev/sdb1
+fsck -y /dev/sdb1      # 모든 질문에 yes 자동 응답
+fsck -n /dev/sdb1      # 읽기 전용 검사 (수정 안 함)
+e2fsck -f /dev/sdb1    # 강제 검사
+```
+
+### xfs 파일시스템 — xfs_repair
+
+```bash
+umount /dev/sdb1
+xfs_repair /dev/sdb1       # 검사 및 복구
+xfs_repair -n /dev/sdb1    # 읽기 전용 (수정 안 함)
+xfs_check /dev/sdb1        # 검사만 (구형, xfs_repair -n 권장)
 ```
 
 ---

@@ -268,3 +268,128 @@ x=5
 y=2
 (( y == 5 )) || echo "FAIL"
 ```
+
+---
+
+## 5) 리다이렉션 (Redirection)
+
+명령의 표준 입력/출력/에러를 파일이나 다른 곳으로 돌린다.
+
+### 파일 디스크립터
+
+| 번호 | 이름 | 기본 방향 |
+|------|------|---------|
+| 0 | stdin (표준 입력) | 키보드 |
+| 1 | stdout (표준 출력) | 화면 |
+| 2 | stderr (표준 에러) | 화면 |
+
+### 출력 리다이렉션
+
+```bash
+# stdout → 파일 (덮어쓰기)
+ls -l > list.txt
+
+# stdout → 파일 (추가)
+echo "hello" >> list.txt
+
+# stderr → 파일
+find / -name "*.conf" 2> error.log
+
+# stdout + stderr → 같은 파일
+command > all.log 2>&1
+command &> all.log          # bash 단축형
+
+# stdout, stderr 분리
+command > out.log 2> err.log
+```
+
+### /dev/null (블랙홀)
+
+출력을 버릴 때 사용.
+
+```bash
+# 에러 메시지 숨기기
+find / -name "passwd" 2> /dev/null
+
+# 모든 출력 버리기
+command > /dev/null 2>&1
+
+# cron 등에서 불필요한 메일 방지
+*/5 * * * * /scripts/check.sh > /dev/null 2>&1
+```
+
+### 입력 리다이렉션
+
+```bash
+# 파일을 stdin으로 전달
+wc -l < /etc/passwd
+sort < names.txt
+
+# 메일 본문을 파일에서 읽기
+mail -s "제목" user@example.com < message.txt
+```
+
+### Here Document (heredoc) — <<
+
+스크립트 안에서 여러 줄의 텍스트를 stdin으로 전달.
+
+```bash
+# 기본 형식 (EOF는 임의의 구분자)
+cat << EOF
+이 줄들이
+그대로 출력됨
+EOF
+
+# 변수 확장 O
+name="hong"
+cat << EOF
+안녕하세요, $name 님
+오늘 날짜: $(date +%F)
+EOF
+
+# 변수 확장 X (구분자를 따옴표로 감싸기)
+cat << 'EOF'
+$name 은 확장 안 됨
+EOF
+
+# 파일에 여러 줄 쓰기
+cat << EOF > /etc/motd
+Welcome to Server
+Unauthorized access is prohibited.
+EOF
+
+# tee로 화면 출력과 파일 저장 동시
+echo "작업 완료" | tee /var/log/result.log    # 덮어쓰기
+echo "작업 완료" | tee -a /var/log/result.log # 추가
+```
+
+---
+
+## 6) 명령 연결 연산자
+
+| 연산자 | 의미 | 설명 |
+|--------|------|------|
+| `;` | 순차 실행 | 앞 명령 성공/실패 무관하게 다음 실행 |
+| `&&` | AND 조건 | 앞 명령 성공(종료코드 0)일 때만 다음 실행 |
+| `\|\|` | OR 조건 | 앞 명령 실패(종료코드 ≠ 0)일 때만 다음 실행 |
+| `&` | 백그라운드 실행 | 명령을 백그라운드에서 실행하고 프롬프트 즉시 반환 |
+
+```bash
+# ; 순차 실행 (결과와 무관)
+mkdir /data ; cd /data ; ls
+
+# && 앞이 성공해야 뒤 실행
+mkdir /backup && tar czf /backup/etc.tar.gz /etc
+# mkdir 실패 시 tar 실행 안 함
+
+# || 앞이 실패해야 뒤 실행
+ping -c1 8.8.8.8 || echo "네트워크 연결 안 됨"
+
+# && + || 조합 (if-else 대체)
+mount /dev/sdb1 /data && echo "마운트 성공" || echo "마운트 실패"
+
+# & 백그라운드 실행
+tar czf /backup/big.tar.gz /data &
+jobs                # 백그라운드 작업 목록
+wait                # 모든 백그라운드 작업 완료 대기
+```
