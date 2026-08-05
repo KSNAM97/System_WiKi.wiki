@@ -184,4 +184,4 @@ system_wiki/
 
 ---
 
-*Rocky Linux 9 기준 / Rocky Linux 10 비교 포함 / 2026년 부트캠프 학습 자료*
+*Rocky Linux 9 기준 / Rocky Linux 10 비교 포함 
