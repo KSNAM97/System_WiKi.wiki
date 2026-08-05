@@ -148,7 +148,7 @@ HTML 기초부터 폼까지
 
 ```
 system_wiki/
-├── README.md                          ← 이 파일
+├── README.md                          
 ├── linux/
 │   ├── 00-overview.md
 │   ├── 01-getting-started.md
