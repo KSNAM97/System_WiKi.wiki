@@ -281,3 +281,167 @@ echo "백업 완료"
 # 사용 예
 ./positional_example04.sh /temp/sqlDB /backup/mysqlDB_backup
 ```
+
+---
+
+## 함수 (Function)
+
+반복 사용하는 코드를 묶어 이름을 붙인 블록. 한 번 정의하면 여러 번 호출 가능하다.
+
+### 함수 선언 형식
+
+```bash
+# 형식 1 (function 키워드)
+function 함수명() {
+    명령어
+}
+
+# 형식 2 (function 키워드 생략)
+함수명() {
+    명령어
+}
+```
+
+> **규칙**: 함수는 **호출보다 먼저 정의**되어야 한다.
+
+### 기본 사용 예제
+
+```bash
+#!/bin/bash
+# 함수 정의
+say_hello() {
+    echo "Hello, Shell Script!"
+}
+
+# 함수 호출
+say_hello          # Hello, Shell Script!
+say_hello          # 반복 호출 가능
+```
+
+### 함수 인자 (매개변수)
+
+함수도 위치 매개변수(`$1`, `$2`, ...)로 인자를 전달받는다.
+
+```bash
+#!/bin/bash
+# 인자를 받는 함수
+greet() {
+    echo "안녕하세요, $1 님!"
+    echo "나이: $2 살"
+}
+
+greet "홍길동" 30   # 안녕하세요, 홍길동 님! / 나이: 30 살
+greet "김철수" 25
+```
+
+### 반환값 (return)
+
+bash 함수는 숫자(0~255)만 `return`으로 반환할 수 있다. 문자열 결과는 `echo`로 출력하고 `$(함수명)`으로 받는다.
+
+```bash
+#!/bin/bash
+# return: 종료 코드(숫자) 반환
+is_even() {
+    if (( $1 % 2 == 0 )); then
+        return 0    # 참(성공)
+    else
+        return 1    # 거짓(실패)
+    fi
+}
+
+is_even 4 && echo "짝수" || echo "홀수"   # 짝수
+is_even 7 && echo "짝수" || echo "홀수"   # 홀수
+
+# echo로 문자열 반환
+add() {
+    echo $(( $1 + $2 ))
+}
+
+result=$(add 10 20)
+echo "합계: $result"    # 합계: 30
+```
+
+### 지역 변수 (local)
+
+함수 안에서 선언한 변수는 기본으로 전역. `local` 키워드로 함수 내부에서만 유효하게 제한한다.
+
+```bash
+#!/bin/bash
+x=100   # 전역 변수
+
+test_scope() {
+    local x=999   # 지역 변수 (함수 밖에서는 보이지 않음)
+    echo "함수 안: $x"
+}
+
+test_scope          # 함수 안: 999
+echo "함수 밖: $x"  # 함수 밖: 100
+```
+
+### 실용 예제
+
+```bash
+#!/bin/bash
+# 디스크 사용량 경고 함수
+
+check_disk() {
+    local path="$1"
+    local threshold="${2:-80}"    # 기본값 80%
+    local usage=$(df "$path" | awk 'NR==2 {print $5}' | tr -d '%')
+
+    if (( usage >= threshold )); then
+        echo "경고: $path 사용량 ${usage}% (임계값: ${threshold}%)"
+        return 1
+    else
+        echo "정상: $path 사용량 ${usage}%"
+        return 0
+    fi
+}
+
+check_disk /          # 기본 임계값 80% 적용
+check_disk /var 70    # 임계값 70% 적용
+```
+
+```bash
+#!/bin/bash
+# 서비스 상태 확인 함수
+
+check_service() {
+    local svc="$1"
+    if systemctl is-active "$svc" > /dev/null 2>&1; then
+        echo "$svc: 실행 중"
+    else
+        echo "$svc: 중지됨"
+    fi
+}
+
+# 여러 서비스 확인
+for service in sshd crond firewalld; do
+    check_service "$service"
+done
+```
+
+```bash
+#!/bin/bash
+# 두 수 중 큰 값 반환
+
+max() {
+    if [ "$1" -gt "$2" ]; then
+        echo "$1"
+    else
+        echo "$2"
+    fi
+}
+
+big=$(max 30 50)
+echo "최댓값: $big"   # 최댓값: 50
+```
+
+### 함수 vs 스크립트 비교
+
+| 구분 | 함수 | 외부 스크립트 |
+|------|------|------------|
+| 정의 위치 | 같은 파일 내 | 별도 .sh 파일 |
+| 실행 속도 | 빠름 (서브쉘 불필요) | 느림 (서브쉘 생성) |
+| 변수 공유 | 전역 변수 공유 가능 | 환경 변수만 공유 |
+| 재사용 범위 | 해당 스크립트 내 | 어디서든 호출 가능 |

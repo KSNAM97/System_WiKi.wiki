@@ -423,6 +423,116 @@ FROM emp;
 
 ---
 
+## VIEW (뷰)
+
+실제 데이터를 저장하지 않고, SELECT 결과를 **가상 테이블**로 저장한 객체.
+복잡한 쿼리를 단순화하거나 특정 컬럼만 노출할 때 사용한다.
+
+```sql
+-- VIEW 생성
+CREATE VIEW view_emp_dept AS
+SELECT e.empno, e.ename, e.sal, d.dname, d.loc
+FROM emp e
+INNER JOIN dept d ON e.deptno = d.deptno;
+
+-- VIEW 조회 (테이블처럼 사용)
+SELECT * FROM view_emp_dept;
+SELECT ename, dname FROM view_emp_dept WHERE loc = 'DALLAS';
+
+-- VIEW 수정
+CREATE OR REPLACE VIEW view_emp_dept AS
+SELECT e.empno, e.ename, e.job, e.sal, d.dname
+FROM emp e
+INNER JOIN dept d ON e.deptno = d.deptno;
+
+-- VIEW 삭제
+DROP VIEW view_emp_dept;
+
+-- VIEW 목록 확인
+SHOW FULL TABLES WHERE Table_type = 'VIEW';
+```
+
+| 특징 | 설명 |
+|------|------|
+| 가상 테이블 | 데이터 저장 없음, 쿼리 결과만 표현 |
+| 단순화 | 복잡한 JOIN/서브쿼리를 간단히 재사용 |
+| 보안 | 특정 컬럼만 노출하여 민감 정보 숨김 |
+| 항상 최신 | 원본 테이블 변경 시 VIEW도 자동 반영 |
+
+---
+
+## 트랜잭션 (Transaction)
+
+여러 SQL 작업을 하나의 논리적 단위로 묶어 **모두 성공하거나 모두 취소**되도록 보장하는 기능.
+
+### ACID 원칙
+
+| 원칙 | 설명 |
+|------|------|
+| Atomicity (원자성) | 전부 실행되거나 전부 취소 |
+| Consistency (일관성) | 트랜잭션 전후 데이터 무결성 유지 |
+| Isolation (격리성) | 트랜잭션끼리 서로 간섭하지 않음 |
+| Durability (지속성) | COMMIT된 데이터는 영구 저장 |
+
+### 트랜잭션 명령어
+
+```sql
+-- 자동 커밋 끄기 (트랜잭션 시작)
+SET autocommit = 0;
+
+-- 또는 명시적으로
+START TRANSACTION;
+
+-- 작업 수행
+UPDATE emp SET sal = sal * 1.1 WHERE deptno = 20;
+DELETE FROM emp WHERE empno = 9999;
+
+-- 성공 시 저장
+COMMIT;
+
+-- 실패 시 되돌리기
+ROLLBACK;
+```
+
+### 세이브포인트 (SAVEPOINT)
+
+트랜잭션 중간 지점을 저장하여 일부만 롤백할 수 있다.
+
+```sql
+START TRANSACTION;
+
+INSERT INTO emp (empno, ename, deptno) VALUES (9001, 'TEST1', 10);
+SAVEPOINT sp1;
+
+INSERT INTO emp (empno, ename, deptno) VALUES (9002, 'TEST2', 20);
+SAVEPOINT sp2;
+
+INSERT INTO emp (empno, ename, deptno) VALUES (9003, 'TEST3', 30);
+
+-- sp2 이후 작업만 취소 (TEST3 삽입 취소)
+ROLLBACK TO SAVEPOINT sp2;
+
+-- TEST1, TEST2만 저장
+COMMIT;
+```
+
+### autocommit 설정
+
+```sql
+-- 현재 autocommit 확인
+SELECT @@autocommit;
+
+-- autocommit 켜기 (기본값 — 즉시 저장)
+SET autocommit = 1;
+
+-- autocommit 끄기 (COMMIT 전까지 저장 안 됨)
+SET autocommit = 0;
+```
+
+> **주의**: DDL(CREATE, ALTER, DROP, TRUNCATE)은 자동으로 COMMIT되어 ROLLBACK 불가.
+
+---
+
 ## DCL (Data Control Language)
 
 ```sql
