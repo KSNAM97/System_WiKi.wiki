@@ -1,6 +1,6 @@
 # System Wiki - 부트캠프 시스템 학습 정리
 
-> Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML 학습 자료 모음
+> Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML, Docker 학습 자료 모음
 
 ## 목차
 
@@ -8,6 +8,7 @@
 - [Shell Script](#shell-script)
 - [Database (MariaDB/MySQL)](#database)
 - [HTML](#html)
+- [Docker](#docker)
 
 ---
 
@@ -123,6 +124,36 @@ HTML 기초부터 폼까지
     <p>문단 내용</p>
 </body>
 </html>
+```
+
+---
+
+## Docker
+
+컨테이너 기반 가상화 플랫폼
+
+| 파일 | 내용 |
+|------|------|
+| [01-overview.md](docker/01-overview.md) | Docker 개요, VM vs Container, Image 레이어, 커널 격리(Namespace/cgroups), MSA |
+| [02-container.md](docker/02-container.md) | Dockerfile 문법, 이미지 빌드/태그/Registry, 실습 예제 |
+| [03-using-containers.md](docker/03-using-containers.md) | 컨테이너 생명주기, exec/attach, 로그, 파일 복사 |
+| [04-resource-limits.md](docker/04-resource-limits.md) | 메모리(-m, --memory-swap), CPU(--cpus, --cpuset-cpus), docker stats/events |
+| [05-storage.md](docker/05-storage.md) | overlay2, 익명 볼륨, Named Volume, Bind Mount, :ro |
+| [06-network.md](docker/06-network.md) | docker0, veth pair, 포트 포워딩(-p/-P), 사용자 정의 네트워크, DNS |
+| [07-yaml-compose.md](docker/07-yaml-compose.md) | YAML 문법, Docker Compose, depends_on, healthcheck, Reverse Proxy |
+
+### 빠른 참조
+
+```bash
+# 이미지 빌드 및 실행
+docker build -t myapp:v1.0 .
+docker run -d --name web -p 8080:80 -v /webdata:/usr/share/nginx/html:ro nginx
+
+# Compose
+docker compose up -d
+docker compose ps
+docker compose logs -f
+docker compose down
 ```
 
 ---
