@@ -169,6 +169,69 @@ server {
 
 ---
 
+## PHP + MySQL 웹 서버 2대 실습
+
+웹 컨테이너 2개가 DB 컨테이너 1개를 공유하는 구성.
+
+### 디렉터리 구조
+
+```
+/web-multi-db/
+└── web/
+    ├── dockerfile
+    └── index.php
+```
+
+### Docker 네트워크 생성
+
+```bash
+docker network create webnet
+```
+
+### MySQL DB 컨테이너 실행
+
+```bash
+docker run -d --name mydb --network webnet \
+    -e MYSQL_ROOT_PASSWORD=1234 \
+    -e MYSQL_DATABASE=labdb \
+    -v /mysqldb:/var/lib/mysql \
+    -p 3306:3306 mysql:latest
+```
+
+### DB 초기화 (컨테이너 접속 후)
+
+```sql
+USE labdb;
+CREATE TABLE products (
+    id    INT PRIMARY KEY AUTO_INCREMENT,
+    name  VARCHAR(50) NOT NULL,
+    price INT NOT NULL
+);
+```
+
+### 웹 서버 Dockerfile
+
+**`/web-multi-db/web/dockerfile`**:
+
+```dockerfile
+FROM  php:8.2-apache
+RUN  docker-php-ext-install  mysqli
+COPY  .  /var/www/html/
+```
+
+### 웹 컨테이너 2개 실행 (같은 이미지, 다른 포트)
+
+```bash
+docker build -t php_web:1.0 .
+
+docker run -d --name web1 --network webnet -p 8081:80 php_web:1.0
+docker run -d --name web2 --network webnet -p 8082:80 php_web:1.0
+```
+
+> `--network webnet` 으로 같은 네트워크에 묶어야 web1/web2가 컨테이너 이름 `mydb`로 DB에 접근 가능.
+
+---
+
 ## 볼륨 경로 정리
 
 | 유형 | 실제 저장 위치 |

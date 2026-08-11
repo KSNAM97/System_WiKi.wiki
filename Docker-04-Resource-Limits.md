@@ -160,10 +160,17 @@ sudo dnf install -y epel-release
 sudo dnf install -y stress
 ```
 
+**`dockerfile`** (확장자 없이 소문자로 작성):
+
 ```dockerfile
 FROM rockylinux:9
-RUN dnf install -y epel-release && \
-    dnf install -y stress
+
+RUN dnf update -y && \
+    dnf install -y epel-release && \
+    dnf install stress -y && \
+    dnf clean all
+
+CMD ["/bin/sh", "-c", "stress -c 2"]
 ```
 
 ```bash

@@ -247,6 +247,26 @@ docker push localhost:5000/nginx:latest
 docker pull localhost:5000/nginx:latest
 ```
 
+### 다른 호스트에서 HTTP 레지스트리 Pull
+
+외부 호스트에서 HTTP(비TLS) 사설 레지스트리에 접근할 때 Docker가 HTTPS를 강제하므로 설정 필요:
+
+**`/etc/docker/daemon.json`**:
+
+```json
+{
+  "insecure-registries": ["192.168.10.100:5000"]
+}
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart docker
+
+# 이후 정상 pull 가능
+docker pull 192.168.10.100:5000/nginx:latest
+```
+
 ### --restart 정책
 
 ```bash

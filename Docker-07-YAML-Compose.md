@@ -7,7 +7,14 @@
 ## YAML 기초
 
 YAML = **YAML Ain't Markup Language**  
-사람이 읽기 쉬운 데이터 표현 형식 (Docker Compose, Kubernetes, Ansible, GitHub Actions에서 사용)
+사람이 읽기 쉬운 데이터 표현 형식
+
+| 사용처 | 파일명 |
+|--------|--------|
+| Docker Compose | `docker-compose.yml` |
+| Kubernetes | `deployment.yaml`, `service.yaml` |
+| Ansible | `site.yml` |
+| GitHub Actions | `.github/workflows/*.yml` |
 
 ### 3가지 핵심 규칙
 
@@ -271,6 +278,15 @@ volumes:
 
 ### Dockerfile + Compose 빌드
 
+**`dockerfile`** (확장자 없이 소문자, `.` 디렉터리에 위치):
+
+```dockerfile
+FROM  nginx:latest
+ENV  LANG=C.UTF-8
+ENV  LC_ALL=C.UTF-8
+COPY  ./html  /usr/share/nginx/html
+```
+
 ```yaml
 services:
   NginxWeb:
@@ -281,6 +297,28 @@ services:
     container_name: nginx_build
     ports:
       - "8080:80"
+```
+
+### 빌드 이미지를 두 서비스가 공유
+
+`web1`이 이미지를 빌드하면 `web2`는 동일 이미지를 `build:` 없이 재사용:
+
+```yaml
+services:
+  web1:
+    build:
+      context: .
+      dockerfile: dockerfile
+    image: mynginx:v12.1
+    container_name: my_nginx_web1
+    ports:
+      - "8088:80"
+
+  web2:
+    image: mynginx:v12.1       # build 없이 위에서 빌드된 이미지 재사용
+    container_name: my_nginx_web2
+    ports:
+      - "8808:80"
 ```
 
 ---
@@ -334,6 +372,20 @@ services:
 
 ## Reverse Proxy 구성
 
+**`app1/dockerfile`**, **`app2/dockerfile`** (각 앱 서버):
+
+```dockerfile
+FROM nginx:latest
+COPY ./html  /usr/share/nginx/html
+```
+
+**`proxy/dockerfile`** (프록시 서버):
+
+```dockerfile
+FROM  nginx:latest
+COPY  ./nginx.conf  /etc/nginx/nginx.conf
+```
+
 ```yaml
 services:
   app1:
@@ -363,21 +415,69 @@ services:
       - app2
 ```
 
-**proxy/nginx.conf (로드밸런싱)**:
+**proxy/nginx.conf — 경로 기반 라우팅** (`/app1/` → app1, `/app2/` → app2):
 
 ```nginx
-upstream backend {
-    server app1;
-    server app2;
-    # weight=2;             가중치
-    # least_conn;           최소 연결 수
-    # ip_hash;              IP 기반 세션 유지
+worker_processes 1;
+
+events {
+    worker_connections 1024;
 }
 
-server {
-    listen 80;
-    location / {
-        proxy_pass http://backend;
+http {
+    include  /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    charset utf-8;
+    sendfile  on;
+
+    server {
+        listen 80;
+
+        location /app1/ {
+            proxy_pass http://app1/;
+        }
+        location /app2/ {
+            proxy_pass http://app2/;
+        }
+        location / {
+            return 200 'Use /app1 or /app2';
+        }
+    }
+}
+```
+
+**proxy/nginx.conf — 로드밸런싱** (라운드로빈, 같은 URL로 분산):
+
+```nginx
+worker_processes 1;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include  /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    charset utf-8;
+    sendfile  on;
+
+    access_log  /var/log/nginx/access.log;
+    error_log  /var/log/nginx/error.log;
+
+    upstream backend {
+        server app1;
+        server app2;
+        # server app1 weight=2;         가중치
+        # least_conn;                   최소 연결 수
+        # ip_hash;                      IP 기반 세션 유지
+    }
+
+    server {
+        listen 80;
+
+        location / {
+            proxy_pass http://backend;
+        }
     }
 }
 ```
