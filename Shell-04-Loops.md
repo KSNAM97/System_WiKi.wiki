@@ -1,5 +1,7 @@
 # Shell Script: 반복문 (Loops)
 
+> for · while · until 반복문, break · continue, 실용 스크립트 예제
+
 ## for 문
 
 ### 기본 형식
@@ -303,3 +305,10 @@ for ((i=2; i<=9; i++)); do
     echo ""
 done
 ```
+
+---
+
+## 관련 페이지
+
+- [Shell-03-Conditions.md](Shell-03-Conditions.md) — 조건문 (if, case)
+- [Shell-05-Cron.md](Shell-05-Cron.md) — cron 작업 스케줄러

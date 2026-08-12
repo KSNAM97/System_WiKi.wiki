@@ -1,5 +1,7 @@
 # Vi/Vim 편집기
 
+> 명령·입력·라인 모드 구조, 이동·삭제·복사, 검색·치환, 비주얼 모드, vimrc 설정
+
 ## Vi 모드 구조
 
 ```
@@ -198,3 +200,10 @@ set cursorline      " 현재 줄 강조
 # 적용 확인
 source ~/.vimrc   # 또는 vim 재시작
 ```
+
+---
+
+## 관련 페이지
+
+- [Linux-02-Basic-Commands.md](Linux-02-Basic-Commands.md) — 기본 명령어 정리
+- [Linux-04-User-Management.md](Linux-04-User-Management.md) — 사용자 계정 관리

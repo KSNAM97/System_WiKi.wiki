@@ -1,5 +1,7 @@
 # 네트워크 서비스 (DHCP, DNS)
 
+> DHCP 서버 구성, DNS(named) zone 파일 설정, 클라이언트 테스트
+
 ## DHCP (Dynamic Host Configuration Protocol)
 
 클라이언트에게 IP 주소, 서브넷 마스크, 게이트웨이, DNS 등을 자동으로 할당하는 프로토콜
@@ -182,3 +184,10 @@ vi /etc/resolv.conf
 nameserver 192.168.10.100    # 1차 DNS
 nameserver 8.8.8.8           # 2차 DNS (구글)
 ```
+
+---
+
+## 관련 페이지
+
+- [Linux-10-Remote-Access.md](Linux-10-Remote-Access.md) — SSH, SCP, SFTP, FTP
+- [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10.md) — Rocky 9 vs 10 비교

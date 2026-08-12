@@ -1,5 +1,7 @@
 # 스토리지 관리 (RAID, LVM, Quota)
 
+> RAID 레벨(0/1/5/6/10), LVM 볼륨 그룹·논리 볼륨 구성, Disk Quota
+
 ## RAID (Redundant Array of Independent Disks)
 
 여러 개의 물리 디스크를 하나로 묶어 성능·용량·안정성을 향상시키는 기술
@@ -177,3 +179,10 @@ Disk quotas for user user1 (uid 1001):
 | inodes | 현재 파일 개수 |
 | soft (inode) | 파일 개수 경고 한도 |
 | hard (inode) | 파일 개수 절대 한도 |
+
+---
+
+## 관련 페이지
+
+- [Linux-07-Partition-Mount.md](Linux-07-Partition-Mount.md) — 파티션, 마운트
+- [Linux-09-Network-Filesystems.md](Linux-09-Network-Filesystems.md) — NFS, Samba

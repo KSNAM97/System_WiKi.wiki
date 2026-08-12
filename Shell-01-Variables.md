@@ -1,5 +1,7 @@
 # Shell Script: 변수와 환경변수
 
+> 변수 선언·참조, 환경변수, readonly, 특수변수, 조건부 확장, date 형식
+
 ## 커널(Kernel)과 쉘(Shell)
 
 ### 커널(Kernel)
@@ -312,3 +314,9 @@ date +%H        # 시간(24시)
 date +%M        # 분
 date +%S        # 초
 ```
+
+---
+
+## 관련 페이지
+
+- [Shell-02-Metacharacters.md](Shell-02-Metacharacters.md) — 메타문자, 리다이렉션, 산술 연산

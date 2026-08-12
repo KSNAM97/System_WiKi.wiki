@@ -1,5 +1,7 @@
 # 리눅스 허가권, 소유권, Umask, 특수권한
 
+> 허가권 8진수, chmod · chown, umask, SUID/SGID/Sticky bit, ACL
+
 ## 허가권 (Permission)
 
 ### 개요
@@ -198,3 +200,10 @@ other::r--         ← 기타
 
 > **ACL 활성화**: 파일시스템이 ACL을 지원해야 한다. ext4/xfs는 기본으로 지원.  
 > `ls -l`에서 권한 뒤에 `+`가 붙으면 ACL이 적용된 파일이다. (`-rw-rw-r--+`)
+
+---
+
+## 관련 페이지
+
+- [Linux-04-User-Management.md](Linux-04-User-Management.md) — 사용자 계정 관리
+- [Linux-06-Compression.md](Linux-06-Compression.md) — 압축 (gzip, tar)

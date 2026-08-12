@@ -1,5 +1,7 @@
 # HTML 기초 (HyperText Markup Language)
 
+> HTML 기본 구조, 블록·인라인 요소, 태그 종류, 폼, 시맨틱 요소
+
 ## HTML이란?
 
 - **H**yper**T**ext **M**arkup **L**anguage
@@ -509,3 +511,9 @@ H<sub>2</sub>O   <!-- 아래 첨자: H₂O -->
 | SEO | 불리 | 유리 |
 | 접근성 | 낮음 | 높음 (스크린리더 지원) |
 | 가독성 | 낮음 | 높음 |
+
+---
+
+## 관련 페이지
+
+- [Home.md](Home) — System Wiki 홈

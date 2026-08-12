@@ -1,5 +1,7 @@
 # 리눅스 개요 (Linux Overview)
 
+> GNU/Linux 개요, 커널·쉘 구조, 배포판 종류 및 특징
+
 ## 리눅스란?
 
 - **운영체제(OS)**: 하드웨어를 제어하고 응용 프로그램이 동작하는 환경을 제공하는 소프트웨어
@@ -200,3 +202,10 @@ du -sh 경로         # 디렉터리 크기
 free -h             # 메모리 사용량
 lsblk               # 블록 장치 목록
 ```
+
+---
+
+## 관련 페이지
+
+- [Linux-01-Getting-Started.md](Linux-01-Getting-Started.md) — IP 설정, SELinux, SSH, 시스템 종료
+- [Linux-02-Basic-Commands.md](Linux-02-Basic-Commands.md) — 기본 명령어 정리

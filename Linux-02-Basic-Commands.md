@@ -1,5 +1,7 @@
 # 리눅스 기본 명령어 (cd, ls, cp, mv, grep, 와일드카드)
 
+> cd · ls · cp · mv · grep · find · ps · ss · systemctl · journalctl 명령어 정리
+
 ## 경로(Path) 개념
 
 | 구분 | 설명 | 예시 |
@@ -729,3 +731,10 @@ ss -lntp | grep mysqld
 ss -lntp | grep httpd
 ss -lntp | grep sshd
 ```
+
+---
+
+## 관련 페이지
+
+- [Linux-01-Getting-Started.md](Linux-01-Getting-Started.md) — IP 설정, SELinux, SSH 허용
+- [Linux-03-Vi-Editor.md](Linux-03-Vi-Editor.md) — Vi/Vim 편집기

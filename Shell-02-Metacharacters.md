@@ -1,6 +1,6 @@
 # Shell Script: 메타문자 (Metacharacters)
 
-메타문자는 쉘에서 일반 문자와 다르게 **특별한 의미로 해석**되는 문자다.
+> 쉘에서 특별한 의미로 해석되는 메타문자, 산술 연산, 리다이렉션, 명령 연결 연산자
 
 ## 메타문자 종류
 
@@ -393,3 +393,10 @@ tar czf /backup/big.tar.gz /data &
 jobs                # 백그라운드 작업 목록
 wait                # 모든 백그라운드 작업 완료 대기
 ```
+
+---
+
+## 관련 페이지
+
+- [Shell-01-Variables.md](Shell-01-Variables.md) — 변수, 환경변수, 특수변수
+- [Shell-03-Conditions.md](Shell-03-Conditions.md) — 조건문 (if, case)

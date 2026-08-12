@@ -1,5 +1,7 @@
 # 파티션과 마운트 (Partition & Mount)
 
+> MBR/GPT 비교, fdisk 파티션 작업, mkfs 포맷, mount 명령, /etc/fstab 영구 등록
+
 ## 파티션 테이블 종류 (MBR vs GPT)
 
 | 항목 | MBR | GPT |
@@ -291,3 +293,10 @@ umount /data
 mount -a
 df -h /data
 ```
+
+---
+
+## 관련 페이지
+
+- [Linux-06-Compression.md](Linux-06-Compression.md) — 압축 (gzip, tar)
+- [Linux-08-Storage-RAID-LVM.md](Linux-08-Storage-RAID-LVM.md) — RAID, LVM, Quota

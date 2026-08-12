@@ -1,5 +1,7 @@
 # Shell Script: 조건문 (Conditional Statements)
 
+> exit 코드, if/elif/else/fi, 테스트 연산자 [ ] · [[ ]], case 문
+
 ## exit와 종료 코드
 
 ### 종료 코드(Exit Status)
@@ -379,3 +381,10 @@ case "$action" in
         echo "지원하지 않는 명령입니다. add 또는 remove를 입력하세요.";;
 esac
 ```
+
+---
+
+## 관련 페이지
+
+- [Shell-02-Metacharacters.md](Shell-02-Metacharacters.md) — 메타문자, 리다이렉션
+- [Shell-04-Loops.md](Shell-04-Loops.md) — 반복문 (for, while, until)
