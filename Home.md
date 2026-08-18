@@ -176,48 +176,6 @@ docker compose down
 
 ---
 
-## 디렉터리 구조
-
-```
-system_wiki/
-├── README.md                          ← 이 파일
-├── linux/
-│   ├── 00-overview.md
-│   ├── 01-getting-started.md
-│   ├── 02-basic-commands.md
-│   ├── 03-vi-editor.md
-│   ├── 04-user-management.md
-│   ├── 05-permissions.md
-│   ├── 06-compression.md
-│   ├── 07-partition-mount.md
-│   ├── 08-storage.md
-│   ├── 09-network-filesystems.md
-│   ├── 10-remote-access.md
-│   ├── 11-network-services.md
-│   ├── rocky9-vs-rocky10.md
-│   └── practice/
-│       └── exercises.md
-├── shell-script/
-│   ├── 01-variables-env.md
-│   ├── 02-metacharacters.md
-│   ├── 03-conditions.md
-│   ├── 04-loops.md
-│   ├── 05-cron.md
-│   └── 06-arrays-parameters.md
-├── database/
-│   ├── 01-setup.md
-│   ├── 02-sql-syntax.md
-│   ├── 03-emp-dept.md
-│   └── practice/
-│       └── exercises.md
-└── html/
-    └── 01-basics.md
-```
-
----
-
----
-
 ## Kubernetes
 
 컨테이너 오케스트레이션 플랫폼
