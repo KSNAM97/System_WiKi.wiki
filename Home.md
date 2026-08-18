@@ -1,6 +1,6 @@
 # System Wiki - 부트캠프 시스템 학습 정리
 
-> Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML, Docker 학습 자료 모음
+> Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML, Docker, Kubernetes 학습 자료 모음
 
 ## 목차
 
@@ -9,6 +9,7 @@
 - [Database (MariaDB/MySQL)](#database)
 - [HTML](#html)
 - [Docker](#docker)
+- [Kubernetes](#kubernetes)
 
 ---
 
@@ -215,4 +216,33 @@ system_wiki/
 
 ---
 
-*Rocky Linux 9 기준 / Rocky Linux 10 비교 포함 / 2026년 부트캠프 학습 자료*
+---
+
+## Kubernetes
+
+컨테이너 오케스트레이션 플랫폼
+
+| 파일 | 내용 |
+|------|------|
+| [K8s-01-Overview.md](K8s-01-Overview) | VM vs Container, 멀티호스트 도커, 쿠버네티스 소개 및 필요성 |
+| [K8s-02-Installation.md](K8s-02-Installation) | Docker 설치, kubeadm 7단계 클러스터 구성, CNI(Flannel) |
+| [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation) | kubectl 명령어 구조, Pod·Deployment 생성·관리, 커스텀 이미지 배포 |
+| [K8s-04-Architecture.md](K8s-04-Architecture) | Control Plane·Worker Node 컴포넌트, 동작 흐름, Namespace, ResourceQuota, LimitRange |
+| [K8s-05-Pod-Concepts.md](K8s-05-Pod-Concepts) | Pod 개념, Single/Multi Container, 생명주기, livenessProbe 3종 |
+
+### 빠른 참조
+
+```bash
+# 클러스터 상태 확인
+kubectl get nodes
+kubectl get pods --all-namespaces
+
+# Pod 생성
+kubectl run webserver --image=nginx:latest --port 80
+kubectl apply -f pod.yaml
+
+# Deployment
+kubectl create deployment myapp --image=nginx --replicas=3
+kubectl scale deployment myapp --replicas=5
+kubectl delete deployment myapp
+```
