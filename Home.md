@@ -1,4 +1,4 @@
-# System Wiki - 부트캠프 시스템 학습 정리
+# System Wiki 
 
 > Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML, Docker, Kubernetes 학습 자료 모음
 
