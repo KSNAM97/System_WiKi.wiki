@@ -6,10 +6,14 @@
 
 | 파일 | 설명 |
 |------|------|
-| `/etc/passwd` | 사용자 계정 정보 |
-| `/etc/shadow` | 사용자 비밀번호 (암호화) |
-| `/etc/group` | 그룹 정보 |
+| `/etc/passwd` | 사용자 계정 정보 (계정ID, UID, GID, 홈 디렉터리, 로그인 쉘) |
+| `/etc/shadow` | 사용자 비밀번호 (암호화, root만 읽기 가능) |
+| `/etc/group` | 그룹 이름, GID, 보조 그룹 구성원 정보 |
 | `/etc/gshadow` | 그룹 비밀번호 (암호화) |
+| `/etc/default/useradd` | useradd 명령으로 계정 생성 시 적용되는 기본 설정 |
+| `/etc/login.defs` | UID/GID 범위, 비밀번호 정책 등 시스템 전역 설정 |
+| `/etc/skel/` | 신규 계정 생성 시 홈 디렉터리로 복사될 기본 파일 템플릿 |
+| `/var/spool/mail/` | 계정 생성 시 동일 이름의 메일박스 파일이 자동 생성됨 |
 
 ### /etc/passwd 구조
 
@@ -25,6 +29,8 @@ root:x:0:0:root:/root:/bin/bash
 | 0 | root (슈퍼유저) |
 | 1 ~ 999 | 시스템 계정 (서비스용, 로그인 불가) |
 | 1000 ~ | 일반 사용자 계정 |
+
+> **배포판별 차이**: 구 RedHat 계열(RHEL 6, CentOS 6 이하)은 일반 사용자 UID가 500부터 시작. RHEL 7 이상(CentOS 7, Rocky Linux, AlmaLinux)은 1000부터 시작. UID 정책은 `/etc/login.defs`의 `UID_MIN`, `UID_MAX` 값으로 확인할 수 있다.
 
 ### /etc/shadow 구조
 
@@ -61,11 +67,68 @@ cat /etc/group | grep wheel
 
 ```bash
 ls -la /etc/skel/
-# .bash_logout  .bash_profile  .bashrc
+# .bash_logout  .bash_profile  .bashrc  .mozilla/
 
 # 기본 파일 커스터마이징 예시
 echo "alias ll='ls -alh'" >> /etc/skel/.bashrc
 # 이후 생성되는 모든 사용자의 .bashrc에 alias가 포함됨
+```
+
+부서별 skel 디렉터리를 분리하여 역할에 맞는 초기 환경을 제공할 수 있다:
+
+```bash
+# 부서별 skel 디렉터리 구성
+mkdir /etc/skel-eng
+mkdir /etc/skel-insa
+mkdir /etc/skel-sales
+
+# 기본 skel 파일 복사 (-a: 권한·소유권·숨김파일 포함)
+cp -a /etc/skel/. /etc/skel-eng
+cp -a /etc/skel/. /etc/skel-insa
+
+# 부서별 파일 추가
+mkdir /etc/skel-eng/Engineer
+touch /etc/skel-eng/eng-manual
+```
+
+### /etc/default/useradd
+
+useradd 명령 실행 시 적용되는 기본값을 정의하는 파일.
+
+```bash
+cat /etc/default/useradd
+# useradd defaults file
+# GROUP=100          ← 기본 GID (RedHat 계열 제외)
+# HOME=/home         ← 홈 디렉터리 기본 경로
+# INACTIVE=-1        ← 비밀번호 만료 후 비활성화 (-1=비활성화)
+# EXPIRE=            ← 계정 만료일 (기본: 없음)
+# SHELL=/bin/bash    ← 기본 로그인 쉘
+# SKEL=/etc/skel     ← skel 디렉터리 경로
+# CREATE_MAIL_SPOOL=yes  ← 메일박스 자동 생성 여부
+
+# 현재 기본값 조회
+useradd -D
+
+# 기본값 변경 (명령행으로)
+useradd -D -b /solhome    # 기본 홈 디렉터리 상위 경로 변경
+useradd -D -s /bin/tcsh   # 기본 쉘 변경
+# SKEL 변경은 vi로 직접 /etc/default/useradd 편집 필요
+```
+
+### /etc/login.defs
+
+계정 생성 시 UID/GID 범위, 비밀번호 정책 등 시스템 전역 설정 파일.
+
+```bash
+cat /etc/login.defs
+# UID_MIN    1000   ← 일반 사용자 UID 최솟값
+# UID_MAX   60000   ← 일반 사용자 UID 최댓값
+# GID_MIN    1000
+# GID_MAX   60000
+# CREATE_HOME  yes  ← 홈 디렉터리 자동 생성 여부
+# PASS_MAX_DAYS  99999
+# PASS_MIN_DAYS  0
+# PASS_WARN_AGE  7
 ```
 
 ---
@@ -80,15 +143,22 @@ useradd user1
 
 # 옵션
 useradd -u 1100 user1              # UID 지정
-useradd -g group1 user1            # 기본 그룹 지정
+useradd -g group1 user1            # 기본 그룹 지정 (지정 전 groupadd 필요)
 useradd -G group2,group3 user1     # 보조 그룹 추가
 useradd -d /home/mydir user1       # 홈 디렉터리 지정
 useradd -s /bin/bash user1         # 기본 쉘 지정
-useradd -c "홍길동" user1           # 설명/주석
+useradd -c "홍길동" user1           # 설명/주석 (5번째 필드)
 useradd -e 2026-12-31 user1        # 만료일 설정
 useradd -m -d /home/user1 user1    # 홈 디렉터리 자동 생성
 useradd -M user1                   # 홈 디렉터리 생성 안 함
+useradd -mk /etc/skel-eng user1    # 사용자 지정 skel 디렉터리 사용
+                                   # -k: 대체 skel 지정, -m과 함께 써야 함
+
+# 복합 예시: 홈 경로, 쉘, skel, comment 동시 지정
+useradd -c mango -s /bin/tcsh -m -k /etc/skel-eng -d /solhome/user6 user6
 ```
+
+계정 생성 시 `/etc/default/useradd`, `/etc/login.defs`, `/etc/skel` 세 파일을 참조한다.
 
 ### usermod (사용자 수정)
 

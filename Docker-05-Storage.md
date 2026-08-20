@@ -16,6 +16,16 @@
 **문제**: 컨테이너를 삭제하면 Writable Layer의 데이터도 사라진다.  
 **해결**: Volume 또는 Bind Mount로 호스트에 데이터 영구 저장.
 
+### Image Layer vs Container Write Layer
+
+| 구분 | Image Layer | Container Write Layer |
+|------|------------|----------------------|
+| 읽기/쓰기 | 읽기 전용 | 읽기/쓰기 가능 |
+| 공유 | 여러 컨테이너가 공유 | 컨테이너마다 독립 |
+| 생명주기 | 이미지 삭제 시까지 유지 | 컨테이너 삭제 시 함께 삭제 |
+
+Dockerfile에서 `FROM`, `RUN`, `COPY`, `ADD` 명령은 각각 새로운 이미지 레이어를 생성한다.
+
 ---
 
 ## Storage Driver

@@ -74,6 +74,72 @@ echo "192.168.10.100:/share/nfs  /mnt/nfs  nfs  defaults  0  0" >> /etc/fstab
 
 ---
 
+## NFS 실습 시나리오
+
+### 시나리오 구성
+
+- **Server-A** (192.168.10.100): NFS 서버, 추가 HDD 10G 장착
+- **Server-B** (192.168.10.200): NFS 클라이언트 (4G 파티션 마운트)
+- **Client-L** (192.168.10.130): NFS 클라이언트 (2G 파티션 마운트)
+
+### 서버 측 설정 (Server-A)
+
+```bash
+# 1. 파티션 포맷
+mkfs.ext4 /dev/sdb1    # 4G → Server-B용
+mkfs.ext4 /dev/sdb2    # 2G → Client-L용
+
+# 2. 마운트 디렉터리 생성 및 마운트
+mkdir /NFS_SB           # Server-B용
+mkdir /NFS_LC           # Client-L용
+mount /dev/sdb1 /NFS_SB
+mount /dev/sdb2 /NFS_LC
+
+# 3. 방화벽 설정
+firewall-cmd --permanent --add-port=2049/tcp
+firewall-cmd --permanent --add-service=nfs
+firewall-cmd --permanent --add-port=111/tcp
+firewall-cmd --permanent --add-port=111/udp
+firewall-cmd --permanent --add-service=rpc-bind
+firewall-cmd --reload
+
+# 4. /etc/exports 설정
+vi /etc/exports
+# /NFS_LC 192.168.10.130(rw,no_root_squash,sync)
+# /NFS_SB 192.168.10.200(rw,no_root_squash,sync)
+
+# 5. 적용 및 서비스 재시작
+exportfs -ra
+systemctl restart nfs-server
+
+# 6. 공유 목록 확인
+showmount -e
+```
+
+### 클라이언트 측 설정 (Server-B / Client-L)
+
+```bash
+# Server-B에서 4G 공유 마운트
+dnf install -y nfs-utils
+mkdir /NFS_SBC
+mount -t nfs 192.168.10.100:/NFS_SB /NFS_SBC
+df -h   # 마운트 확인
+
+# 재부팅 후에도 유지되도록 /etc/fstab 등록
+echo "192.168.10.100:/NFS_SB  /NFS_SBC  nfs  defaults  0  0" >> /etc/fstab
+
+# Client-L에서 2G 공유 마운트 (sudo 권한으로)
+sudo mkdir /NFS_CLINET
+sudo mount -t nfs 192.168.10.100:/NFS_LC /NFS_CLINET
+df -h   # 마운트 확인
+
+# 파일 복사 테스트
+sudo cp -r /etc/a* /NFS_CLINET/
+ls -l /NFS_CLINET/
+```
+
+---
+
 ## Samba (SMB/CIFS)
 
 리눅스와 Windows 간 파일/프린터 공유 프로토콜

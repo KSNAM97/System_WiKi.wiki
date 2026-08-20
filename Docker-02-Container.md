@@ -23,6 +23,20 @@
 [Host Kernel]           ← 공유 (Namespace로 격리)
 ```
 
+- **Writable Layer**: 컨테이너 실행 중 파일 변경 사항이 기록되는 레이어. 컨테이너 삭제 시 함께 제거된다.
+- **Image Layers**: 읽기 전용, 여러 컨테이너가 공유하므로 디스크를 절약한다.
+- **Host Kernel**: 컨테이너는 자체 커널 없이 호스트 커널을 공유하여 가볍고 빠르다.
+
+### 컨테이너 동작 방식 (Linux 커널 기능)
+
+컨테이너는 리눅스 커널의 세 가지 기능을 이용해 격리된 환경을 만든다.
+
+| 기능 | 설명 |
+|------|------|
+| **Namespaces** | PID, 네트워크, 파일 시스템을 컨테이너별로 분리하여 독립된 공간처럼 보이게 함 |
+| **Cgroups** | CPU, 메모리, 네트워크 등 자원 사용량을 제한하여 특정 컨테이너의 자원 독점을 방지 |
+| **UnionFS** | 읽기 전용 이미지 레이어 위에 쓰기 가능 레이어를 합쳐 하나의 파일시스템처럼 보이게 함 |
+
 ---
 
 ## 기본 명령
@@ -278,6 +292,29 @@ docker run -d --restart on-failure nginx
 ```
 
 ---
+
+---
+
+## MSA (Micro Services Architecture)
+
+하나의 큰 애플리케이션을 여러 개의 독립 서비스로 나누어 개발하는 방식. Docker 컨테이너는 MSA의 핵심 배포 단위가 된다.
+
+| 방식 | 특징 |
+|------|------|
+| **Monolithic** | 모든 기능이 한 프로그램에 통합. 결제 오류 시 전체 서비스 중단 가능 |
+| **MSA** | 서비스별 독립 배포. 특정 서비스만 확장(scale-out) 가능 |
+
+**MSA 쇼핑몰 예시**:
+
+| 서비스 | 언어 | DB |
+|--------|------|-----|
+| Auth Service | Java/Spring Boot | Redis |
+| Cart Service | Node.js | Redis (Key-Value) |
+| Order Service | PHP/Laravel | MongoDB (Document) |
+| Payment Service | Java | MySQL |
+| Shipping Service | Python | MySQL |
+
+각 서비스마다 컨테이너 하나가 할당된다. 이처럼 서비스별로 서로 다른 언어와 DB를 사용하는 방식을 **Polyglot**(폴리글랏)이라 한다.
 
 ## 관련 페이지
 
