@@ -296,6 +296,115 @@ df -h /data
 
 ---
 
+## 디스크 타입 (Disk Type)
+
+### IDE (Integrated Drive Electronics)
+
+- 가장 오래된 규격으로 40개의 핀으로 구성된 직사각형 포트
+- CPU에서 직접 하드 관리하기 때문에 CPU 소모율이 증가하며, 부팅 중 장착 불가
+- 최신 규격에서는 초당 133MB 데이터 전송
+- 장치명: `/dev/hda`, `/dev/hdb`, `/dev/hdc` (CentOS 7 이상에서는 `/dev/sda`, `/dev/sdb`로 출력)
+
+### SATA (Serial Advanced Technology Attachment)
+
+- IDE를 대체한 직렬 전송 방식의 하드디스크 규격
+- 속도: SATA1 = 150MB/s, SATA2 = 300MB/s, SATA3 = 600MB/s
+- Hot-plug(전원 유지 상태에서 장치 연결/제거) 기능 지원
+- 장치명: `/dev/sda`, `/dev/sdb`, `/dev/sdc`
+
+### SSD (Solid State Drive)
+
+- 플래시 메모리 기반 반도체 저장 장치 (기계적 회전 부품 없음)
+- 랜덤 액세스 속도가 HDD보다 뛰어나고 지연 시간(latency) 낮음
+- 충격에 강하고 소음이 거의 없으며 소비 전력도 HDD보다 적음
+- 장치명: `/dev/sda`, `/dev/sdb`, `/dev/sdc`
+
+### SCSI (Small Computer System Interface)
+
+- 서버·워크스테이션용 고속 디스크/장치 인터페이스 규격
+- 내부 SCSI 컨트롤러 칩이 디스크를 직접 관리 → IDE보다 CPU 부하 적음
+- Hot-plug 기능 지원, 전용 SCSI 컨트롤러(확장 카드) 필요
+- 장치명: 최신 리눅스에서는 `/dev/sda`, `/dev/sdb`, `/dev/sdc` 형태로 통합 표시
+
+### SAS (Serial Attached SCSI)
+
+- SCSI 규격을 직렬 방식으로 발전시킨 인터페이스, 주로 서버·스토리지 장비에 사용
+- SATA 하드디스크를 SAS 장치에 연결 가능하지만 반대(SAS → SATA)는 불가
+- 고성능·고신뢰성 환경(DB 서버, 엔터프라이즈 스토리지)에 적합
+- 장치명: `/dev/sda`, `/dev/sdb`, `/dev/sdc`
+
+---
+
+## fstab 등록 방법
+
+재부팅 후에도 마운트를 유지하려면 `/etc/fstab`에 등록한다.
+
+### 방법1 — 장치명으로 등록
+
+```bash
+vi /etc/fstab
+```
+
+```
+/dev/sdb1    /GIT    xfs     defaults    0 0
+/dev/sdb5    /data   ext4    defaults    0 0
+```
+
+> 주의: 장치명은 디스크 인식 순서에 따라 재부팅 시 변경될 수 있어 권장하지 않음
+
+### 방법2 — UUID로 등록 (권장)
+
+```bash
+# UUID 확인
+blkid
+
+# fstab 편집
+vi /etc/fstab
+```
+
+```
+UUID=84c8cce4-41dd-40ca-9cc7-515da1bcd086    /GIT    xfs     defaults    0 0
+UUID=d5e90034-1c84-4599-8617-02bb70a1cc7e    /data   ext4    defaults    0 0
+```
+
+> UUID는 장치명이 바뀌어도 동일한 파일시스템을 정확히 찾을 수 있어 권장 방식
+
+### fstab 옵션 상세
+
+| 옵션 | 설명 |
+|------|------|
+| `defaults` | 일반적인 HDD 사용 설정 (rw, exec, auto, nouser, async 포함) |
+| `exec` | 파일 실행 허용 |
+| `noexec` | 파일 실행 허용하지 않음 |
+| `ro` | 읽기 전용 |
+| `rw` | 읽기/쓰기 모두 가능 |
+| `user` | 일반 사용자도 마운트 가능 |
+| `nouser` | 일반 사용자는 마운트 불가 (root만 가능) |
+| `nosuid` | Set-UID, Set-GID 사용 불가 |
+
+### dump 필드
+
+| 값 | 의미 |
+|----|------|
+| `0` | dump를 사용하여 파일 백업 안 함 |
+| `1` | dump를 사용하여 파일 백업 수행 |
+
+### fsck 필드 (부팅 시 파일시스템 검사 순서)
+
+| 값 | 의미 |
+|----|------|
+| `0` | 재부팅 시 fsck 검사 생략 |
+| `1` | 재부팅 시 `/` (root) 파일시스템부터 먼저 검사 |
+| `2` | 재부팅 시 root 이외의 파일시스템 검사 (root 다음 순서) |
+
+```bash
+# fstab 수정 후 적용
+mount -a        # fstab에 등록된 항목 모두 마운트
+mount -av       # 상세 출력으로 오류 확인
+```
+
+---
+
 ## 관련 페이지
 
 - [Linux-06-Compression.md](Linux-06-Compression.md) — 압축 (gzip, tar)
