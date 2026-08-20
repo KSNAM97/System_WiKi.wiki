@@ -1,4 +1,4 @@
-# System Wiki 
+# System Wiki
 
 > Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML, Docker, Kubernetes 학습 자료 모음
 
@@ -187,6 +187,7 @@ docker compose down
 | [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation) | kubectl 명령어 구조, Pod·Deployment 생성·관리, 커스텀 이미지 배포 |
 | [K8s-04-Architecture.md](K8s-04-Architecture) | Control Plane·Worker Node 컴포넌트, 동작 흐름, Namespace, ResourceQuota, LimitRange |
 | [K8s-05-Pod-Concepts.md](K8s-05-Pod-Concepts) | Pod 개념, Single/Multi Container, 생명주기, livenessProbe 3종 |
+| [K8s-06-Controller.md](K8s-06-Controller) | RC·RS·Deployment·DaemonSet·StatefulSet·Job·CronJob |
 
 ### 빠른 참조
 

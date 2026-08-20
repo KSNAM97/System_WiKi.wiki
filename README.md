@@ -1,4 +1,4 @@
-# System Wiki - 부트캠프 시스템 학습 정리
+# System Wiki
 
 > Rocky Linux 9 기반 시스템 관리, 쉘 스크립트, 데이터베이스, HTML 학습 자료 모음
 
@@ -182,6 +182,3 @@ system_wiki/
     └── 01-basics.md
 ```
 
----
-
-*Rocky Linux 9 기준 / Rocky Linux 10 비교 포함 / 2026년 부트캠프 학습 자료*

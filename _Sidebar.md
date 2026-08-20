@@ -67,6 +67,7 @@
 - [Pod · Deployment 생성 및 관리](K8s-03-Pod-Creation)
 - [아키텍처 · Namespace · ResourceQuota](K8s-04-Architecture)
 - [Pod 개념 · livenessProbe](K8s-05-Pod-Concepts)
+- [Controller (RC·RS·Deploy·DS·SS·Job·CronJob)](K8s-06-Controller)
 
 ---
 
