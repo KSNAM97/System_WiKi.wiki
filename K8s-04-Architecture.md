@@ -128,6 +128,21 @@ kubectl get namespaces
 # kube-flannel   : CNI 플러그인 Pod
 ```
 
+### kube-system 주요 Pod 설명
+
+```bash
+kubectl get pod -n kube-system
+```
+
+| Pod | 역할 |
+|-----|------|
+| **coredns-*** | 클러스터 내부 DNS 역할. Service 이름을 IP로 해석해 주는 핵심 컴포넌트 (이중화 운영) |
+| **etcd-k8s-master** | 클러스터의 모든 상태 정보를 저장하는 Key-Value 저장소 |
+| **kube-apiserver-k8s-master** | Kubernetes API의 중심. kubectl, Controller, Scheduler 등의 요청을 처리 |
+| **kube-controller-manager-k8s-master** | 원하는 상태(Desired State)를 유지하도록 감시. Pod 개수 유지, Node 상태 감시, 자동 복구 |
+| **kube-scheduler-k8s-master** | 새로 생성되는 Pod를 어떤 Node에 배치할지 결정 (실제 실행은 하지 않음) |
+| **kube-proxy-*** | 각 Node에서 네트워크 통신을 관리. Service로 들어온 트래픽을 실제 Pod로 전달 |
+
 ### Namespace 생성 및 사용
 
 ```bash

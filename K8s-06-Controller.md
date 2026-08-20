@@ -182,6 +182,37 @@ kubectl delete rs rs-nginx
 - 라벨을 변경하면 관리 대상에 즉시 포함/제외된다.
 - 수동 Pod의 라벨이 selector에 매치되면 RS가 초과 개수로 판단하여 삭제한다.
 
+### RS 라벨 변경 실습 — 편입과 제외
+
+**라벨 변경으로 편입 (제외된 Pod를 RS 관리 대상에 포함)**
+
+```bash
+# env=dev 였던 Pod를 env=stage로 변경 → RS selector(env In [prod,stage])에 매치
+kubectl label pod p-dev env=stage --overwrite
+# → RS Pod 수 초과 판단 → p-dev 자동 삭제 (RS는 설정된 replicas 개수를 유지)
+```
+
+**라벨 변경으로 제외 (RS 관리 Pod를 독립 Pod로 분리)**
+
+```bash
+# RS가 관리하던 Pod의 env를 test로 변경 → selector에서 제외
+kubectl label pod rs-lab-a-or-56l95 env=test --overwrite
+# → RS Pod 수 부족 판단 → 새 Pod 자동 생성
+# → 기존 Pod(rs-lab-a-or-56l95)는 RS 제어 밖 독립 Pod로 남음
+```
+
+> 핵심: RS는 selector에 매치되는 Pod 수를 항상 replicas와 맞춘다.  
+> 편입 → 초과 → RS가 삭제 / 제외 → 부족 → RS가 새 Pod 생성
+
+### selector 설계 주의 — 너무 넓은 selector 사고
+
+```bash
+# 위험한 설계: selector가 app=web 하나라서 다른 용도 Pod까지 흡수 가능
+# 안전한 설계: selector에 app=web AND team=a 처럼 복수 조건 사용
+kubectl get rs rs-b -o wide
+# SELECTOR: app=web,team=a
+```
+
 ---
 
 ## Deployment

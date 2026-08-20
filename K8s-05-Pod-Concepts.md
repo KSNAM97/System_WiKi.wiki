@@ -249,6 +249,157 @@ docker push <id>/nginx-liveness:1.0
 
 ---
 
+## Init Container (초기화 컨테이너)
+
+Pod가 시작될 때 메인 컨테이너보다 **먼저 실행되는 컨테이너**이다.
+
+### 특징
+
+- 메인 컨테이너보다 먼저 실행되며 순차적으로 실행된다.
+- Init Container가 모두 정상 종료되어야만 메인 컨테이너가 실행된다.
+- 한 번 실행되고 종료된다.
+- Init Container가 실패하면 Pod 전체가 시작되지 않는다.
+
+### 사용 목적 (준비 작업)
+
+- 설정 파일 생성
+- DB 연결 가능 여부 확인
+- 공용 볼륨에 파일 생성
+- 외부 서비스 준비 대기
+
+### 예시 — 메인 컨테이너 실행 지연
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-test-pod
+spec:
+  initContainers:
+  - name: init-sleep
+    image: busybox
+    command:
+    - sh
+    - -c
+    - |
+      echo "init container start"
+      sleep 30
+      echo "init container end"
+  containers:
+  - name: nginx
+    image: nginx
+    ports:
+    - containerPort: 80
+```
+
+```bash
+kubectl create -f init-test-pod.yaml
+kubectl get pods -o wide --watch
+# Pending → Init:0/1 → PodInitializing → Running 순서로 전환
+```
+
+### 예시 — emptyDir 볼륨 공유
+
+Init Container가 파일을 만들고, nginx가 그 파일을 웹 페이지로 사용한다.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-test-pod
+spec:
+  volumes:
+  - name: shared-data
+    emptyDir: {}          # Pod 생성 시 만들어지는 임시 공유 공간
+  initContainers:
+  - name: init-create-index
+    image: busybox:1.36
+    command:
+    - /bin/sh
+    - -c
+    - |
+      echo "Init Container가 만든 페이지입니다" > /work/index.html
+      sleep 30
+    volumeMounts:
+    - name: shared-data
+      mountPath: /work
+  containers:
+  - name: nginx
+    image: nginx:1.29.1
+    ports:
+    - containerPort: 80
+    volumeMounts:
+    - name: shared-data
+      mountPath: /usr/share/nginx/html
+```
+
+---
+
+## Infra Container (pause)
+
+Pod를 Pod답게 유지하기 위해 **쿠버네티스가 내부적으로 자동 생성**하는 컨테이너이다. 사용자가 YAML로 만들지 않는다.
+
+### 담당 역할
+
+- Pod의 IP 주소 유지
+- 네트워크 네임스페이스 유지
+- 볼륨 마운트 유지
+- 컨테이너 간 통신 공간 유지
+
+> 메인 컨테이너가 재시작되어도 Pod IP가 바뀌지 않는 이유가 바로 Infra Container 덕분이다.
+
+### 동작 흐름
+
+```
+Pod 생성 요청 → Infra Container 생성 → 네트워크/IP/볼륨 고정
+→ Init Container 실행 → 메인 컨테이너 실행
+```
+
+---
+
+## Static Pod
+
+**API Server를 거치지 않고** 각 노드의 kubelet이 직접 관리하는 Pod이다.
+
+### 일반 Pod vs Static Pod
+
+| 구분 | 일반 Pod | Static Pod |
+|------|---------|-----------|
+| 생성 방법 | kubectl → API Server → Scheduler → kubelet | kubelet이 로컬 YAML 직접 읽어 생성 |
+| etcd 저장 | 저장됨 | 직접 저장 안 됨 |
+| 노드 배치 | Scheduler가 결정 | 특정 노드에 고정 |
+| kubectl 관리 | 가능 | 생성/삭제 불가 |
+
+### 왜 필요한가
+
+- 클러스터가 처음 올라올 때 API Server 자체가 아직 실행되지 않은 상태이다.
+- API Server, Scheduler, Controller Manager 같은 핵심 컴포넌트는 API Server 없이도 먼저 실행되어야 한다.
+- 이를 위해 kubelet이 `/etc/kubernetes/manifests` 디렉터리를 감시하며 Static Pod로 직접 실행한다.
+
+```bash
+ls -l /etc/kubernetes/manifests
+# etcd.yaml
+# kube-apiserver.yaml
+# kube-controller-manager.yaml
+# kube-scheduler.yaml
+```
+
+### Static Pod 실습
+
+```bash
+# Worker 노드에서 YAML 파일을 manifests 디렉터리에 복사
+sudo cp nginx-static-pod.yaml /etc/kubernetes/manifests/
+
+# 마스터에서 확인 (이름에 노드명이 붙음)
+kubectl get pods
+# nginx-static-pod-k8s-worker1   1/1   Running
+
+# YAML 삭제 시 Pod도 자동 삭제
+sudo rm -rf /etc/kubernetes/manifests/nginx-static-pod.yaml
+```
+
+---
+
 ## 관련 페이지
 
 - [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation.md) — Pod 생성 및 관리
