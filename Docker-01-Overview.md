@@ -118,6 +118,79 @@ Docker는 Linux 커널 기능을 사용해 격리를 구현한다.
 
 ---
 
+## Docker 설치
+
+### Ubuntu
+
+```bash
+# curl 설치
+sudo apt install -y curl
+
+# Docker 공식 설치 스크립트 실행
+curl -fsSL https://get.docker.com | sudo sh
+
+# Docker 서비스 시작
+sudo systemctl start docker
+
+# 서비스 상태 확인
+sudo systemctl status docker
+
+# 현재 사용자를 docker 그룹에 추가 (sudo 없이 docker 명령 사용)
+sudo usermod -aG docker $USER
+
+# 현재 세션에 그룹 설정 즉시 적용
+newgrp docker
+
+# 설치 확인
+docker run hello-world
+```
+
+### Rocky Linux
+
+```bash
+# 1) 필수 도구 설치
+sudo dnf install -y yum-utils
+
+# 2) Docker 공식 Repository 추가 (RHEL 계열)
+sudo dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
+
+# 3) Docker Engine 설치
+sudo dnf install -y \
+  docker-ce \
+  docker-ce-cli \
+  containerd.io \
+  docker-buildx-plugin \
+  docker-compose-plugin
+```
+
+| 패키지 | 역할 |
+|--------|------|
+| `docker-ce` | Docker Engine(Daemon) 핵심 패키지 |
+| `docker-ce-cli` | `docker` CLI 명령어 제공 |
+| `containerd.io` | 컨테이너 생성·실행 담당 런타임 |
+| `docker-buildx-plugin` | 이미지 빌드 확장 플러그인 |
+| `docker-compose-plugin` | `docker compose` 명령 제공 |
+
+```bash
+# 4) 서비스 시작 및 자동 시작 등록
+sudo systemctl start docker
+sudo systemctl enable docker
+
+# 5) 현재 사용자를 docker 그룹에 추가
+sudo usermod -aG docker $USER
+
+# 6) 설치 확인
+docker run hello-world
+
+# 이미지 목록 확인
+docker image ls
+
+# 컨테이너 목록 확인
+docker ps -a
+```
+
+---
+
 ## 관련 페이지
 
 - [Docker-02-Container.md](Docker-02-Container.md) — Dockerfile, 이미지 빌드/실행

@@ -120,6 +120,8 @@ TRUNCATE TABLE member;
 
 ## 제약조건 (Constraints)
 
+테이블에 들어가는 데이터를 규칙으로 관리하는 장치. 잘못된 데이터, 중복 데이터가 들어가지 않도록 막는 안전장치다.
+
 ```sql
 CREATE TABLE emp (
     empno    INT PRIMARY KEY,          -- 기본키
@@ -142,12 +144,74 @@ CREATE TABLE emp (
 | AUTO_INCREMENT | 자동 증가 정수 |
 | FOREIGN KEY | 다른 테이블 PK 참조 |
 
-### 외래키 삭제 옵션
+### PRIMARY KEY (기본키)
+
+각 행을 구별하는 기준 컬럼. **테이블당 1개**, 중복 금지, NULL 금지.
+
+```sql
+CREATE TABLE student (
+    student_no INT PRIMARY KEY,   -- 기본키
+    name       VARCHAR(50),
+    major      VARCHAR(50)
+);
+-- 같은 student_no로 INSERT → 오류
+-- student_no에 NULL 삽입 → 오류
+```
+
+### UNIQUE (고유키)
+
+중복을 허용하지 않으나 NULL은 허용. 테이블당 **여러 개** 지정 가능.
+
+| 구분 | PRIMARY KEY | UNIQUE |
+|------|------------|--------|
+| 중복 | 불가 | 불가 |
+| NULL | 불가 | 허용 |
+| 개수 | 테이블당 1개 | 여러 개 가능 |
+| 역할 | 대표 식별자 | 중복 방지 보조 |
+
+```sql
+CREATE TABLE member (
+    member_id INT PRIMARY KEY,
+    username  VARCHAR(30) UNIQUE,   -- 고유키
+    email     VARCHAR(100) UNIQUE,  -- 고유키 (여러 개 가능)
+    phone     VARCHAR(20)
+);
+```
+
+### FOREIGN KEY (외래키)
+
+다른 테이블의 기본키(또는 UNIQUE 키)를 참조하는 컬럼. 부모 테이블에 없는 값은 삽입 불가.
+
+```sql
+-- 부모 테이블
+CREATE TABLE dept (
+    deptno INT PRIMARY KEY,
+    dname  VARCHAR(50)
+);
+
+-- 자식 테이블
+CREATE TABLE emp (
+    empno  INT PRIMARY KEY,
+    ename  VARCHAR(50),
+    deptno INT,
+    FOREIGN KEY (deptno) REFERENCES dept(deptno)
+);
+-- dept에 없는 deptno로 emp INSERT → 오류
+```
+
+**부모 행 삭제 시 동작**
+
+| 옵션 | 설명 |
+|------|------|
+| 기본(없음) | 자식 행이 있으면 부모 삭제 차단 |
+| `ON DELETE CASCADE` | 부모 삭제 시 자식 행도 함께 삭제 |
 
 ```sql
 FOREIGN KEY (deptno) REFERENCES dept(deptno) ON DELETE CASCADE
--- 부모 행 삭제 시 자식 행도 함께 삭제
+-- 부서 삭제 시 그 부서 소속 사원도 함께 삭제
 ```
+
+> **외래키의 역할**: 데이터 일관성 유지 (존재하지 않는 부서에 사원 등록 방지) + JOIN의 기준
 
 ---
 
