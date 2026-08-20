@@ -126,7 +126,89 @@ Pending → ContainerCreating → Running → Succeeded / Failed / CrashLoopBack
 | | readinessProbe | livenessProbe |
 |--|---------------|--------------|
 | 질문 | "요청 받을 준비 됐어?" | "살아는 있어?" |
-| 실패 시 동작 | 트래픽 차단 | 컨테이너 재시작 |
+| 실패 시 동작 | Service EndPoint에서 제거 (트래픽 차단) | 컨테이너 재시작 (Self-healing) |
+| 컨테이너 재시작 | 없음 | 있음 |
+| 주 용도 | 롤링 업데이트 중 준비 완료 신호 / DB 연결 준비 대기 | 데드락, 무한루프 감지 |
+
+---
+
+## readinessProbe 상세
+
+### httpGet readinessProbe
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-readiness
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.31
+    ports:
+    - containerPort: 80
+    readinessProbe:
+      httpGet:
+        path: /
+        port: 80
+      initialDelaySeconds: 5    # 컨테이너 시작 후 첫 검사 전 대기
+      periodSeconds: 10          # 검사 주기
+      successThreshold: 1        # 정상 판정 연속 성공 횟수
+      failureThreshold: 3        # 트래픽 차단 트리거 연속 실패 횟수
+```
+
+### exec readinessProbe (DB 연결 준비 확인)
+
+```yaml
+readinessProbe:
+  exec:
+    command:
+    - /bin/sh
+    - -c
+    - 'mysql -u root -p$MYSQL_ROOT_PASSWORD -e "SELECT 1" 2>/dev/null'
+  initialDelaySeconds: 10
+  periodSeconds: 5
+  failureThreshold: 3
+```
+
+- readinessProbe가 실패하면 Service의 EndPoints 목록에서 해당 Pod IP가 제거되어 트래픽이 들어오지 않는다.
+- 성공하면 다시 EndPoints에 추가된다.
+- Pod 자체는 Running 상태로 유지되며 컨테이너 재시작은 하지 않는다.
+
+---
+
+## startupProbe
+
+컨테이너가 **시작 단계를 완료했는지** 확인하는 Probe이다. 시작에 오랜 시간이 걸리는 애플리케이션(레거시 앱, 대용량 데이터 로딩)을 위해 사용된다.
+
+```yaml
+startupProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  failureThreshold: 30    # 최대 30회 * periodSeconds(10s) = 300초 대기 허용
+  periodSeconds: 10
+```
+
+### Probe 실행 순서
+
+```
+컨테이너 시작
+    ↓
+startupProbe 실행 (성공할 때까지)
+    ↓ (성공)
+livenessProbe + readinessProbe 동시 실행
+```
+
+- startupProbe가 성공하기 전까지 livenessProbe와 readinessProbe는 실행되지 않는다.
+- startupProbe가 `failureThreshold × periodSeconds` 시간 내에 성공하지 않으면 컨테이너를 재시작한다.
+- 정상 시작 후에는 startupProbe를 더 이상 실행하지 않는다.
+
+| Probe | 역할 | 실패 시 동작 |
+|-------|------|------------|
+| startupProbe | 시작 완료 여부 | 컨테이너 재시작 |
+| livenessProbe | 지속 생존 여부 | 컨테이너 재시작 |
+| readinessProbe | 트래픽 수용 가능 여부 | Service에서 제거 |
 
 ---
 
@@ -245,6 +327,78 @@ COPY health /usr/share/nginx/html/health
 ```bash
 docker build -t <id>/nginx-liveness:1.0 .
 docker push <id>/nginx-liveness:1.0
+```
+
+---
+
+## Pod QoS 클래스 (Quality of Service)
+
+쿠버네티스는 Pod의 리소스 요청(requests)과 제한(limits) 설정에 따라 자동으로 QoS 클래스를 부여한다. 노드 메모리가 부족할 때 어떤 Pod를 먼저 종료할지의 우선순위로 사용된다.
+
+| QoS 클래스 | 조건 | 퇴출 우선순위 |
+|------------|------|-------------|
+| **Guaranteed** | 모든 컨테이너의 requests == limits (CPU, Memory 모두) | 가장 낮음 (마지막에 종료) |
+| **Burstable** | requests < limits, 또는 일부 컨테이너만 설정 | 중간 |
+| **BestEffort** | requests/limits 모두 미설정 | 가장 높음 (가장 먼저 종료) |
+
+```bash
+# QoS 클래스 확인
+kubectl describe pod <pod-name> | grep QoS
+kubectl get pod <pod-name> -o jsonpath='{.status.qosClass}'
+```
+
+### Guaranteed 예시
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qos-guaranteed
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+    resources:
+      requests:
+        memory: "128Mi"
+        cpu: "500m"
+      limits:
+        memory: "128Mi"    # requests와 동일해야 Guaranteed
+        cpu: "500m"
+```
+
+### Burstable 예시
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qos-burstable
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+    resources:
+      requests:
+        memory: "64Mi"
+        cpu: "250m"
+      limits:
+        memory: "128Mi"    # limits > requests → Burstable
+        cpu: "500m"
+```
+
+### BestEffort 예시
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: qos-besteffort
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+    # resources 섹션 없음 → BestEffort
 ```
 
 ---

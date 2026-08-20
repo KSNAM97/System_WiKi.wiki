@@ -484,6 +484,55 @@ http {
 
 ---
 
+## deploy 섹션 (Compose v3 Swarm 배포 설정)
+
+`deploy` 섹션은 Docker Swarm 모드에서 서비스 배포 방식을 제어한다. `docker stack deploy` 명령으로 사용한다.
+
+```yaml
+services:
+  web:
+    image: nginx:latest
+    deploy:
+      replicas: 3               # 실행할 컨테이너 수
+      restart_policy:
+        condition: on-failure   # 실패 시만 재시작 (any | none | on-failure)
+        delay: 5s               # 재시작 사이 대기 시간
+        max_attempts: 3         # 최대 재시작 시도 횟수
+      update_config:
+        parallelism: 1          # 한 번에 업데이트할 컨테이너 수
+        delay: 10s              # 업데이트 사이 대기 시간
+        failure_action: rollback  # 실패 시 동작 (continue | rollback | pause)
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+      placement:
+        constraints:
+          - node.role == worker  # worker 노드에만 배포
+```
+
+```bash
+# Swarm 초기화
+docker swarm init
+
+# Stack 배포
+docker stack deploy -c docker-compose.yml myapp
+
+# Stack 서비스 확인
+docker stack services myapp
+docker stack ps myapp
+
+# Stack 삭제
+docker stack rm myapp
+```
+
+> `deploy` 섹션은 `docker-compose up`으로 실행할 때는 무시된다. Swarm 모드(`docker stack deploy`)에서만 적용된다.
+
+---
+
 ## 이미지 정리
 
 ```bash

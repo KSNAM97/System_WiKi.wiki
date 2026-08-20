@@ -41,9 +41,49 @@ ip addr show docker0
 brctl show        # bridge-utils 패키지 필요
 ```
 
+### brctl show 출력 설명
+
+```
+bridge name        bridge id           STP enabled    interfaces
+br-f9f4654680bf    8000.163887ebfce9   no             veth0bd3034
+docker0            8000.cec08f0f2899   no             veth258c9b6
+```
+
+| 컬럼 | 설명 |
+|------|------|
+| bridge name | 브리지 이름 (`docker0` = 기본, `br-랜덤ID` = 사용자 정의) |
+| bridge id | 브리지를 식별하는 고유 ID (MAC 주소 기반) |
+| STP enabled | Spanning Tree Protocol 활성화 여부. 도커는 루프 구조가 없으므로 `no` |
+| interfaces | 브리지에 연결된 veth 인터페이스 목록 |
+
 ---
 
 ## 포트 포워딩
+
+컨테이너 내부 포트를 호스트 포트와 연결(bind)하여 외부 PC, 브라우저 등에서 컨테이너 서비스에 접근할 수 있게 하는 기능이다. 도커는 내부적으로 **iptables NAT 규칙**을 자동으로 생성하여 호스트 포트 → 컨테이너 포트로 트래픽을 전달한다.
+
+### 포트 바인딩하지 않으면
+
+컨테이너 내부에서는 서비스가 정상 동작하지만, 호스트 외부에서는 접근할 수 없다. docker0는 컨테이너 내부 네트워크(172.17.x.x)이며 외부 PC에서는 이 네트워크로 직접 접근이 불가하다.
+
+```bash
+# 외부 접근 불가 (포트 미지정)
+docker run -d nginx
+
+# 외부 접근 가능
+docker run -d -p 8080:80 nginx
+```
+
+### 포트 포워딩 동작 흐름
+
+```
+1) 컨테이너 Nginx가 내부 포트 80에서 대기
+2) docker run -p 8080:80 으로 실행
+3) 도커가 iptables NAT 규칙 자동 생성 (DNAT)
+4) 외부 요청이 호스트 8080으로 들어옴
+5) 도커가 NAT 변환하여 컨테이너 80 포트로 전달
+6) 컨테이너가 응답 → 도커 NAT → 외부로 반환
+```
 
 ### 옵션 종류
 
@@ -117,6 +157,17 @@ docker network disconnect webnet web1
 docker network rm webnet
 ```
 
+### 고급형 컨테이너 실행 (IP 고정)
+
+```bash
+# --ip로 컨테이너 IP 고정 지정
+docker run -d --name appjs \
+    --net mynet \
+    --ip 192.168.100.100 \
+    -p 8080:8080 \
+    node-app
+```
+
 ### 사용자 정의 네트워크 장점
 
 ```bash
@@ -127,6 +178,16 @@ ping -c 3 172.17.0.2
 ping -c 3 db        # 컨테이너 이름으로 DNS 조회
 ping -c 3 web1
 ```
+
+### 네트워크를 추가해서 사용하는 이유
+
+**서비스 분리**
+- web 서버는 webnet, db 서버는 dbnet 등 목적별로 분리
+- 필요한 경우에만 서로 연결
+
+**보안 및 트래픽 분리**
+- 특정 네트워크끼리만 통신하도록 구성 가능
+- DB가 외부에 직접 노출되지 않도록 격리
 
 ---
 

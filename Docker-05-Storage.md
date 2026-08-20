@@ -259,6 +259,110 @@ docker volume inspect mydata
 
 ---
 
+## 5. tmpfs 마운트
+
+tmpfs는 호스트 메모리에만 데이터를 저장하는 마운트 방식이다. 컨테이너가 종료되면 데이터도 즉시 사라진다.
+
+```bash
+# --tmpfs 옵션 사용
+docker run -d --name tmpfs-test \
+    --tmpfs /tmp:size=100m,mode=1777 \
+    nginx:latest
+
+# --mount 옵션으로도 사용 가능
+docker run -d --name tmpfs-test \
+    --mount type=tmpfs,destination=/tmp,tmpfs-size=100m \
+    nginx:latest
+```
+
+| 항목 | 설명 |
+|------|------|
+| 저장 위치 | 호스트 RAM (디스크 기록 없음) |
+| 컨테이너 종료 시 | 데이터 완전 삭제 |
+| 사용 목적 | 세션 토큰, 임시 캐시, 민감 데이터 (디스크 기록 방지) |
+| 공유 가능 여부 | 컨테이너 간 공유 불가 |
+
+---
+
+## 6. 볼륨 드라이버
+
+Docker 볼륨은 플러그인(드라이버)을 사용해 다양한 스토리지 백엔드에 연결할 수 있다.
+
+| 드라이버 | 설명 |
+|----------|------|
+| `local` (기본) | 호스트 로컬 파일시스템 |
+| `nfs` | NFS 원격 공유 스토리지 |
+| `vieux/sshfs` | SSH를 통한 원격 볼륨 마운트 |
+| `rexray/ebs` | AWS EBS 연결 |
+| `rexray/s3fs` | AWS S3 연결 |
+| `flocker` | 멀티 호스트 볼륨 |
+
+```bash
+# local 드라이버에 NFS 옵션 지정 (플러그인 설치 없이 NFS 마운트)
+docker volume create \
+    --driver local \
+    --opt type=nfs \
+    --opt o=addr=192.168.1.100,rw \
+    --opt device=:/nfs/share \
+    nfs-volume
+
+# 드라이버 확인
+docker volume inspect nfs-volume
+```
+
+---
+
+## 7. 볼륨 백업 및 복구
+
+컨테이너 볼륨의 내용을 tar 파일로 백업하거나 복구하는 방법이다.
+
+### 백업
+
+```bash
+# 1) 대상 컨테이너의 볼륨 경로(/var/lib/mysql)를 보조 컨테이너로 마운트하여 tar로 압축
+docker run --rm \
+    --volumes-from mysql_db \
+    -v $(pwd):/backup \
+    ubuntu:latest \
+    tar czf /backup/mysql_backup.tar.gz /var/lib/mysql
+```
+
+- `--volumes-from mysql_db`: mysql_db 컨테이너의 모든 볼륨을 보조 컨테이너에도 마운트
+- `-v $(pwd):/backup`: 현재 호스트 디렉터리를 백업 저장 경로로 마운트
+- 실행 후 현재 디렉터리에 `mysql_backup.tar.gz` 파일이 생성된다
+
+### 복구
+
+```bash
+# 1) 빈 볼륨에 백업 파일을 압축 해제하여 복구
+docker run --rm \
+    --volumes-from new_mysql \
+    -v $(pwd):/backup \
+    ubuntu:latest \
+    tar xzf /backup/mysql_backup.tar.gz -C /
+```
+
+### Named Volume 직접 백업
+
+```bash
+# mydata 볼륨을 tar로 백업
+docker run --rm \
+    -v mydata:/source:ro \
+    -v $(pwd):/backup \
+    ubuntu:latest \
+    tar czf /backup/mydata_backup.tar.gz -C /source .
+
+# 복구: 새 볼륨에 압축 해제
+docker volume create mydata-restore
+docker run --rm \
+    -v mydata-restore:/target \
+    -v $(pwd):/backup \
+    ubuntu:latest \
+    tar xzf /backup/mydata_backup.tar.gz -C /target
+```
+
+---
+
 ## 관련 페이지
 
 - [Docker-04-Resource-Limits.md](Docker-04-Resource-Limits.md) — 메모리/CPU 제한

@@ -205,6 +205,85 @@ lsblk               # 블록 장치 목록
 
 ---
 
+## GNU 프로젝트 상세
+
+| 항목 | 내용 |
+|------|------|
+| 시작 | 1984년 리처드 스톨만(Richard Stallman) |
+| FSF | 1985년 자유 소프트웨어 재단 설립 |
+| 라이선스 | GPL (General Public License) |
+| 핵심 | 카피레프트(Copyleft) — 재배포 시에도 GPL 유지 |
+
+- **프리웨어(Freeware)**: 단순히 무료 소프트웨어
+- **자유 소프트웨어(Free SW)**: 실행·연구·수정·재배포의 자유를 보장
+- 유료 판매도 가능하지만 판매자는 소스 코드를 공개해야 하며, 구매자는 다시 무료 배포 가능
+
+---
+
+## 커널 버전 역사
+
+| 연도 | 버전 | 의미 |
+|------|------|------|
+| 1991 | 0.01 | 리누스 토르발스 최초 공개 |
+| 1994 | 1.0 | 정식 릴리스 |
+| 이후 | 2.x → 3.x → 4.x → 5.x → 6.x | 세대별 발전 |
+
+버전 체계 예시 `5.15.83`:
+- 주 버전(Major) `5` — 큰 변화, 아키텍처 변경
+- 부 버전(Minor) `15` — 기능 개선, 하드웨어 지원 추가
+- 패치 버전(Patch) `83` — 버그 수정, 보안 패치
+
+---
+
+## 쉘 동작 흐름 (ls -l 입력 시)
+
+```
+1) 쉘이 명령어 문법 분석
+2) 커널에게 "이 디렉터리의 파일 목록 읽어라" 요청
+3) 커널이 디스크에서 정보를 읽어 쉘에 전달
+4) 쉘이 보기 좋은 형태로 화면 출력
+```
+
+---
+
+## Red Hat 계열 계보
+
+| 배포판 | 특징 |
+|--------|------|
+| Fedora | 실험용/테스트베드 → RHEL의 베타 성격 (6개월 릴리스) |
+| RHEL | 상용 배포판(유료) → 기업 표준 (2003년 이후 재편) |
+| CentOS | 무료 RHEL 클론 → 2021년 지원 종료, CentOS Stream으로 전환 |
+| CentOS Stream | RHEL 베타 단계 → 무료지만 기업용은 불안정 |
+| Rocky Linux | 무료 RHEL 클론(현재) → CentOS 철학 계승, Bug-for-Bug Compatible |
+| AlmaLinux | 무료 RHEL 클론(현재) → 비영리 재단 관리 |
+
+---
+
+## VMware Workstation Pro vs Player
+
+| 항목 | Pro | Player |
+|------|-----|--------|
+| 라이선스 | 유료 | 유료 또는 무료 |
+| 가상머신 생성 | O | O |
+| 스냅숏 기능 | O | X |
+| 가상 네트워크 설정 | O | X |
+
+---
+
+## 실습용 VM 구성표
+
+| 항목 | Server-A | Server-B | Client | WinClient |
+|------|----------|----------|--------|-----------|
+| 게스트OS | RHEL9 64 | RHEL9 64 | RHEL9 64 | Win10 64 |
+| ISO | Rocky9 | Rocky9 | Rocky9 | Win10평가 |
+| 하드용량 | 80GB | 40GB | 40GB | 60GB |
+| 하드타입 | SCSI | SCSI | SCSI/NVMe | SCSI/NVMe |
+| 메모리 | 2GB | 2GB | 2GB | 2GB |
+| 네트워크 | NAT | NAT | NAT | NAT |
+| Audio/USB/Printer | X | X | X | X |
+
+---
+
 ## 관련 페이지
 
 - [Linux-01-Getting-Started.md](Linux-01-Getting-Started.md) — IP 설정, SELinux, SSH, 시스템 종료

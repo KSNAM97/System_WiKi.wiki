@@ -42,6 +42,11 @@ docker exec -it nginx_web /bin/bash
 docker attach nginx_web
 ```
 
+| 옵션 | 의미 |
+|------|------|
+| `-i` (interactive) | 표준 입력(stdin)을 열어서 명령어를 직접 입력할 수 있게 한다 |
+| `-t` (tty) | 터미널 환경을 만들어준다 (ls, cd, cat 등 사용 가능) |
+
 ### 상태 확인
 
 ```bash
@@ -151,6 +156,13 @@ RUN apt-get update && apt-get install -y \
     iputils-ping \
     vim
 ```
+
+### ENV 환경변수 설명
+
+| 환경변수 | 의미 |
+|---------|------|
+| `LANG=C.UTF-8` | 시스템 기본 언어/인코딩. `C`는 특정 국가 언어를 적용하지 않는 POSIX 기본 환경, `UTF-8`은 한글·영어·일본어 등 다양한 문자 표현 |
+| `LC_ALL=C.UTF-8` | 모든 `LC_*` 환경변수를 일괄 설정. `LC_CTYPE`(문자 인식), `LC_TIME`(날짜), `LC_NUMERIC`(숫자), `LC_COLLATE`(정렬), `LC_MESSAGES`(프로그램 메시지)에 모두 적용되며 다른 `LC_*` 변수보다 우선순위가 높다 |
 
 ---
 

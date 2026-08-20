@@ -6,6 +6,21 @@
 
 클라이언트에게 IP 주소, 서브넷 마스크, 게이트웨이, DNS 등을 자동으로 할당하는 프로토콜
 
+### DHCP가 제공하는 주요 정보
+
+- IP 주소
+- Subnet Mask
+- Default Gateway
+- DNS Server 주소
+- 임대 시간(Lease Time)
+
+### DHCP 포트
+
+| 포트 | 역할 |
+|------|------|
+| UDP 67 | DHCP 서버가 요청을 수신 |
+| UDP 68 | DHCP 클라이언트가 응답을 수신 |
+
 ### DORA 과정
 
 ```

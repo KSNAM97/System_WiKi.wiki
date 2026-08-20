@@ -99,6 +99,81 @@ ENTRYPOINT ["nginx"]
 CMD ["-g", "daemon off;"]
 ```
 
+### HEALTHCHECK 상세
+
+컨테이너 프로세스가 살아있어도 Application이 실제로 정상 응답하지 못하는 경우를 감지한다.
+
+```dockerfile
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD curl -f http://localhost:8080 || exit 1
+```
+
+| 옵션 | 설명 | 기본값 |
+|------|------|--------|
+| `--interval` | 검사 주기 | 30s |
+| `--timeout` | 검사 명령 제한 시간 | 30s |
+| `--start-period` | 컨테이너 초기화 대기 시간 (이 기간 실패는 카운트 안 함) | 0s |
+| `--retries` | 연속 실패 횟수 기준 (unhealthy 판정) | 3 |
+
+**Health Check 상태값**
+
+| 상태 | 설명 |
+|------|------|
+| `starting` | 초기 검사 진행 중 |
+| `healthy` | 정상 |
+| `unhealthy` | 연속 실패로 비정상 판정 |
+
+```bash
+# 상태 확인
+docker ps          # STATUS 열에 (healthy) / (unhealthy) 표시
+docker inspect <컨테이너명> | grep Health
+```
+
+- `curl`을 사용하려면 Image 내부에 `curl`이 설치되어 있어야 한다.
+- `unhealthy` 상태가 되어도 Docker Engine이 자동으로 컨테이너를 재시작하지는 않는다.  
+  자동 복구가 필요하면 Kubernetes의 livenessProbe 또는 `--restart` 정책과 함께 사용한다.
+
+### ARG (빌드 인자)
+
+이미지를 빌드할 때만 사용하는 변수이다. `docker build --build-arg`로 값을 전달하며, 컨테이너 실행 후에는 사용할 수 없다.
+
+```dockerfile
+ARG VERSION=1.0
+ARG BASE_IMAGE=ubuntu:22.04
+FROM ${BASE_IMAGE}
+LABEL version=${VERSION}
+```
+
+```bash
+docker build --build-arg VERSION=2.0 -t myapp:2.0 .
+```
+
+- ENV와 달리 빌드 시점에만 존재하므로 보안상 민감한 값(패스워드 등)을 ENV 대신 ARG로 전달하는 경우가 있다.  
+  단, `docker history`로 값이 보일 수 있으므로 시크릿 관리 도구 사용을 권장한다.
+
+### ONBUILD
+
+현재 이미지를 베이스 이미지로 사용하는 자식 Dockerfile이 빌드될 때 실행되는 명령을 예약한다.
+
+```dockerfile
+# 부모 이미지 Dockerfile (base-node)
+FROM node:20
+WORKDIR /app
+ONBUILD COPY package*.json ./
+ONBUILD RUN npm install
+ONBUILD COPY . .
+```
+
+```dockerfile
+# 자식 이미지 Dockerfile
+FROM base-node      # ONBUILD 명령이 여기서 자동 실행됨
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+- 공통 빌드 절차를 부모 이미지에 캡슐화하여 자식 이미지를 단순화할 때 사용한다.
+- 실무에서는 복잡성이 생길 수 있어 제한적으로 사용된다.
+
 ---
 
 ## 실습 예제

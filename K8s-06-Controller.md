@@ -228,7 +228,47 @@ Deployment
 └ ReplicaSet (이전 버전, 이력용)
 ```
 
-### YAML 예제
+### 업데이트 전략 (strategy.type)
+
+| 전략 | 설명 | 특징 |
+|------|------|------|
+| `RollingUpdate` (기본) | 기존 Pod를 순차적으로 교체 | 무중단 배포, 잠시 구버전/신버전 혼재 |
+| `Recreate` | 모든 기존 Pod 삭제 후 새 Pod 생성 | 다운타임 발생, 구버전/신버전 혼재 없음 |
+
+#### Recreate 전략 YAML
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy-recreate
+spec:
+  replicas: 3
+  strategy:
+    type: Recreate     # 모든 Pod 삭제 후 재생성
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx-container
+        image: nginx:1.31
+```
+
+```
+Recreate 진행 과정:
+업데이트 전: [ OLD ][ OLD ][ OLD ]
+삭제 중:     [     ][     ][     ]  ← 모든 Old Pod 종료 (서비스 중단)
+생성 중:     [ NEW ][ NEW ][ NEW ]  ← 새 버전으로 재생성
+```
+
+**Recreate 사용 사례**: 구버전과 신버전이 동시에 실행되면 안 되는 경우 (DB 스키마 변경, 단일 인스턴스만 허용하는 프로세스 등)
+
+### YAML 예제 (RollingUpdate)
 
 ```yaml
 apiVersion: apps/v1
@@ -241,8 +281,8 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1           # 추가 생성 허용 Pod 수
-      maxUnavailable: 1     # 동시에 내려가도 되는 Pod 수
+      maxSurge: 1           # 추가 생성 허용 Pod 수 (퍼센트도 가능: "25%")
+      maxUnavailable: 1     # 동시에 내려가도 되는 Pod 수 (0으로 설정 시 무중단 보장)
   selector:
     matchLabels:
       app: web
@@ -423,6 +463,42 @@ spec:
       containers:
       - name: nginx-container
         image: nginx:1.31
+        volumeMounts:
+        - name: www-data
+          mountPath: /usr/share/nginx/html
+  volumeClaimTemplates:             # Pod별 PVC 자동 생성
+  - metadata:
+      name: www-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: "standard"
+      resources:
+        requests:
+          storage: 1Gi
+```
+
+#### volumeClaimTemplates 동작 방식
+
+```
+sf-nginx-0 → PVC: www-data-sf-nginx-0 (자동 생성)
+sf-nginx-1 → PVC: www-data-sf-nginx-1 (자동 생성)
+sf-nginx-2 → PVC: www-data-sf-nginx-2 (자동 생성)
+```
+
+- Pod마다 독립 PVC가 생성되어 데이터가 격리된다 (Deployment와 달리 PVC 충돌 없음).
+- Pod를 삭제해도 PVC는 자동 삭제되지 않는다. 재생성된 Pod는 기존 PVC에 다시 연결된다.
+- StatefulSet 자체를 삭제해도 PVC는 남는다. 완전 초기화하려면 PVC를 별도로 삭제해야 한다.
+
+```bash
+# PVC 확인
+kubectl get pvc
+
+# StatefulSet 삭제 후에도 PVC는 남아있음
+kubectl delete statefulset sf-nginx
+kubectl get pvc  # PVC는 여전히 존재
+
+# 완전 삭제
+kubectl delete pvc www-data-sf-nginx-0 www-data-sf-nginx-1 www-data-sf-nginx-2
 ```
 
 ### podManagementPolicy
