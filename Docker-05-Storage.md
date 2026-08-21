@@ -1,4 +1,4 @@
-# Docker 05 - 컨테이너 스토리지
+﻿# Docker 05 - 컨테이너 스토리지
 
 > Storage Driver, Volume, Bind Mount 정리
 
@@ -360,10 +360,3 @@ docker run --rm \
     ubuntu:latest \
     tar xzf /backup/mydata_backup.tar.gz -C /target
 ```
-
----
-
-## 관련 페이지
-
-- [Docker-04-Resource-Limits.md](Docker-04-Resource-Limits.md) — 메모리/CPU 제한
-- [Docker-06-Network.md](Docker-06-Network.md) — 컨테이너 네트워크

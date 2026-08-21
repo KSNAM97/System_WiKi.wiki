@@ -1,4 +1,4 @@
-# emp/dept 스키마 및 실습
+﻿# emp/dept 스키마 및 실습
 
 > 고전 emp/dept 예제 스키마, SELECT · JOIN · 집계 · NULL 처리 실습 쿼리
 
@@ -523,10 +523,3 @@ SELECT 10 % 3;                          -- 1 (동일)
 -- 집계 함수
 SELECT COUNT(*), SUM(sal), AVG(sal), MAX(sal), MIN(sal) FROM emp;
 ```
-
----
-
-## 관련 페이지
-
-- [DB-02-SQL-Syntax.md](DB-02-SQL-Syntax.md) — SQL 문법 (DDL/DML/DCL)
-- [DB-Practice.md](DB-Practice.md) — 데이터베이스 실습 문제

@@ -1,4 +1,4 @@
-# 리눅스 시작 실습 (IP 설정, SELinux, SSH, 종료, 가상 콘솔)
+﻿# 리눅스 시작 실습 (IP 설정, SELinux, SSH, 종료, 가상 콘솔)
 
 > 네트워크 IP 설정, SELinux 비활성화, SSH 허용, 종료·재부팅, 호스트명 변경
 
@@ -168,11 +168,3 @@ shutdown -r 23:00
 hostnamectl set-hostname Server-A
 exec bash     # 현재 쉘 재실행 (프롬프트 즉시 반영)
 # 결과: [root@Server-A ~]#
-
----
-
-## 관련 페이지
-
-- [Linux-00-Overview.md](Linux-00-Overview.md) — 리눅스 개요, 커널·쉘 구조
-- [Linux-02-Basic-Commands.md](Linux-02-Basic-Commands.md) — 기본 명령어 정리
-```

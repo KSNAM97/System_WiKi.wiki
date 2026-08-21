@@ -1,4 +1,4 @@
-# Docker 04 - 컨테이너 자원 제한
+﻿# Docker 04 - 컨테이너 자원 제한
 
 > 메모리, CPU 자원 제한 및 모니터링
 
@@ -249,10 +249,3 @@ htop
 
 - 상단 막대: CPU 코어별 사용률 시각화
 - stress 실행 중 별도 터미널에서 htop 실행하여 실시간 확인
-
----
-
-## 관련 페이지
-
-- [Docker-03-Using-Containers.md](Docker-03-Using-Containers.md) — 컨테이너 생명주기
-- [Docker-05-Storage.md](Docker-05-Storage.md) — 볼륨, 바인드 마운트

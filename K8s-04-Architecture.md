@@ -1,4 +1,4 @@
-# 쿠버네티스 아키텍처
+﻿# 쿠버네티스 아키텍처
 
 > Control Plane·Worker Node 컴포넌트 역할, 클러스터 동작 흐름, Namespace, ResourceQuota, LimitRange
 
@@ -251,11 +251,3 @@ spec:
 | 예시 | 총 Pod 10개, CPU 합계 2코어 | 컨테이너 메모리 128Mi~512Mi |
 
 > 조합 운영: LimitRange로 Pod 모양을 통제 + ResourceQuota로 네임스페이스 전체 규모 통제
-
----
-
-## 관련 페이지
-
-- [K8s-02-Installation.md](K8s-02-Installation.md) — 쿠버네티스 설치
-- [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation.md) — Pod 생성 및 관리
-- [K8s-05-Pod-Concepts.md](K8s-05-Pod-Concepts.md) — Pod 개념과 동작 원리

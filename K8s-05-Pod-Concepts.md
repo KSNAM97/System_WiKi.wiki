@@ -1,4 +1,4 @@
-# 쿠버네티스 Pod 개념과 동작 원리
+﻿# 쿠버네티스 Pod 개념과 동작 원리
 
 > Pod 구조, Single/Multi Container Pod, 생명주기, livenessProbe (httpGet·tcpSocket·exec)
 
@@ -551,11 +551,3 @@ kubectl get pods
 # YAML 삭제 시 Pod도 자동 삭제
 sudo rm -rf /etc/kubernetes/manifests/nginx-static-pod.yaml
 ```
-
----
-
-## 관련 페이지
-
-- [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation.md) — Pod 생성 및 관리
-- [K8s-04-Architecture.md](K8s-04-Architecture.md) — 쿠버네티스 아키텍처
-- [K8s-01-Overview.md](K8s-01-Overview.md) — 쿠버네티스 개요

@@ -1,4 +1,4 @@
-# 쿠버네티스 Controller
+﻿# 쿠버네티스 Controller
 
 > Reconciliation Loop 원리, ReplicationController·ReplicaSet·Deployment·DaemonSet·StatefulSet·Job·CronJob 개념과 실습
 
@@ -632,11 +632,3 @@ kubectl get pods
 kubectl logs <cronjob-pod-name>
 kubectl delete cronjob cronjob-exam
 ```
-
----
-
-## 관련 페이지
-
-- [K8s-04-Architecture.md](K8s-04-Architecture) — 쿠버네티스 아키텍처
-- [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation) — Pod·Deployment 생성 및 관리
-- [K8s-05-Pod-Concepts.md](K8s-05-Pod-Concepts) — Pod 개념과 동작 원리

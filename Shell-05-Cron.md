@@ -1,4 +1,4 @@
-# Shell Script: cron / anacron (작업 스케줄러)
+﻿# Shell Script: cron / anacron (작업 스케줄러)
 
 > crond 데몬, crontab 시간 표현 형식, anacron 차이, at 일회성 예약
 
@@ -338,10 +338,3 @@ at -d 3          # atrm과 동일
 # /etc/at.allow  : 이 파일이 있으면, 목록에 있는 사용자만 at 사용 가능
 # /etc/at.deny   : 이 파일이 있으면, 목록에 없는 사용자는 모두 사용 가능
 ```
-
----
-
-## 관련 페이지
-
-- [Shell-04-Loops.md](Shell-04-Loops.md) — 반복문 (for, while, until)
-- [Shell-06-Arrays-Parameters.md](Shell-06-Arrays-Parameters.md) — 배열, 위치 매개변수, 함수

@@ -1,4 +1,4 @@
-# Linux 실습 종합 문제
+﻿# Linux 실습 종합 문제
 
 > 파티션, 사용자 계정, LVM, NFS 통합 실습 문제
 
@@ -170,9 +170,3 @@ echo "192.168.10.100:/share/nfs  /mnt/nfs  nfs  defaults  0  0" >> /etc/fstab
 touch /mnt/nfs/test.txt
 ls /mnt/nfs
 ```
-
----
-
-## 관련 페이지
-
-- [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10.md) — Rocky 9 vs 10 주요 변경 사항

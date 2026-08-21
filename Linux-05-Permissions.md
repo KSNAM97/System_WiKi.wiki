@@ -1,4 +1,4 @@
-# 리눅스 허가권, 소유권, Umask, 특수권한
+﻿# 리눅스 허가권, 소유권, Umask, 특수권한
 
 > 허가권 8진수, chmod · chown, umask, SUID/SGID/Sticky bit, ACL
 
@@ -335,10 +335,3 @@ chmod 1777 /share    # drwxrwxrwt
 | 자신의 파일 생성/수정/삭제 | O | O |
 | 타인의 파일 읽기/복사 | O | O |
 | 타인의 파일 이름 변경/삭제 | O | **X** |
-
----
-
-## 관련 페이지
-
-- [Linux-04-User-Management.md](Linux-04-User-Management.md) — 사용자 계정 관리
-- [Linux-06-Compression.md](Linux-06-Compression.md) — 압축 (gzip, tar)

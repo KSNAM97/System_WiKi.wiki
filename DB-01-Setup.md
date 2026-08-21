@@ -1,4 +1,4 @@
-# 데이터베이스 개요 및 MariaDB 설치
+﻿# 데이터베이스 개요 및 MariaDB 설치
 
 > MariaDB 설치, 보안 초기 설정, 계정 생성, 방화벽·외부 접속 설정
 
@@ -173,9 +173,3 @@ MySQL Workbench 다운로드: https://dev.mysql.com/downloads/workbench/
 - Port: 3306
 - User: user1 (또는 root)
 - Password: 설정한 비밀번호
-
----
-
-## 관련 페이지
-
-- [DB-02-SQL-Syntax.md](DB-02-SQL-Syntax.md) — SQL 문법 (DDL/DML/DCL)

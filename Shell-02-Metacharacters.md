@@ -1,4 +1,4 @@
-# Shell Script: 메타문자 (Metacharacters)
+﻿# Shell Script: 메타문자 (Metacharacters)
 
 > 쉘에서 특별한 의미로 해석되는 메타문자, 산술 연산, 리다이렉션, 명령 연결 연산자
 
@@ -517,10 +517,3 @@ tar czf /backup/big.tar.gz /data &
 jobs                # 백그라운드 작업 목록
 wait                # 모든 백그라운드 작업 완료 대기
 ```
-
----
-
-## 관련 페이지
-
-- [Shell-01-Variables.md](Shell-01-Variables.md) — 변수, 환경변수, 특수변수
-- [Shell-03-Conditions.md](Shell-03-Conditions.md) — 조건문 (if, case)

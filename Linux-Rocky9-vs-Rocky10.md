@@ -1,4 +1,4 @@
-# Rocky Linux 9 vs Rocky Linux 10 비교
+﻿# Rocky Linux 9 vs Rocky Linux 10 비교
 
 > DHCP(Kea), dnf5, RDP(xrdp), Python 3.12, nftables 강화 등 주요 변경 사항
 
@@ -284,10 +284,3 @@ nft list ruleset             # 현재 nftables 규칙 확인
 - Rocky Linux 10 출시 발표: https://rockylinux.org/news/rocky-linux-10-0-ga-release/
 - 버전 정보: https://wiki.rockylinux.org/rocky/version/
 - 문서: https://docs.rockylinux.org
-
----
-
-## 관련 페이지
-
-- [Linux-11-Network-Services.md](Linux-11-Network-Services.md) — DHCP, DNS 서비스
-- [Linux-Practice.md](Linux-Practice.md) — Linux 통합 실습 문제

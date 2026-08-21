@@ -1,4 +1,4 @@
-# 원격 접속 (SSH, SCP, SFTP, vsFTP)
+﻿# 원격 접속 (SSH, SCP, SFTP, vsFTP)
 
 > SSH 키 인증, SCP/SFTP 파일 전송, vsftpd FTP 서버 설정
 
@@ -262,10 +262,3 @@ binary      # 바이너리 전송 모드
 ascii       # ASCII 전송 모드
 bye/quit    # 종료
 ```
-
----
-
-## 관련 페이지
-
-- [Linux-09-Network-Filesystems.md](Linux-09-Network-Filesystems.md) — NFS, Samba
-- [Linux-11-Network-Services.md](Linux-11-Network-Services.md) — DHCP, DNS

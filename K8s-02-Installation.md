@@ -1,4 +1,4 @@
-# 쿠버네티스 설치
+﻿# 쿠버네티스 설치
 
 > Docker 설치, kubeadm을 이용한 K8s 클러스터 구성, CNI(Flannel) 설치, 워커 노드 조인
 
@@ -295,11 +295,3 @@ kubectl get nodes
 source <(kubectl completion bash)
 echo "source <(kubectl completion bash)" >> ~/.bashrc
 ```
-
----
-
-## 관련 페이지
-
-- [K8s-01-Overview.md](K8s-01-Overview.md) — 쿠버네티스 개요
-- [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation.md) — kubectl 및 Pod 생성
-- [K8s-04-Architecture.md](K8s-04-Architecture.md) — 쿠버네티스 아키텍처

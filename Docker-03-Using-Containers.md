@@ -1,4 +1,4 @@
-# Docker 03 - 컨테이너 사용하기
+﻿# Docker 03 - 컨테이너 사용하기
 
 > 컨테이너 생명주기, exec/attach, 운영 팁
 
@@ -191,10 +191,3 @@ docker diff nginx_web
 # 실행 중인 컨테이너에서 새 이미지 생성
 docker commit nginx_web mynginx:modified
 ```
-
----
-
-## 관련 페이지
-
-- [Docker-02-Container.md](Docker-02-Container.md) — Dockerfile, 이미지 빌드
-- [Docker-04-Resource-Limits.md](Docker-04-Resource-Limits.md) — 메모리/CPU 자원 제한

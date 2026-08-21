@@ -1,4 +1,4 @@
-# 리눅스 압축 (gzip, bzip2, xz, tar)
+﻿# 리눅스 압축 (gzip, bzip2, xz, tar)
 
 > gzip · bzip2 · xz 파일 압축, tar 아카이브 생성 및 백업 자동화 패턴
 
@@ -125,10 +125,3 @@ tar cvzf /backup/multi_$(date +%F).tar.gz /etc/ /var/ /home/
 # 특정 확장자만 묶기
 tar cvzf logs.tar.gz /var/log/*.log
 ```
-
----
-
-## 관련 페이지
-
-- [Linux-05-Permissions.md](Linux-05-Permissions.md) — 허가권, 소유권, 특수권한
-- [Linux-07-Partition-Mount.md](Linux-07-Partition-Mount.md) — 파티션, 마운트

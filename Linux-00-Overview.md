@@ -1,4 +1,4 @@
-# 리눅스 개요 (Linux Overview)
+﻿# 리눅스 개요 (Linux Overview)
 
 > GNU/Linux 개요, 커널·쉘 구조, 배포판 종류 및 특징
 
@@ -281,10 +281,3 @@ lsblk               # 블록 장치 목록
 | 메모리 | 2GB | 2GB | 2GB | 2GB |
 | 네트워크 | NAT | NAT | NAT | NAT |
 | Audio/USB/Printer | X | X | X | X |
-
----
-
-## 관련 페이지
-
-- [Linux-01-Getting-Started.md](Linux-01-Getting-Started.md) — IP 설정, SELinux, SSH, 시스템 종료
-- [Linux-02-Basic-Commands.md](Linux-02-Basic-Commands.md) — 기본 명령어 정리

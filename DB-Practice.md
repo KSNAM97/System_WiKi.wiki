@@ -1,4 +1,4 @@
-# 데이터베이스 실습 문제
+﻿# 데이터베이스 실습 문제
 
 > SELECT, WHERE, JOIN, GROUP BY, 서브쿼리 실습 문제
 
@@ -198,10 +198,3 @@ FROM emp
 GROUP BY job
 HAVING AVG(sal) > (SELECT AVG(sal) FROM emp)
 ORDER BY 평균급여 DESC;
-
----
-
-## 관련 페이지
-
-- [DB-03-EMP-DEPT.md](DB-03-EMP-DEPT.md) — emp/dept 스키마 및 실습 쿼리
-```

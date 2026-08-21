@@ -1,4 +1,4 @@
-# SQL 문법 (DDL / DML / DCL)
+﻿# SQL 문법 (DDL / DML / DCL)
 
 > DDL(CREATE/DROP), DML(SELECT/INSERT/UPDATE/DELETE), JOIN, 집계·날짜·문자열 함수, 트랜잭션
 
@@ -677,10 +677,3 @@ REVOKE SELECT ON mydb.emp FROM 'user1'@'%';
 -- 권한 적용
 FLUSH PRIVILEGES;
 ```
-
----
-
-## 관련 페이지
-
-- [DB-01-Setup.md](DB-01-Setup.md) — MariaDB 설치, 계정 생성
-- [DB-03-EMP-DEPT.md](DB-03-EMP-DEPT.md) — emp/dept 스키마 실습

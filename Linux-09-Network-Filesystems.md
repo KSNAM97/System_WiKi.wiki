@@ -1,4 +1,4 @@
-# 네트워크 파일시스템 (NFS, Samba)
+﻿# 네트워크 파일시스템 (NFS, Samba)
 
 > NFS 서버·클라이언트 설정, Samba 구성 (Linux↔Windows 파일 공유)
 
@@ -281,10 +281,3 @@ echo "//192.168.10.100/shared  /mnt/samba  cifs  username=smbusr1,password=pass 
 1. 탐색기 주소창에 입력: `\\서버IP\shared`
 2. 사용자 이름: smbusr1
 3. 비밀번호: 설정한 Samba 비밀번호
-
----
-
-## 관련 페이지
-
-- [Linux-08-Storage-RAID-LVM.md](Linux-08-Storage-RAID-LVM.md) — RAID, LVM, Quota
-- [Linux-10-Remote-Access.md](Linux-10-Remote-Access.md) — SSH, SCP, SFTP, FTP

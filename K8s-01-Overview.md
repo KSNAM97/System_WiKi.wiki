@@ -1,4 +1,4 @@
-# 쿠버네티스 소개
+﻿# 쿠버네티스 소개
 
 > VM vs 컨테이너 구조, 멀티호스트 도커 플랫폼, 쿠버네티스가 필요한 이유와 주요 기능
 
@@ -107,12 +107,3 @@ Layer 1 │ Physical Infrastructure (실제 하드웨어)        │ Raw Compute
 ```
 
 쿠버네티스(Layer 5)는 컨테이너 엔진(Layer 4) 위에서 동작하며, 여러 서버의 컨테이너를 통합적으로 오케스트레이션한다.
-
----
-
-## 관련 페이지
-
-- [K8s-02-Installation.md](K8s-02-Installation.md) — Docker 및 쿠버네티스 설치
-- [K8s-03-Pod-Creation.md](K8s-03-Pod-Creation.md) — kubectl 및 Pod 생성
-- [K8s-04-Architecture.md](K8s-04-Architecture.md) — 쿠버네티스 아키텍처
-- [K8s-05-Pod-Concepts.md](K8s-05-Pod-Concepts.md) — Pod 개념과 동작 원리

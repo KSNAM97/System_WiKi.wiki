@@ -1,4 +1,4 @@
-# Docker 06 - 컨테이너 네트워크
+﻿# Docker 06 - 컨테이너 네트워크
 
 > docker0 브리지, 포트 포워딩, 사용자 정의 네트워크
 
@@ -215,10 +215,3 @@ docker run -d \
 # PHP에서 MySQL 접속 시
 # $host = "mysql_db";  ← 컨테이너 이름이 곧 hostname
 ```
-
----
-
-## 관련 페이지
-
-- [Docker-05-Storage.md](Docker-05-Storage.md) — 볼륨, 바인드 마운트
-- [Docker-07-YAML-Compose.md](Docker-07-YAML-Compose.md) — Docker Compose 네트워크 설정

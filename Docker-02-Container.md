@@ -1,4 +1,4 @@
-# Docker 02 - 도커 컨테이너 & Dockerfile
+﻿# Docker 02 - 도커 컨테이너 & Dockerfile
 
 > Docker 이미지 구조, Dockerfile 문법, 이미지 빌드 및 컨테이너 실행
 
@@ -390,8 +390,3 @@ docker run -d --restart on-failure nginx
 | Shipping Service | Python | MySQL |
 
 각 서비스마다 컨테이너 하나가 할당된다. 이처럼 서비스별로 서로 다른 언어와 DB를 사용하는 방식을 **Polyglot**(폴리글랏)이라 한다.
-
-## 관련 페이지
-
-- [Docker-01-Overview.md](Docker-01-Overview.md) — Docker 개요, VM vs Container
-- [Docker-03-Using-Containers.md](Docker-03-Using-Containers.md) — 컨테이너 생명주기, exec

@@ -1,4 +1,4 @@
-# Docker 07 - YAML 문법 & Docker Compose
+﻿# Docker 07 - YAML 문법 & Docker Compose
 
 > YAML 데이터 표현 형식과 Docker Compose 멀티 컨테이너 관리
 
@@ -542,10 +542,3 @@ docker image prune -a -f
 # 미사용 컨테이너/이미지/볼륨/네트워크 전체 정리
 docker system prune -a
 ```
-
----
-
-## 관련 페이지
-
-- [Docker-06-Network.md](Docker-06-Network.md) — 컨테이너 네트워크
-- [Docker-01-Overview.md](Docker-01-Overview.md) — Docker 개요

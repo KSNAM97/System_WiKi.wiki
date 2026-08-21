@@ -1,4 +1,4 @@
-# 사용자 계정 관리 (User Management)
+﻿# 사용자 계정 관리 (User Management)
 
 > useradd · passwd · groupadd, sudo 권한, /etc/passwd · /etc/shadow 구조
 
@@ -332,10 +332,3 @@ for i in $(seq -w 1 10); do
     fi
 done
 ```
-
----
-
-## 관련 페이지
-
-- [Linux-03-Vi-Editor.md](Linux-03-Vi-Editor.md) — Vi/Vim 편집기
-- [Linux-05-Permissions.md](Linux-05-Permissions.md) — 허가권, 소유권, 특수권한
