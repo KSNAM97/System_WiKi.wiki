@@ -43,18 +43,20 @@ vi /etc/dhcp/dhcpd.conf
 
 #### dhcpd.conf 예시
 
-```
-# 기본 설정
-default-lease-time 600;
-max-lease-time 7200;
+실습 환경 전체 설정 예시:
 
-# 서브넷 설정
+```
+authoritative;                          # 이 서버가 해당 네트워크의 공식 DHCP 서버임을 선언
+ddns-update-style none;                 # DNS 동적 업데이트 비활성화
+
 subnet 192.168.10.0 netmask 255.255.255.0 {
-    range 192.168.10.150 192.168.10.200;    # IP 할당 범위
-    option routers 192.168.10.2;            # 게이트웨이
-    option subnet-mask 255.255.255.0;       # 서브넷 마스크
-    option domain-name-servers 192.168.10.2; # DNS 서버
-    option domain-name "example.com";        # 도메인 이름
+    range 192.168.10.150 192.168.10.200;        # IP 할당 범위
+    option routers 192.168.10.2;                # 게이트웨이
+    option subnet-mask 255.255.255.0;           # 서브넷 마스크
+    option domain-name-servers 192.168.10.2;    # DNS 서버
+    option broadcast-address 192.168.10.255;    # 브로드캐스트 주소
+    default-lease-time 86400;                   # 기본 임대 시간 (1일, 초 단위)
+    max-lease-time 864000;                      # 최대 임대 시간 (10일)
 }
 
 # 특정 클라이언트에 고정 IP 할당
@@ -64,18 +66,57 @@ host client-pc {
 }
 ```
 
+> `authoritative` : 해당 서브넷에서 이 서버가 유일한 DHCP 서버임을 선언. 없으면 다른 DHCP 서버와 충돌 가능.
+
+#### VMware 환경 주의사항
+
+VMware는 자체 DHCP 서버를 내장하고 있다. 실습 시 VMware DHCP와 충돌이 발생할 수 있으므로:
+- VMware의 가상 네트워크 편집기(Virtual Network Editor)에서 해당 네트워크의 DHCP 기능을 비활성화해야 한다.
+
+#### Windows 클라이언트 명령
+
+```cmd
+ipconfig /all               # IP 정보 전체 확인 (MAC 주소, DHCP 서버 주소 포함)
+ipconfig /release           # 현재 IP 반납 (DHCP 서버에 Release 전송)
+ipconfig /renew             # 새 IP 요청 (DORA 과정 재실행)
+```
+
+#### Rocky Linux 클라이언트
+
+Rocky 9에는 `dhcp-client`가 기본 내장되어 있다. NetworkManager가 자동으로 DHCP를 처리한다.
+
+```bash
+# nmconnection 파일에서 DHCP 방식 확인
+cat /etc/NetworkManager/system-connections/eth0.nmconnection
+# method=auto  → DHCP 자동 할당
+```
+
 ```bash
 # 서비스 시작
 systemctl start dhcpd
 systemctl enable dhcpd
 
 # 방화벽 설정
+firewall-cmd --permanent --add-port=67/udp    # DHCP 서버 포트
+firewall-cmd --permanent --add-port=68/udp    # DHCP 클라이언트 포트
 firewall-cmd --permanent --add-service=dhcp
 firewall-cmd --reload
 
 # 로그 확인
 journalctl -u dhcpd --since "30 min ago"
 cat /var/lib/dhcpd/dhcpd.leases
+```
+
+`dhcpd.leases` 파일 예시:
+
+```
+lease 192.168.10.150 {
+    starts 3 2026/08/13 06:23:17;
+    ends   4 2026/08/14 06:23:17;
+    binding state active;
+    hardware ethernet 00:0c:29:aa:bb:cc;
+    client-hostname "client-win";
+}
 ```
 
 ---
@@ -132,6 +173,20 @@ include "/etc/named.root.key";
 
 ### BIND 설치 및 설정
 
+DNS 테스트를 위해 HTTP/FTP 서버를 먼저 구성하는 경우가 많다:
+
+```bash
+# HTTP 서버 (nslookup 테스트용)
+dnf install -y httpd
+echo "Web Server" > /var/www/html/index.html
+systemctl start httpd
+curl http://localhost      # 동작 확인
+
+# FTP 서버 (ftp 레코드 테스트용)
+dnf install -y vsftpd
+systemctl start vsftpd
+```
+
 ```bash
 # 설치
 dnf install -y bind bind-utils
@@ -146,9 +201,11 @@ dnf install -y bind bind-utils
 ```
 options {
     listen-on port 53 { any; };       # 모든 IP에서 수신
+    listen-on-v6 { none; };           # IPv6 비활성화
     allow-query { any; };              # 모든 클라이언트 쿼리 허용
     forwarders { 8.8.8.8; 8.8.4.4; }; # 상위 DNS (구글)
     recursion yes;
+    dnssec-validation no;              # DNSSEC 검증 비활성화 (실습 환경)
 };
 
 zone "example.com" IN {
@@ -159,6 +216,28 @@ zone "example.com" IN {
 zone "10.168.192.in-addr.arpa" IN {  # 역방향 조회
     type master;
     file "192.168.10.rev";
+};
+```
+
+#### named.rfc1912.zones를 이용한 방법
+
+`/etc/named.conf`에 zone을 직접 쓰는 대신 `named.rfc1912.zones`에 추가하는 방법도 사용한다:
+
+```bash
+vi /etc/named.rfc1912.zones
+
+# 정방향 zone 추가
+zone "soldesk.com" IN {
+    type master;
+    file "soldesk.com.dns";
+    allow-update { none; };
+};
+
+# 역방향 zone 추가
+zone "10.168.192.in-addr.arpa" IN {
+    type master;
+    file "soldesk.com.rev";
+    allow-update { none; };
 };
 ```
 

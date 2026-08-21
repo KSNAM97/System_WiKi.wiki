@@ -138,6 +138,8 @@ mv -f /backup/passwd /lg/uplus/display
 mv -n /backup/passwd /lg/uplus/display/passwd
 ```
 
+> **참고**: 쓰기 권한이 없는 디렉터리(/backup 등)에서는 guest 계정이 이동/삭제 불가 — "허가 거부(Permission denied)" 오류 발생. 해당 디렉터리에 쓰기 권한이 있어야 한다.
+
 ---
 
 ## mkdir / rm
@@ -146,6 +148,7 @@ mv -n /backup/passwd /lg/uplus/display/passwd
 # 디렉터리 생성
 mkdir test              # 1개 생성
 mkdir -p a/b/c          # 중간 경로까지 한 번에 생성
+mkdir -p /soldesk/linux/rocky/version9 /sk/sktel/sales/1team /lg/uplus/display  # 여러 경로 동시 생성
 
 # 파일/디렉터리 삭제
 rm file                 # 파일 삭제

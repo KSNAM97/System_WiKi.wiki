@@ -2,6 +2,21 @@
 
 > MBR/GPT 비교, fdisk 파티션 작업, mkfs 포맷, mount 명령, /etc/fstab 영구 등록
 
+## 신규 디스크 추가 및 사용 절차 요약
+
+신규 HDD를 추가하면 OS가 인식은 하지만 파티션과 파일시스템이 없으면 저장공간으로 사용할 수 없다.
+
+| 단계 | 명령 | 설명 |
+|------|------|------|
+| 1) 디스크 추가 | `lsblk`, `fdisk -l` | HDD 장착 후 장치명 확인 (`/dev/sdb` 등) |
+| 2) 파티션 생성 | `fdisk /dev/sdb` | n → p → 크기 → w |
+| 3) 파일시스템 생성 | `mkfs.ext4 /dev/sdb1` | 포맷으로 저장 구조 생성 |
+| 4) 마운트 | `mount /dev/sdb1 /data` | 디렉터리에 연결 후 사용 가능 |
+
+영구 사용: `/etc/fstab`에 등록
+
+---
+
 ## 파티션 테이블 종류 (MBR vs GPT)
 
 | 항목 | MBR | GPT |
@@ -97,9 +112,20 @@ mkfs -t ext4 /dev/sdb1
 # xfs 파일시스템 생성
 mkfs.xfs /dev/sdb1
 
+# 기존 파일시스템이 남아있는 경우 강제 덮어쓰기 (-f)
+mkfs -t xfs -f /dev/sdb1
+mkfs -t ext4 -f /dev/sdb5
+
 # 정보 확인
 blkid /dev/sdb1
 ```
+
+> **참고**: ext4 포맷 후 파티션에 `lost+found` 디렉터리가 자동 생성된다. 이는 ext 파일시스템의 정상적인 복구 디렉터리다.
+
+> **주의**: 마운트 포인트에 계정을 먼저 생성하면 마운트 후 홈 디렉터리 파일이 숨겨진다. **디렉터리 생성 → 마운트 → 계정 생성** 순서를 지켜야 한다. 만약 계정을 먼저 생성했다면 `/etc/skel`의 파일을 해당 계정 디렉터리로 복사해야 한다.
+> ```bash
+> cp -a /etc/skel/. /homeLG/mmUser1
+> ```
 
 ---
 
@@ -116,8 +142,11 @@ mount /dev/sdb1 /data
 
 # 마운트 확인
 mount | grep /data
-df -h
+df -h       # 파티션별 사용량 (보기 쉬운 단위)
+df -T       # 파일시스템 종류(ext4, xfs 등) 포함
+df -Th      # 파일시스템 종류 + 보기 쉬운 단위
 lsblk
+lsblk -f    # 파일시스템 정보, UUID 포함
 
 # 언마운트
 umount /data
@@ -472,6 +501,26 @@ UUID=d5e90034-1c84-4599-8617-02bb70a1cc7e    /data   ext4    defaults    0 0
 # fstab 수정 후 적용
 mount -a        # fstab에 등록된 항목 모두 마운트
 mount -av       # 상세 출력으로 오류 확인
+```
+
+---
+
+## CD-ROM 마운트 예제
+
+```bash
+# 마운트 포인트 생성
+mkdir -p /media/cdrom
+
+# CD-ROM 장치 확인
+ls -l /dev/sr*
+# brw-rw----+ 1 root cdrom 11, 0 ... /dev/sr0
+
+# 마운트 (CD-ROM은 자동으로 읽기 전용 마운트)
+mount /dev/sr0 /media/cdrom/
+# mount: /media/cdrom: WARNING: source write-protected, mounted read-only.
+
+# 언마운트
+umount /media/cdrom
 ```
 
 ---

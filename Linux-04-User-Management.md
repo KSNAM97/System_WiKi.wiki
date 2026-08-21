@@ -182,7 +182,8 @@ userdel -r user1          # 계정 + 홈 디렉터리 삭제
 
 ```bash
 passwd user1              # user1의 비밀번호 변경
-passwd -l user1           # 비밀번호 잠금
+passwd -S user1           # 비밀번호 상태 확인 (PS=설정됨, LK=잠금)
+passwd -l user1           # 비밀번호 잠금 (Login 차단)
 passwd -u user1           # 비밀번호 잠금 해제
 passwd -d user1           # 비밀번호 삭제
 passwd -e user1           # 다음 로그인 시 비밀번호 변경 강제
@@ -190,6 +191,22 @@ passwd -e user1           # 다음 로그인 시 비밀번호 변경 강제
 # 스크립트에서 비밀번호 자동 설정
 echo "user1:password123" | chpasswd
 ```
+
+**passwd -S 출력 해석**
+
+```
+guest PS 2026-07-02 0 99999 7 -1 (비밀번호가 설정되어있습니다, SHA512 암호화.)
+```
+
+| 항목 | 의미 |
+|------|------|
+| `PS` | Password Set — 비밀번호 설정됨 |
+| `LK` | Locked — 비밀번호 잠금 상태 (`passwd -l` 적용 후) |
+| `2026-07-02` | 마지막 비밀번호 변경 날짜 |
+| `0` | 변경 후 재변경까지 최소 일수 (0=언제든 변경 가능) |
+| `99999` | 비밀번호 만료까지 기간 (99999=사실상 무제한) |
+| `7` | 만료 7일 전부터 경고 메시지 출력 |
+| `-1` | 만료 후 계정 비활성화 유예일 (-1=비활성화 미사용) |
 
 ---
 
@@ -227,14 +244,44 @@ w
 whoami
 
 # 사용자 전환
-su - user1           # user1으로 전환 (환경변수 포함)
-su user1             # user1으로 전환 (환경변수 유지)
+su - user1           # user1으로 전환 (환경변수 포함, 홈 디렉터리로 이동)
+su user1             # user1으로 전환 (환경변수 유지, 현재 디렉터리 유지)
 exit                 # 원래 계정으로 복귀
 
 # sudo 권한 관리
 visudo               # /etc/sudoers 편집
 # user1 ALL=(ALL) ALL    # user1에게 sudo 권한 부여
 ```
+
+### su vs su - 차이
+
+| 구분 | `su user1` | `su - user1` |
+|------|-----------|--------------|
+| 환경변수 | 현재 사용자 환경변수 유지 | user1의 환경변수로 완전 전환 |
+| 작업 디렉터리 | 현재 위치 유지 | user1의 홈 디렉터리로 이동 |
+| PATH | 전환 전 PATH 유지 | user1의 PATH 적용 |
+| 효과 | 불완전한 권한 전환 | 완전한 권한 전환 (로그인과 동일) |
+
+`su -` (하이픈 포함) 사용을 권장한다. root로 전환 시 `su -`를 사용해야 root의 완전한 권한을 획득한다.
+
+### SSH root 직접 접속 차단 (보안)
+
+보안상 root 계정의 SSH 직접 로그인을 차단하는 것이 표준 운영 방식이다.
+
+```bash
+# SSH 설정 파일 편집
+vi /etc/ssh/sshd_config
+
+# PermitRootLogin 값 변경
+# PermitRootLogin yes   → 허용 (기본값)
+# PermitRootLogin no    → 차단 (권장)
+
+# 변경 후 SSH 서비스 재시작
+systemctl restart sshd
+```
+
+- root 차단 후에는 일반 계정으로 로그인 → `su -` 로 root 전환
+- 리눅스는 계정 이름이 아닌 UID로 권한을 판단하므로, UID=0인 계정은 이름에 상관없이 root 권한을 갖는다
 
 ---
 

@@ -153,12 +153,32 @@ docker stats --no-stream
 # 실시간 도커 이벤트 스트림
 docker events
 
-# 특정 이벤트 필터
-docker events --filter event=start
-docker events --filter event=die
+# 특정 컨테이너/이미지 필터링
+docker events -f container=web        # 컨테이너 이름으로 필터
+docker events -f image=nginx          # 이미지 이름으로 필터
 
 # 시간 범위 지정
 docker events --since "2026-08-10T10:00:00"
+```
+
+컨테이너 stop 이벤트 예시:
+
+```
+container kill  <ID>  (signal=3)
+network disconnect ...
+container stop  <ID>
+container die   <ID>  (exitCode=0)
+```
+
+| 시그널 | 번호 | 설명 |
+|--------|------|------|
+| SIGTERM | 15 | 정상 종료 요청 (프로그램이 정리 작업 수행 가능) |
+| SIGQUIT | 3 | 종료 + 코어 덤프 생성 |
+| SIGKILL | 9 | 즉시 강제 종료 (거부 불가, OOM 시 커널이 전송) |
+
+```bash
+# CPU 코어 수 확인
+nproc
 ```
 
 ---

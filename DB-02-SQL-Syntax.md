@@ -53,6 +53,7 @@ CREATE TABLE member (
 ```sql
 -- 컬럼 추가
 ALTER TABLE member ADD COLUMN nickname VARCHAR(30);
+ALTER TABLE member ADD phone VARCHAR(20), ADD regdate DATETIME;  -- 다중 추가
 
 -- 컬럼 삭제
 ALTER TABLE member DROP COLUMN nickname;
@@ -121,6 +122,20 @@ TRUNCATE TABLE member;
 ## 제약조건 (Constraints)
 
 테이블에 들어가는 데이터를 규칙으로 관리하는 장치. 잘못된 데이터, 중복 데이터가 들어가지 않도록 막는 안전장치다.
+
+### 제약조건 종합 예제 (test 테이블)
+
+```sql
+CREATE TABLE test (
+    id    VARCHAR(16)  PRIMARY KEY,
+    pw    VARCHAR(20)  NOT NULL,
+    age   INT          DEFAULT 18  CHECK (age >= 18 AND age <= 65),
+    birth DATE
+);
+
+-- 데이터 삽입
+INSERT INTO test VALUES('hong', '1234', 20, '2026-07-31');
+```
 
 ```sql
 CREATE TABLE emp (
@@ -212,6 +227,56 @@ FOREIGN KEY (deptno) REFERENCES dept(deptno) ON DELETE CASCADE
 ```
 
 > **외래키의 역할**: 데이터 일관성 유지 (존재하지 않는 부서에 사원 등록 방지) + JOIN의 기준
+
+### ALTER TABLE 실습 예제 (member 테이블)
+
+아래 member 테이블을 기준으로 한 ALTER TABLE 순차 실습이다.
+
+```sql
+CREATE TABLE member (
+    member_id   INT(10) PRIMARY KEY,
+    username    VARCHAR(50) NOT NULL,
+    password    VARCHAR(100) NOT NULL,
+    email       VARCHAR(100),
+    phone       VARCHAR(20),
+    birth_date  DATE,
+    join_date   DATETIME DEFAULT NOW(),
+    status      CHAR(1) DEFAULT 'A'
+);
+```
+
+```sql
+-- EX1) phone 컬럼명을 smartPhone으로 변경
+ALTER TABLE member CHANGE phone smartPhone VARCHAR(20);
+
+-- EX2) status 컬럼의 타입을 CHAR(1) → VARCHAR(10)으로 변경
+ALTER TABLE member MODIFY status VARCHAR(10);
+
+-- EX3) email 컬럼에 NOT NULL 제약 추가
+ALTER TABLE member MODIFY email VARCHAR(100) NOT NULL;
+
+-- EX4) last_login 컬럼 추가 (마지막 로그인 시간)
+ALTER TABLE member ADD last_login DATETIME;
+
+-- EX5) birth_date 컬럼 삭제
+ALTER TABLE member DROP COLUMN birth_date;
+
+-- EX6) 3자리 정수형 age 컬럼 추가
+ALTER TABLE member ADD age INT(3);
+
+-- EX7) age 컬럼의 기본값을 18로 설정
+ALTER TABLE member MODIFY age INT(3) DEFAULT 18;
+
+-- 데이터 삽입 예시
+INSERT INTO member (member_id, username, password, email)
+VALUES (1, 'kim', 'passwd1234', 'kim@example.com');
+
+-- 전체 조회
+SELECT * FROM member;
+
+-- 특정 컬럼만 조회
+SELECT username, email FROM member;
+```
 
 ---
 

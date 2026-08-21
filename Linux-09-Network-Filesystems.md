@@ -6,6 +6,19 @@
 
 리눅스/Unix 시스템 간 네트워크를 통해 디렉터리를 공유하는 프로토콜
 
+### NFS 개념
+
+NFS는 TCP/IP 네트워크를 통해 서버의 디렉터리를 클라이언트에서 마치 로컬 디스크처럼 사용할 수 있게 해주는 파일 공유 프로토콜이다.
+
+- **서버** : 공유할 디렉터리를 `/etc/exports`에 등록하고 NFS 서비스를 실행
+- **클라이언트** : 서버의 공유 디렉터리를 마운트하여 사용
+
+| 항목 | 설명 |
+|------|------|
+| 포트 | 2049/tcp (NFS), 111/tcp·udp (RPC/rpcbind) |
+| RPC | NFS는 RPC(Remote Procedure Call) 기반으로 동작. rpcbind(port 111)가 포트 중개 역할 |
+| 패키지 | `nfs-utils` |
+
 ### NFS 서버 설정
 
 ```bash
@@ -38,13 +51,16 @@ vi /etc/exports
 | `sync` | 즉시 디스크에 쓰기 |
 | `no_root_squash` | 클라이언트 root를 서버 root로 매핑 |
 | `root_squash` | 클라이언트 root를 nobody로 매핑 (기본값) |
+| `all_squash` | 모든 클라이언트 사용자를 nobody로 매핑 (완전 익명화) |
+| `no_subtree_check` | 하위 디렉터리 검사 비활성화 (성능 향상, 현재 기본값) |
 
 ```bash
 # exports 적용
-exportfs -r        # 재갱신
+exportfs -a        # /etc/exports 설정 전체 적용
+exportfs -r        # 재갱신 (설정 다시 읽기)
 exportfs -v        # 현재 공유 목록 확인
 
-# 방화벽 설정
+# 방화벽 설정 (--permanent: 재부팅 후에도 유지. --reload 전까지 즉시 적용 안 됨)
 firewall-cmd --permanent --add-service=nfs
 firewall-cmd --permanent --add-service=rpc-bind
 firewall-cmd --permanent --add-service=mountd
@@ -144,10 +160,38 @@ ls -l /NFS_CLINET/
 
 리눅스와 Windows 간 파일/프린터 공유 프로토콜
 
-### Samba 서버 설정
+### Windows Samba 서버를 Linux에서 마운트
+
+Windows 공유 폴더(SMB 서버)를 Linux 클라이언트에서 접근하는 방법.
 
 ```bash
-# 설치
+# Windows 공유 목록 확인
+smbclient -L //192.168.10.50 -U Administrator
+
+# 마운트 포인트 생성
+mkdir /smbClient
+
+# CIFS 마운트
+mount -t cifs //192.168.10.50/winShare /smbClient \
+    -o username=Administrator,password=비밀번호
+
+# /etc/fstab 자동 마운트 등록
+# //IP/공유명  /마운트포인트  cifs  username=유저,password=패스,iocharset=utf8,_netdev  0  0
+```
+
+> `_netdev` : 네트워크가 준비된 후 마운트하도록 지시하는 옵션
+
+### Samba 서버 설정
+
+Samba는 두 개의 데몬으로 구성된다:
+
+| 데몬 | 포트 | 역할 |
+|------|------|------|
+| `smbd` | TCP 445, 139 | 파일/프린터 공유 (실제 데이터 전송) |
+| `nmbd` | UDP 137, 138 | NetBIOS 이름 서비스 (이름 등록·탐색) |
+
+```bash
+# 설치 (samba* : samba, samba-client, samba-common 포함)
 dnf install -y samba samba-client
 
 # 서비스 시작
@@ -170,6 +214,22 @@ chcon -t samba_share_t /share/samba
 
 #### /etc/samba/smb.conf 설정
 
+그룹 기반 공유 설정 예시 (공유 디렉터리에 sticky bit 적용):
+
+```bash
+# 그룹 생성 및 사용자 추가
+groupadd smbgrp
+useradd -G smbgrp smbusr1
+useradd -G smbgrp smbusr2
+smbpasswd -a smbusr1
+smbpasswd -a smbusr2
+
+# 공유 디렉터리 설정 (sticky bit: 1777 → 자신의 파일만 삭제 가능)
+mkdir -p /share/samba
+chmod 1777 /share/samba     # sticky bit 설정
+chgrp smbgrp /share/samba
+```
+
 ```ini
 [global]
     workgroup = WORKGROUP
@@ -179,12 +239,16 @@ chcon -t samba_share_t /share/samba
 [shared]
     comment = Samba Share Directory
     path = /share/samba
-    browseable = yes
     writable = yes
-    valid users = smbusr1
-    create mask = 0644
-    directory mask = 0755
+    browseable = yes
+    guest ok = no
+    valid users = @smbgrp      # @ : 그룹 지정
+    force group = smbgrp
+    create mask = 0660
+    directory mask = 0770
 ```
+
+> `create mask` / `directory mask`: 새로 생성되는 파일·디렉터리의 최대 권한 마스크
 
 ```bash
 # 설정 파일 문법 확인
