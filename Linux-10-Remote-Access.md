@@ -1,4 +1,4 @@
-﻿# 원격 접속 (SSH, SCP, SFTP, vsFTP)
+# 원격 접속 (SSH, SCP, SFTP, vsFTP)
 
 > SSH 키 인증, SCP/SFTP 파일 전송, vsftpd FTP 서버 설정
 

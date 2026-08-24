@@ -1,4 +1,4 @@
-﻿# emp/dept 스키마 및 실습
+# emp/dept 스키마 및 실습
 
 > 고전 emp/dept 예제 스키마, SELECT · JOIN · 집계 · NULL 처리 실습 쿼리
 

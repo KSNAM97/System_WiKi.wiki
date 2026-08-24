@@ -1,4 +1,4 @@
-﻿# 리눅스 기본 명령어 (cd, ls, cp, mv, grep, 와일드카드)
+# 리눅스 기본 명령어 (cd, ls, cp, mv, grep, 와일드카드)
 
 > cd · ls · cp · mv · grep · find · ps · ss · systemctl · journalctl 명령어 정리
 

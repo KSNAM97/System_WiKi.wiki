@@ -1,4 +1,4 @@
-﻿# SQL 문법 (DDL / DML / DCL)
+# SQL 문법 (DDL / DML / DCL)
 
 > DDL(CREATE/DROP), DML(SELECT/INSERT/UPDATE/DELETE), JOIN, 집계·날짜·문자열 함수, 트랜잭션
 

@@ -1,4 +1,4 @@
-﻿# 리눅스 허가권, 소유권, Umask, 특수권한
+# 리눅스 허가권, 소유권, Umask, 특수권한
 
 > 허가권 8진수, chmod · chown, umask, SUID/SGID/Sticky bit, ACL
 

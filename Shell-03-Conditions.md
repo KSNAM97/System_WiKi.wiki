@@ -1,4 +1,4 @@
-﻿# Shell Script: 조건문 (Conditional Statements)
+# Shell Script: 조건문 (Conditional Statements)
 
 > exit 코드, if/elif/else/fi, 테스트 연산자 [ ] · [[ ]], case 문
 

@@ -1,4 +1,4 @@
-﻿# HTML 기초 (HyperText Markup Language)
+# HTML 기초 (HyperText Markup Language)
 
 > HTML 기본 구조, 블록·인라인 요소, 태그 종류, 폼, 시맨틱 요소
 

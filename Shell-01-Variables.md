@@ -1,4 +1,4 @@
-﻿# Shell Script: 변수와 환경변수
+# Shell Script: 변수와 환경변수
 
 > 변수 선언·참조, 환경변수, readonly, 특수변수, 조건부 확장, date 형식
 

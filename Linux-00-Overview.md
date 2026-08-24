@@ -1,4 +1,4 @@
-﻿# 리눅스 개요 (Linux Overview)
+# 리눅스 개요 (Linux Overview)
 
 > GNU/Linux 개요, 커널·쉘 구조, 배포판 종류 및 특징
 

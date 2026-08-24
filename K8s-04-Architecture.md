@@ -1,4 +1,4 @@
-﻿# 쿠버네티스 아키텍처
+# 쿠버네티스 아키텍처
 
 > Control Plane·Worker Node 컴포넌트 역할, 클러스터 동작 흐름, Namespace, ResourceQuota, LimitRange
 

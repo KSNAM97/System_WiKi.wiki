@@ -1,4 +1,4 @@
-﻿# 네트워크 파일시스템 (NFS, Samba)
+# 네트워크 파일시스템 (NFS, Samba)
 
 > NFS 서버·클라이언트 설정, Samba 구성 (Linux↔Windows 파일 공유)
 

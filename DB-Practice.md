@@ -1,4 +1,4 @@
-﻿# 데이터베이스 실습 문제
+# 데이터베이스 실습 문제
 
 > SELECT, WHERE, JOIN, GROUP BY, 서브쿼리 실습 문제
 

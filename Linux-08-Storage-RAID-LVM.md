@@ -1,4 +1,4 @@
-﻿# 스토리지 관리 (RAID, LVM, Quota)
+# 스토리지 관리 (RAID, LVM, Quota)
 
 > RAID 레벨(0/1/5/6/10), LVM 볼륨 그룹·논리 볼륨 구성, Disk Quota
 

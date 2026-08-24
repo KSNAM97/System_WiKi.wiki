@@ -1,4 +1,4 @@
-﻿# Shell Script: 반복문 (Loops)
+# Shell Script: 반복문 (Loops)
 
 > for · while · until 반복문, break · continue, 실용 스크립트 예제
 

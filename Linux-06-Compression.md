@@ -1,4 +1,4 @@
-﻿# 리눅스 압축 (gzip, bzip2, xz, tar)
+# 리눅스 압축 (gzip, bzip2, xz, tar)
 
 > gzip · bzip2 · xz 파일 압축, tar 아카이브 생성 및 백업 자동화 패턴
 

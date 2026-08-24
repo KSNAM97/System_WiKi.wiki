@@ -1,4 +1,4 @@
-﻿# Shell Script: 배열(Array)과 위치 매개변수
+# Shell Script: 배열(Array)과 위치 매개변수
 
 > 배열 선언·접근·반복, shift, 위치 매개변수, 함수 정의·반환값·지역변수
 

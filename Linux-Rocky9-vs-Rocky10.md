@@ -1,4 +1,4 @@
-﻿# Rocky Linux 9 vs Rocky Linux 10 비교
+# Rocky Linux 9 vs Rocky Linux 10 비교
 
 > DHCP(Kea), dnf5, RDP(xrdp), Python 3.12, nftables 강화 등 주요 변경 사항
 

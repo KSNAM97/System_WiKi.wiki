@@ -1,4 +1,4 @@
-﻿# 쿠버네티스 Controller
+# 쿠버네티스 Controller
 
 > Reconciliation Loop 원리, ReplicationController·ReplicaSet·Deployment·DaemonSet·StatefulSet·Job·CronJob 개념과 실습
 

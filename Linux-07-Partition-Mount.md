@@ -1,4 +1,4 @@
-﻿# 파티션과 마운트 (Partition & Mount)
+# 파티션과 마운트 (Partition & Mount)
 
 > MBR/GPT 비교, fdisk 파티션 작업, mkfs 포맷, mount 명령, /etc/fstab 영구 등록
 

@@ -1,4 +1,4 @@
-﻿# 쿠버네티스 Pod 개념과 동작 원리
+# 쿠버네티스 Pod 개념과 동작 원리
 
 > Pod 구조, Single/Multi Container Pod, 생명주기, livenessProbe (httpGet·tcpSocket·exec)
 

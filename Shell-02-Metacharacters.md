@@ -1,4 +1,4 @@
-﻿# Shell Script: 메타문자 (Metacharacters)
+# Shell Script: 메타문자 (Metacharacters)
 
 > 쉘에서 특별한 의미로 해석되는 메타문자, 산술 연산, 리다이렉션, 명령 연결 연산자
 

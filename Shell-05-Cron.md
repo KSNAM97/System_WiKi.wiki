@@ -1,4 +1,4 @@
-﻿# Shell Script: cron / anacron (작업 스케줄러)
+# Shell Script: cron / anacron (작업 스케줄러)
 
 > crond 데몬, crontab 시간 표현 형식, anacron 차이, at 일회성 예약
 
