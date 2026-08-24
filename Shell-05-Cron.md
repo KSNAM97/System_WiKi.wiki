@@ -1,340 +1,1101 @@
-# Shell Script: cron / anacron (작업 스케줄러)
+# Shell Script Cron (크론 스케줄러)
 
-> crond 데몬, crontab 시간 표현 형식, anacron 차이, at 일회성 예약
+## 언제/왜 쓰는가 — 실무 활용 개요
 
-## cron 개요
+| 상황 | cron 활용 |
+|------|-----------|
+| 매일 자정 로그 백업 | `0 0 * * * /scripts/backup.sh` |
+| 매시간 디스크 사용량 모니터링 | `0 * * * * df -h >> /var/log/disk.log` |
+| 매주 월요일 오전 보고서 생성 | `0 9 * * 1 /scripts/report.sh` |
+| 매분 서비스 상태 점검 | `* * * * * systemctl is-active nginx || systemctl restart nginx` |
+| 매월 1일 DB 백업 | `0 2 1 * * /scripts/db_backup.sh` |
 
-crond는 리눅스에서 주기적으로 명령어나 스크립트를 자동 실행해주는 **데몬(daemon)**이다.
+**실무 시나리오**
+- 서버 유지보수 자동화: 야간에 패키지 업데이트, 로그 정리, 백업
+- 모니터링 자동화: 주기적 상태 체크 후 알림 발송
+- 데이터 파이프라인: 정해진 시간에 ETL 작업 실행
+- crontab -e 로 개인 cron 등록, /etc/cron.d/ 로 시스템 cron 관리
 
-```bash
-# crond 서비스 관리
-systemctl status crond      # 상태 확인
-systemctl start crond       # 시작
-systemctl enable crond      # 부팅 시 자동 시작
-systemctl restart crond     # 재시작
+**cron 시간 필드 구조**
+```
+분(0-59) 시(0-23) 일(1-31) 월(1-12) 요일(0-7)
 ```
 
 ---
 
-## crontab 명령어
+			## CRON
 
-```bash
-crontab -e    # crontab 편집 (기본 편집기 vim 열림)
-crontab -l    # 현재 사용자의 crontab 내용 출력
-crontab -r    # 현재 사용자의 crontab 전체 삭제
+-CRON은 Linux에서 특정 명령어나 스크립트를 지정한 시간 또는 일정한 간격에 맞춰 자동으로 실행하는 스케줄러이다.
 
-# 특정 사용자의 crontab 관리 (root만 가능)
-crontab -e -u username
-crontab -l -u username
-```
+-관리자가 명령어를 직접 실행하지 않아도 다음과 같은 작업을 자동으로 수행할 수 있다.
+ # 매일 새벽에 데이터 백업
+ # 일정 시간마다 서비스 상태 확인
+ # 오래된 로그 파일 자동 삭제
+ # 매주 또는 매월 정기 작업 실행
+ # 서버의 디스크 사용량 주기적 확인
 
----
+-즉, CRON은 Linux의 시간 기반 자동화 기능이다.
 
-## crontab 형식
+========================================================================================================================
 
-```
-분  시  일  월  요일  명령어
-│   │   │   │   │
-│   │   │   │   └── 요일 (0=일, 1=월, 2=화, 3=수, 4=목, 5=금, 6=토, 7=일)
-│   │   │   └────── 월 (1-12)
-│   │   └────────── 일 (1-31)
-│   └────────────── 시 (0-23)
-└────────────────── 분 (0-59)
-```
+	# CRON의 구성
 
-### 특수 문자
+-CRON은 다음 두 가지 요소로 동작한다.
 
-| 문자 | 의미 | 예시 |
-|------|------|------|
-| `*` | 모든 값 | `* * * * *` → 매분 |
-| `*/n` | n마다 | `*/5 * * * *` → 5분마다 |
-| `n,m` | n과 m에 | `0,30 * * * *` → 0분, 30분 |
-| `n-m` | n부터 m까지 | `0-5 * * * *` → 0~5분 |
+1) crond
 
-### 스케줄 예시
+-crond는 CRON 작업을 실제로 실행하는 데몬이다.
 
-```bash
-# 매일 03:00에 실행
-0 3 * * * /scripts/backup.sh
+-백그라운드에서 계속 실행되면서 설정된 스케줄을 확인하고, 지정된 시간이 되면 명령어나 스크립트를 자동으로 실행한다.
 
-# 5분마다 실행
-*/5 * * * * /scripts/check_disk.sh
 
-# 매주 월요일 01:00에 실행
-0 1 * * 1 /scripts/weekly.sh
+[root@Server-A ~]# systemctl status crond
+[root@Server-A ~]# systemctl start crond
+[root@Server-A ~]# systemctl enable crond
 
-# 매월 1일 새벽 2시 30분에 실행
-30 2 1 * * /scripts/monthly.sh
 
-# 매주 토, 일 오전 10시에 실행
-0 10 * * 6,7 /scripts/weekend.sh
+-crond가 중지되어 있으면 등록된 CRON 작업은 실행되지 않는다.
+-enable을 설정하면 시스템을 재부팅한 후에도 crond가 자동으로 실행된다.
 
-# 월~금 오전 9시~오후 6시 매 시간 실행
-0 9-18 * * 1-5 /scripts/workhour.sh
 
-# 부팅 후 5분 뒤 실행
-5 * * * * /scripts/boot_task.sh
-```
 
----
+2) crontab
 
-## /etc/crontab - 시스템 crontab
+-crontab은 언제, 어떤 명령어, 스크립트를 실행할 것인지 기록하는 설정 파일이다.
+-사용자별 crontab과 시스템 전체에서 사용하는 "/etc/crontab"이 있다.
 
-사용자 crontab과 달리 **user 필드**가 추가된 형식
 
-```
-분  시  일  월  요일  사용자  명령어
-```
+[root@Server-A ~]# crontab -e	# 현재 사용자의 CRON 작업을 작성하거나 수정한다.
 
-```bash
-cat /etc/crontab
+[root@Server-A ~]# crontab -l	# 현재 사용자의 CRON 작업을 확인한다.
+
+[root@Server-A ~]# crontab -r	# 현재 사용자의 CRON 작업을 모두 삭제한다.
+
+
+
+========================================================================================================================
+
+	# CRON 스케줄 형식
+
+분  시  일  월  요일  실행할_명령
+
+-cron 스케줄은 다음 6개 필드로 이루어진다. ()
+
+┌─────────────	분	0~59
+│ ┌─────────── 	시          	0~23
+│ │ ┌───────── 	일          	1~31
+│ │ │ ┌─────── 	월          	1~12
+│ │ │ │ ┌───── 	요일        	0~7 	(0과 7은 일요일)
+│ │ │ │ │
+ *  *  *   *  *
+
+
+형식 예시
+분  시  일  월  요일  실행할_명령
+
+EX1)
+0 3 * * * /usr/local/bin/backup.sh		# 매일 새벽 03시 00분에 /usr/local/bin/backup.sh 스크립트를 실행한다.
+
+EX2)
+5 * * * *    /usr/bin/systemctl status sshd	# 매시간 5분에 sshd 서비스 상태를 확인한다.
+*/5 * * * * /usr/bin/systemctl status sshd	# 매시간 0분부터 5분 간격으로 sshd 서비스 상태를 확인한다.
+
+EX3)
+0 1 * * 1	/home/user/clean.sh			# 매주 월요일 새벽 01시 00분에 /home/user/clean.sh 스크립트를 실행한다.
+
+EX4)
+30 18 1 * *    echo "월 초 첫날 18:30 실행"	# 매월 1일 오후 18시 30분에 지정된 메시지를 출력한다.
+
+EX5)
+0 */2 * * * /usr/local/bin/check_disk.sh		# 매일 0시부터 2시간 간격으로 /usr/local/bin/check_disk.sh 스크립트를 실행한
+
+
+
+
+	# 주의 사항
+
+-경로를 반드시 절대경로로 적는다
+예: echo, ls 같은 명령도 실제 위치를 사용
+/bin/echo
+/usr/bin/ls
+
+-스크립트 실행 시 전체 경로를 작성
+/home/user/scripts/disk.sh
+
+-스크립트는 실행 권한이 있어야 한다
+chmod +x disk.sh
+
+-표준 출력, 에러 출력은 파일에 저장하는 것이 좋다. (문제 발생 시 로그 확인 가능)
+0 3 * * * /home/user/backup.sh > /var/log/backup.log 2>&1
+
+-환경 변수(PATH)가 제한적이다.
+crontab은 일반 쉘의 PATH와 다르므로 명령을 찾지 못하는 경우가 많다.
+
+-자주 사용하는 예약어, 특정 패턴은 예약어로 간단히 표시 가능하다.
+@reboot	: 부팅 후 한 번 실행
+@hourly 	: 매 정각 실행
+@daily 	: 매일 1번 실행
+@weekly 	: 매주 실행
+@monthly	: 매월 실행
+
+
+예:
+@reboot root /script/startup.sh	# 시스템이 부팅된 후 /script/startup.sh를 한 번 실행한다.
+
+
+
+-평소에 터미널에서 스크립트를 실행하면 화면에 내용이 보인다.
+ 하지만 CRON은 백그라운드에서 실행되기 때문에화면이 없고, 출력 내용을 보기도 어렵다.
+ 따라서 명령 출력(stdout)과 에러 출력(stderr)을 반드시 파일로 저장하는 습관이 필요하다.
+
+-리눅스 명령 실행 시, 출력은 두 종류로 나뉜다.
+ # 표준 출력 (stdout)	 : 번호 1
+ # 표준 에러 (stderr)	 : 번호 2
+
+
+
+1) stdout, stderr 각각 저장하기
+# /home/student/cron_lab/test.sh 실행시 출력은 out.log여기에 저장 에러는 err.log에 저장
+
+/home/student/cron_lab/test.sh  >  /home/student/cron_lab/out.log  2>  /home/student/cron_lab/err.log
+
+
+2) stdout + stderr 를 하나의 파일로 저장하기 (가장 많이 사용)
+
+# /home/student/cron_lab/test.sh 실행시 출력, 에러를 ecron_master.log에 저장 
+/home/student/cron_lab/test1.sh  >>  /home/student/cron_lab/cron_master.log 2>&1
+
+
+
+==============================================================================================================================
+
+
+
+
+[root@Server-A ~]# rpm  -qa | grep chrony		# NTP 시간 동기화 프로그램
+chrony-4.8-1.el9.x86_64
+
+
+[root@Server-A ~]# dnf  install  -y  chrony
+
+
+
+
+[root@Server-A ~]# ls  -l  /etc/ | grep cron*
+-rw-r--r--   1 root root       541 12월 30  2025 anacrontab
+drwxr-xr-x.  2 root root        21  7월  2 15:06 cron.d
+drwxr-xr-x.  2 root root         6   5월 11  2022 cron.daily		# 일마다
+-rw-r--r--.  1 root root         0  12월 30  2025 cron.deny
+drwxr-xr-x.  2 root root        22   7월  2 15:06 cron.hourly		# 시간마다
+drwxr-xr-x.  2 root root         6   5월 11  2022 cron.monthly		# 월마다
+drwxr-xr-x.  2 root root         6   5월 11  2022 cron.weekly		# 주마다
+-rw-r--r--.  1 root root       451   5월 11  2022 crontab		# 수동 작업
+
+
+[root@Server-A ~]# vi  /etc/crontab
+
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+
+# For details see man 4 crontabs
 
 # Example of job definition:
 # .---------------- minute (0 - 59)
 # |  .------------- hour (0 - 23)
 # |  |  .---------- day of month (1 - 31)
-# |  |  |  .------- month (1 - 12) OR jan,feb,mar,...
-# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7)
-# |  |  |  |  |  .-- user
-# |  |  |  |  |  |
-  *  *  *  *  * user-name command
-```
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
 
----
+30 *  *  *  *  *	: 매시간 30분마다 실행
 
-## cron 디렉터리
+30 3  *  *  *  *	: 매일 03시 30분마다 실행
 
-```bash
-/etc/cron.d/         # 패키지별 cron 설정
-/etc/cron.hourly/    # 매시간 실행 스크립트
-/etc/cron.daily/     # 매일 실행 스크립트
-/etc/cron.weekly/    # 매주 실행 스크립트
-/etc/cron.monthly/   # 매월 실행 스크립트
-```
+15 3  *  *  *  1	: 매주 월요일 03시 15분마다 실행
 
-```bash
-# 스크립트 배치 예시 (실행 권한 필요)
-chmod +x /etc/cron.daily/backup.sh
-```
+30 3  1  *  *  *	: 매월 1일 03시 30분마다 실행
 
----
+30 3  1  1  *  *	: 매년 1월 1일 03시 30분마다 실행
 
-## 특수 키워드 (@)
 
-```bash
-@reboot    # 부팅 후 1회 실행
-@hourly    # 매시간 (0 * * * * 와 같음)
-@daily     # 매일 자정 (0 0 * * * 와 같음)
-@weekly    # 매주 일요일 자정
-@monthly   # 매월 1일 자정
+*/5 *  *  *  *  *	: 매 5분마다 실행 (00분, 05분, 10분, 15분....)
+*/10 *  *  *  *  *	: 매 10분마다 실행 (00분, 10분, 20분, 30분....)
 
-# 사용 예
-@reboot /scripts/init.sh
-@daily /scripts/daily_backup.sh
-```
 
----
 
-## 로그 출력 설정
 
-```bash
-# 출력을 파일로 저장
-0 3 * * * /scripts/backup.sh > /var/log/backup.log 2>&1
+============================================================================================================================================
 
-# stdout과 stderr 분리
-0 3 * * * /scripts/backup.sh > /var/log/out.log 2> /var/log/err.log
+EX1) 서버에 현재 접속한 사용자 정보를 주기적으로 확인할 수 있도록 다음 조건에 맞게 설정하시오
+ # 현재 접속한 사용자 정보를 확인 (실행 날짜와 시간도 함께 출력)
+ # 결과는 /var/log/login_user_check.log에 누적 저장해야 한다.
+ # /etc/crontab에 등록하여 5분마다 실행되도록 설정해야 한다.
+ # 스크립트를 수동으로 실행한 후 로그 파일을 확인해야 한다.
 
-# 출력 버리기
-*/5 * * * * /scripts/check.sh > /dev/null 2>&1
+[root@Server-A ~]# mkdir -p /script/hourly
 
-# 추가(append)로 저장
-0 3 * * * /scripts/backup.sh >> /var/log/backup.log 2>&1
-```
 
----
+[root@Server-A ~]# ls  -lR /script
+/script:
+합계 0
+drwxr-xr-x 2 root root 6  7월 30 10:03 hourly
 
-## 실습 예제
+/script/hourly:
+합계 0
 
-### 예제 1: 매분 날짜를 파일에 기록
 
-```bash
-# crontab -e 에 추가
-* * * * * echo $(date +%F_%T) >> /var/log/cron_test.log
 
-# 확인
-tail -f /var/log/cron_test.log
-```
-
-### 예제 2: 오래된 로그 파일 자동 삭제
-
-```bash
-# 7일 이상 된 .log 파일 삭제
-0 0 * * * find /var/log -name "*.log" -mtime +7 -delete
-```
-
-### 예제 3: 매일 자정 시스템 정보 수집
-
-```bash
+[root@Server-A ~]# vi  /script/hourly/login_user_check.sh
 #!/bin/bash
-# /scripts/sysinfo.sh
 
-echo "=== $(date) ==="
-echo "-- Disk --"
-df -h
-echo "-- Memory --"
-free -h
-echo "-- Load --"
-uptime
-```
+LOG="/var/log/login_user_check.log"
 
-```bash
-# crontab 등록
-0 0 * * * /scripts/sysinfo.sh >> /var/log/sysinfo.log 2>&1
-```
+echo "=================================================="  >> "$LOG"
+echo "확인시간 : $(date '+%F %T')"  >> "$LOG"
+who >> "$LOG"
 
----
+:wq
 
-## anacron
 
-anacron은 시스템이 **꺼져 있는 시간에 놓친 작업을 나중에 실행**하도록 보장하는 도구
 
-- cron: 시스템이 꺼져 있으면 해당 시간 작업 건너뜀
-- anacron: 재부팅 후 지정된 지연 시간 후 실행
+[root@Server-A ~]# chmod  +x  /script/hourly/login_user_check.sh
 
-### /etc/anacrontab 형식
 
-```
-기간(일)  지연(분)  작업ID  명령어
-```
+[root@Server-A ~]# /script/hourly/login_user_check.sh
 
-```bash
-cat /etc/anacrontab
 
-# Example:
-# These replace cron's entries for /etc/cron.daily, weekly, and monthly
-1          5    cron.daily    run-parts /etc/cron.daily
-7         25    cron.weekly   run-parts /etc/cron.weekly
-@monthly  45    cron.monthly  run-parts /etc/cron.monthly
-```
+[root@Server-A ~]# ls  -l  /var/log/login_user_check.log
+-rw-r--r-- 1 root root 143  7월 30 10:13 /var/log/login_user_check.log
 
-| 필드 | 설명 |
-|------|------|
-| 기간 | 실행 주기(일). 1=매일, 7=매주, @monthly=매월 |
-| 지연 | 실행 전 대기 시간(분) |
-| 작업ID | 고유 작업 식별자 |
-| 명령어 | 실행할 명령 |
 
-### anacron 강제 실행
+[root@Server-A ~]# cat  /var/log/login_user_check.log
+==================================================
+확인시간 : 2026-07-30 10:16:13
+root     pts/0        2026-07-30 09:27 (192.168.10.1)
+root     pts/1        2026-07-30 09:27 (192.168.10.1)
 
-```bash
-anacron -n    # 지연 없이 즉시 실행 (-n: no delay)
-anacron -f    # 타임스탬프 무시하고 강제 실행 (-f: force)
-anacron -n -f # 지연 없이 강제 실행
-```
 
-### run-parts
 
-```bash
-# 디렉터리 안의 스크립트를 모두 실행
-run-parts /etc/cron.daily
 
-# 테스트 (실행하지 않고 어떤 스크립트가 있는지만 출력)
-run-parts --test /etc/cron.daily
-```
-
----
-
-## cron 관련 로그 확인
-
-```bash
-# Rocky Linux / RHEL
-grep cron /var/log/cron | tail -20
-journalctl -u crond --since "1 hour ago"
-```
-
----
-
-## cron 환경변수 설정
-
-cron은 로그인 쉘과 다른 최소 환경에서 실행되므로 PATH가 달라 스크립트가 실패하는 경우가 많다.
-
-```bash
-# crontab -e 상단에 환경변수 선언
+[root@Server-A ~]# vi /etc/crontab
 SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-MAILTO=admin@example.com    # 오류 발생 시 메일 수신 (빈 값이면 메일 안 보냄)
-MAILTO=""                   # 메일 발송 비활성화
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
 
-# 실제 crontab 예시 (상단에 환경변수 선언)
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+
+*/5 * * * *  root  /script/hourly/login_user_check.sh	# 추가 설정
+
+
+
+[root@Server-A ~]# tail  -1 /etc/crontab
+*/5 * * * *  root  /script/hourly/login_user_check.sh	# 설정 확인
+
+
+
+
+[root@Server-A ~]# cat  /var/log/login_user_check.log
+==================================================
+확인시간 : 2026-07-30 10:16:51
+root     pts/0        2026-07-30 09:27 (192.168.10.1)
+root     pts/1        2026-07-30 09:27 (192.168.10.1)
+==================================================
+확인시간 : 2026-07-30 10:20:01			# 로그 추가 시간 확인 : 10시 20분 01초
+root     pts/0        2026-07-30 09:27 (192.168.10.1)		# 로그 추가 확인
+root     pts/1        2026-07-30 09:27 (192.168.10.1)		# 로그 추가 확인
+
+
+
+
+
+===============================================================================================================================================
+
+EX2) 회사 서버의 주요 설정 파일이 저장된 /temp 디렉터리를 평일 업무 종료 후 자동으로 백업하도록 설정하시오
+ # 백업 스크립트는 /script/hourly/temp_backup.sh로 작성하시오
+ # /etc/a*의 모든 파일 및 디렉터리를 /temp 디렉터리로 복사 (원본)
+ # 백업 파일은 /backup/etc 디렉터리에 저장하시오
+ # 백업 디렉터리가 없으면 자동으로 생성하시오
+ # 파일명은 temp_YYYY-MM-DD.tar.gz 형식으로 생성하시오
+ # 백업 결과는 /var/log/etc_backup.log에 누적 기록하시오
+ # 매주 월요일부터 금요일까지 오후 18시 40분에 실행되도록 설정하시오 (실습에 적용가능한 시간으로 설정)
+
+
+[root@Server-A ~]# cp -r /etc/a*  /temp
+
+[root@Server-A ~]# vi  /script/hourly/temp_backup.sh
+#!/bin/bash
+
+SRC="/temp"
+DEST="/backup/etc/"
+LOG="/var/log/temp_backup.log"
+DATE=$(date +%F)
+BACKUP_FILE="${DEST}temp_${DATE}.tar.gz"
+
+if [ ! -d "$DEST" ]
+then
+    mkdir  -p  "$DEST"
+fi
+
+tar  czf  "$BACKUP_FILE"  -C  "$SRC"  .
+# c 	: 새로운 압축 파일을 생성합니다. (create)
+# z 	: gzip 방식으로 압축합니다.
+# f 	: 생성할 압축 파일 이름을 지정합니다.
+# -C	: 압축하기 전에 작업 기준 디렉터리를  변경 (C = change director)
+
+if [ $? -eq 0 ]
+then
+    echo "$(date '+%f %T') - 백업 성공 : $BACKUP_FILE" >> "$LOG"
+else
+    echo "$(date '+%f %T') - 백업 실패" >> "$LOG"
+fi
+
+:wq
+
+
+[root@Server-A ~]# chmod +x  /script/hourly/temp_backup.sh	# 실행권한
+
+
+[root@Server-A ~]# /script/hourly/temp_backup.sh		# 스크립트 실행 (파일 백업 확인, 로그 기록 확인)
+
+/script/hourly/temp_backup.sh
+
+
+
+[root@Server-A ~]# cd /backup/etc/
+
+
+[root@Server-A etc]# ls  -l
+합계 20
+-rw-r--r-- 1 root root 17620  7월 30 11:20 temp_2026-07-30.tar.gz	# 백업 파일이 확인된다.
+
+
+
+[root@Server-A etc]# tar  tzf  temp_2026-07-30.tar.gz
+./
+./passwd
+./soldABC
+./soldpasswd
+~~~~~~~ 중간 생략 ~~~~~~~
+./avahi/services/
+./avahi/avahi-daemon.conf
+./avahi/hosts
+./avahi/etc/
+
+# x	: 압축파일 해제
+# t	: 압축을 풀지 않고 내부 목록을 확인
+# x	: gzip 방식의 압축
+# f	: 파일명을 직접 설정
+
+
+
+[root@Server-A etc]# vi  /etc/crontab
 SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-MAILTO=""
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
 
-0 3 * * * /scripts/backup.sh >> /var/log/backup.log 2>&1
-```
+# For details see man 4 crontabs
 
-> **팁**: 스크립트 내부에서도 명령어 절대경로를 사용하면 PATH 문제를 방지할 수 있다.  
-> `tar`, `find` 대신 `/bin/tar`, `/usr/bin/find` 형식으로 작성.
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
 
-### cron 접근 제어
+#*/5 * * * *  root  /script/hourly/login_user_check.sh	# 주석 처리
+35 11 * * 1-5 root  /script/hourly/temp_backup.sh
 
-```bash
-# /etc/cron.allow  : 이 파일이 있으면, 파일에 적힌 사용자만 crontab 사용 가능
-# /etc/cron.deny   : 이 파일이 있으면, 파일에 적힌 사용자는 crontab 사용 불가
 
-# cron.allow 존재 시 → 목록에 있는 사용자만 허용
-echo "user1" >> /etc/cron.allow
 
-# cron.deny 존재 시 → 목록에 없는 사용자는 모두 허용
-echo "baduser" >> /etc/cron.deny
-```
+[root@Server-A etc]# ls -l /var/log/temp_backup.log
+-rw-r--r-- 1 root root 130  7월 30 11:35 /var/log/temp_backup.log	# 로그 정보가 확인된다.
 
----
 
-## at (일회성 예약 실행)
 
-cron이 반복 실행이라면, `at`은 **지정한 시각에 한 번만** 명령을 실행한다.
+[root@Server-A etc]# cat /var/log/temp_backup.log
+%f 11:34:29 - 백업 성공 : /backup/etc/temp_2026-07-30.tar.gz	# 로그 정보가 확인된다. (스크립트 수동 실행)
 
-```bash
-# at 설치 (없는 경우)
-dnf install -y at
-systemctl start atd
-systemctl enable atd
-```
 
-### at 기본 사용법
 
-```bash
-# 특정 시각에 실행
-at 02:30
-at> /scripts/backup.sh
-at> 		# Ctrl+D 로 입력 종료
+[root@Server-A etc]# cat /var/log/temp_backup.log
+%f 11:34:29 - 백업 성공 : /backup/etc/temp_2026-07-30.tar.gz	# 로그 정보가 확인된다. (스크립트 수동 백업)
+%f 11:35:01 - 백업 성공 : /backup/etc/temp_2026-07-30.tar.gz	# 로그 정보가 확인된다. (cron에 의한 자동 백업)
 
-# 날짜/시간 지정
-at 14:00 2026-12-31
-at noon tomorrow          # 내일 정오
-at midnight               # 자정
-at now + 30 minutes       # 지금부터 30분 후
-at now + 2 hours          # 2시간 후
-at now + 1 day            # 1일 후
 
-# 파일로 명령 전달
-at now + 10 minutes < /scripts/task.sh
-```
 
-### at 작업 관리
 
-```bash
-atq              # 예약된 작업 목록 확인
-at -l            # atq와 동일
 
-atrm 3           # 작업 번호 3번 삭제
-at -d 3          # atrm과 동일
-```
+===============================================================================================================================================
 
-### at 접근 제어
+	# 임시 파일 자동 삭제 테스트
 
-```bash
-# /etc/at.allow  : 이 파일이 있으면, 목록에 있는 사용자만 at 사용 가능
-# /etc/at.deny   : 이 파일이 있으면, 목록에 없는 사용자는 모두 사용 가능
-```
+[root@Server-A etc]# mkdir  /backup/log		# 디렉터리 생성
+
+[root@Server-A etc]# cp -pr  /etc/a*  /backup/log/	# 기존의 속성을 유지해서 복사
+
+
+[root@Server-A etc]# touch  /backup/log/logFile{1..5}	# logFile1 ~ logFile5 파일 생성
+
+[root@Server-A etc]# ls  -l  /backup/log/
+합계 36
+drwxr-xr-x 3 root root    28  7월  2 12:52 accountsservice
+-rw-r--r-- 1 root root    16  7월  2 12:55 adjtime
+-rw-r--r-- 1 root root 1529  6월 23  2020 aliases
+drwxr-xr-x 3 root root    65  7월  2 15:07 alsa
+drwxr-xr-x 2 root root 4096  7월  2 15:06 alternatives
+-rw-r--r-- 1 root root   541 12월 30  2025 anacrontab
+-rw-r--r-- 1 root root   269 10월 30  2022 anthy-unicode.conf
+-rw-r--r-- 1 root root   833  2월 11  2023 appstream.conf
+-rw-r--r-- 1 root root    55  1월 25  2026 asound.conf
+-rw-r--r-- 1 root root      1 11월 12  2025 at.deny
+drwxr-x--- 4 root root  100  7월  2 15:06 audit
+drwxr-xr-x 3 root root 4096  7월  2 15:08 authselect
+drwxr-xr-x 4 root root    71  7월  2 15:06 avahi
+-rw-r--r-- 1 root root     0  7월 30 11:54 logFile1
+-rw-r--r-- 1 root root     0  7월 30 11:54 logFile2
+-rw-r--r-- 1 root root     0  7월 30 11:54 logFile3
+-rw-r--r-- 1 root root     0  7월 30 11:54 logFile4
+-rw-r--r-- 1 root root     0  7월 30 11:54 logFile5
+ 
+
+
+[root@Server-A etc]# find /  -type f  -name passwd	# 파일 이름이 passwd인 모든 경로상의 파일을 검색
+/etc/pam.d/passwd
+/etc/passwd
+/usr/bin/passwd
+/usr/share/bash-completion/completions/passwd
+/temp/passwd
+/soltest/test/passwd
+
+
+
+
+[root@Server-A etc]# find  /backup/log  -type f			# /backup/log 경로의 type이 file인것만 검색
+
+
+[root@Server-A etc]# find  /backup/log  -type f  -mtime +7		# /backup/log 경로의 생성된지 7일 이상인 파일만 검색
+/backup/log/adjtime
+/backup/log/aliases
+/backup/log/alsa/alsactl.conf
+/backup/log/alsa/state-daemon.conf
+/backup/log/alsa/conf.d/99-pipewire-default.conf
+/backup/log/alsa/conf.d/50-pipewire.conf
+/backup/log/anacrontab
+/backup/log/anthy-unicode.conf
+/backup/log/appstream.conf
+/backup/log/asound.conf
+/backup/log/at.deny
+/backup/log/audit/auditd.conf
+/backup/log/audit/audit-stop.rules
+/backup/log/audit/audit.rules
+/backup/log/audit/plugins.d/sedispatch.conf
+/backup/log/audit/rules.d/audit.rules
+/backup/log/authselect/system-auth
+/backup/log/authselect/password-auth
+/backup/log/authselect/fingerprint-auth
+/backup/log/authselect/smartcard-auth
+/backup/log/authselect/postlogin
+/backup/log/authselect/nsswitch.conf
+/backup/log/authselect/dconf-db
+/backup/log/authselect/dconf-locks
+/backup/log/authselect/authselect.conf
+/backup/log/authselect/user-nsswitch.conf
+/backup/log/avahi/avahi-daemon.conf
+/backup/log/avahi/hosts
+
+
+
+
+[root@Server-A etc]# find  /backup/log  -type f  -mtime +7	 -delete
+
+
+
+
+
+
+
+
+
+EX3) 임시 파일 자동 삭제
+ # /backup/log 디렉터리에 로그 파일이 계속 쌓이고 있다. 다음 조건에 맞게 로그 백업 및 자동 정리 시스템을 구축하시오
+ # 백업 및 정리 스크립트는 /script/hourly/log_backup.sh로 작성하시오
+ # /backup/log 디렉터리 안의 모든 파일과 디렉터리를 tar.gz 형식으로 압축하시오
+ # 압축 백업 파일은 /temp/log 디렉터리에 저장하시오
+ # /temp/log 디렉터리가 없으면 자동으로 생성하시오
+ # 백업 파일명은 log_YYYY-MM-DD.tar.gz 형식으로 생성하시오
+ # 백업이 성공한 경우에만 /backup/log 아래의 일반 파일 중 수정된 지 7일을 초과한 파일을 삭제하시오
+ # 삭제 대상 파일은 삭제 전에 /var/log/log_cleanup.log에 기록하시오
+ # 백업 및 정리 결과도 /var/log/log_cleanup.log에 누적 기록하시오
+ # 매일 밤 23시 30분에 실행되도록 설정하시오  (현재 실습이 가능한 시간으로 설정)
+ # 실습 가능한 시간으로 변경하여 자동 실행 여부를 확인하시오
+ # 테스트용 파일을 생성하여 동작 여부를 확인하시오
+
+
+[root@Server-A etc]# mkdir  /backup/log		# 디렉터리 생성
+
+
+[root@Server-A etc]# touch  /backup/log/oldFile0.log
+[root@Server-A etc]# touch -d "1 days ago" /backup/log/oldFile1.log		# 1일전 시간으로 파일 생성
+[root@Server-A etc]# touch -d "2 days ago" /backup/log/oldFile2.log
+[root@Server-A etc]# touch -d "3 days ago" /backup/log/oldFile3.log
+[root@Server-A etc]# touch -d "4 days ago" /backup/log/oldFile4.log
+[root@Server-A etc]# touch -d "5 days ago" /backup/log/oldFile5.log
+[root@Server-A etc]# touch -d "6 days ago" /backup/log/oldFile6.log
+[root@Server-A etc]# touch -d "7 days ago" /backup/log/oldFile7.log
+[root@Server-A etc]# touch -d "8 days ago" /backup/log/oldFile8.log
+[root@Server-A etc]# touch -d "9 days ago" /backup/log/oldFile9.log
+[root@Server-A etc]# touch -d "10 days ago" /backup/log/oldFile10.log
+[root@Server-A etc]# touch -d "11 days ago" /backup/log/oldFile11.log	# 11일전 시간으로 파일 생성
+
+
+[root@Server-A ~]# ls  -l  /backup/log/
+합계 0
+-rw-r--r-- 1 root root 0  7월 30 12:07 oldFile0.log
+-rw-r--r-- 1 root root 0  7월 29 12:06 oldFile1.log
+-rw-r--r-- 1 root root 0  7월 20 12:06 oldFile10.log
+-rw-r--r-- 1 root root 0  7월 19 12:06 oldFile11.log
+-rw-r--r-- 1 root root 0  7월 28 12:06 oldFile2.log
+-rw-r--r-- 1 root root 0  7월 27 12:06 oldFile3.log
+-rw-r--r-- 1 root root 0  7월 26 12:06 oldFile4.log
+-rw-r--r-- 1 root root 0  7월 25 12:06 oldFile5.log
+-rw-r--r-- 1 root root 0  7월 24 12:06 oldFile6.log
+-rw-r--r-- 1 root root 0  7월 23 12:06 oldFile7.log
+-rw-r--r-- 1 root root 0  7월 22 12:06 oldFile8.log
+-rw-r--r-- 1 root root 0  7월 21 12:06 oldFile9.log
+[root@Server-A ~]#
+
+
+
+[root@Server-A ~]# vi /script/hourly/log_backup.sh
+#!/bin/bash
+
+SRC="/backup/log/"
+DEST="/temp/log/"
+LOG="/var/log/log_cleanup.log"
+DATE="$(date '+%F')"
+BACKUP_FILE="${DEST}/log_${DATE}.tar.gz"
+
+if [ ! -d "$DEST" ]
+then
+    mkdir -p  "$DEST"
+fi
+
+echo  "=================================================="  >> "$LOG"
+echo  "$(date '+%F %T') - 로그 백업 시작"  >>  "$LOG"
+
+tar  czf  "$BACKUP_FILE" -C "$SRC" .
+
+if [ $? -eq 0 ]
+then
+    echo "$(date '+%F %T') - 백업 성공 : $BACKUP_FILE" >> "$LOG"
+else
+    echo "$(date '+%F %T') - 백업 실패" >> "$LOG"
+fi
+
+echo "$(date '+%F %T') - 장기 로그 파일 삭제 시작"  >>  "$LOG"
+
+find  "$SRC"  -type  f  -mtime +7  -print  -delete  >>  "$LOG" 
+
+echo "$(date '+%F %T') - 장기 로그 파일 삭제 완료"  >>  "$LOG"
+
+:wq
+
+
+[root@Server-A ~]# chmod  +x  /script/hourly/log_backup.sh
+
+
+[root@Server-A ~]# vi /etc/crontab
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+
+#*/5 * * * *  root   /script/hourly/login_user_check.sh
+#35 11 * * 1-5 root  /script/hourly/temp_backup.sh
+7 13 * * *   root    /script/hourly/log_backup.sh
+
+
+
+
+[root@Server-A ~]# ls  -l  /temp/log				# 목적지 디렉터리가 확인되지 않는다. (스크립트에서 없으면 자동 생성)
+ls: cannot access '/temp/log': 그런 파일이나 디렉터리가 없습니다
+
+
+[root@Server-A ~]# ls  -l /var/log/log_cleanup.log		# 로그 파일이 확인되지 않는다. (스크립트에서 없으면 자동 생성)
+ls: cannot access '/var/log/log_cleanup.log': 그런 파일이나 디렉터리가 없습니다
+
+
+
+
+[root@Server-A ~]# ls  -l  /temp/log				# cron에의해 스크립트가 자동으로 실행 (스크립트에 의해 디렉터리 생성)
+합계 4
+-rw-r--r-- 1 root root 304  7월 30 13:07 log_2026-07-30.tar.gz
+
+
+[root@Server-A ~]# ls  -l /var/log/log_cleanup.log		# cron에의해 스크립트가 자동으로 실행 (스크립트에 의해 로그 파일 생성)
+-rw-r--r-- 1 root root 279  7월 30 13:07 /var/log/log_cleanup.log
+
+
+
+
+[root@Server-A ~]# cat /var/log/log_cleanup.log			# 로그 파일 확인
+==================================================
+2026-07-30 13:12:01 - 로그 백업 시작
+2026-07-30 13:12:01 - 백업 성공 : /temp/log//log_2026-07-30.tar.gz
+2026-07-30 13:12:01 - 장기 로그 파일 삭제 시작
+/backup/log/oldFile8.log
+/backup/log/oldFile9.log
+/backup/log/oldFile10.log
+/backup/log/oldFile11.log
+2026-07-30 13:12:01 - 장기 로그 파일 삭제 완료
+
+
+
+[root@Server-A ~]# ls  -l  /backup/log/
+합계 0
+-rw-r--r-- 1 root root 0  7월 30 12:07 oldFile0.log
+-rw-r--r-- 1 root root 0  7월 29 12:06 oldFile1.log
+-rw-r--r-- 1 root root 0  7월 28 12:06 oldFile2.log
+-rw-r--r-- 1 root root 0  7월 27 12:06 oldFile3.log
+-rw-r--r-- 1 root root 0  7월 26 12:06 oldFile4.log
+-rw-r--r-- 1 root root 0  7월 25 12:06 oldFile5.log
+-rw-r--r-- 1 root root 0  7월 24 12:06 oldFile6.log
+-rw-r--r-- 1 root root 0  7월 23 12:06 oldFile7.log
+
+
+
+
+==============================================================================================================================
+
+	# ANACRON
+
+-ANACRON은 Linux에서 일간, 주간, 월간 단위의 작업을 주기적으로 실행하는 스케줄러이다.
+
+-CRON은 지정된 정확한 시간에 작업을 실행하지만, 시스템이 꺼져 있으면 해당 작업을 실행하지 못한다.
+
+-ANACRON은 시스템이 꺼져 있어서 실행하지 못한 작업이 있으면, 시스템이 다시 켜진 후 누락된 작업을 실행한다.
+
+-즉, ANACRON은 다음과 같이 이해할 수 있다.
+ # CRON		: 지정된 시간에 실행
+ # ANACRON	: 실행하지 못한 주기 작업을 나중에 실행
+
+
+
+	# ANACRON이 필요한 이유
+
+-다음과 같은 CRON 설정이 있다고 가정한다.
+
+0 3 * * * /script/backup.sh
+
+-매일 새벽 03시에 백업하도록 설정되어 있다.
+
+-그러나 새벽 03시에 서버가 꺼져 있으면 해당 백업 작업은 실행되지 않는다.
+
+-ANACRON을 사용하면 서버가 다시 부팅된 후 실행하지 못했던 일일 작업을 확인하여 실행할 수 있다.
+
+예:
+
+# 새벽 03시	: 서버가 꺼져 있어 백업 실패
+# 오전 09시	: 서버 부팅
+# 부팅 후		: ANACRON이 누락된 백업 작업 실행
+
+
+
+	# CRON과 ANACRON의 차이
+
+-CRON
+ # 정확한 시간과 분을 지정하여 실행한다.
+ # 분 단위 반복 작업이 가능하다.
+ # 시스템이 꺼져 있으면 작업을 놓칠 수 있다.
+ # 서버처럼 항상 켜져 있는 시스템에 적합하다.
+
+-ANACRON
+ # 정확한 시간보다 실행 주기를 기준으로 동작한다.
+ # 일, 주, 월 단위 작업에 적합하다.
+ # 시스템이 꺼져 있어서 놓친 작업을 나중에 실행한다.
+ # 노트북이나 개인용 PC처럼 자주 꺼지는 시스템에 적합하다.
+
+
+[root@Server-A ~]# ls  -ld  /etc/cron*
+drwxr-xr-x. 2 root root  21  7월  2 15:06 /etc/cron.d
+drwxr-xr-x. 2 root root  24  7월 30 12:43 /etc/cron.daily
+-rw-r--r--. 1 root root   0  12월 30  2025 /etc/cron.deny
+drwxr-xr-x. 2 root root  22  7월  2 15:06 /etc/cron.hourly
+drwxr-xr-x. 2 root root   6   5월 11  2022 /etc/cron.monthly
+drwxr-xr-x. 2 root root   6   5월 11  2022 /etc/cron.weekly
+-rw-r--r--  1 root root 610  7월 30 13:10 /etc/crontab
+
+
+[root@Server-A ~]# cat /etc/crontab
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+
+ 0 * * * *  root  run-parts /etc/cron.hourly	# 매 시간 정각에 /etc/cron.hourly 내부 작업 실행
+ 0 3 * * *  root  run-parts /etc/cron.daily	# 매일 새벽 03시 정각에 /etc/cron.daily 내부 작업 실행
+
+
+ 0 * * * *  root  cd / &&  run-parts  -report  /etc/cron.hourly
+ 0 3 * * *  root  cd / &&  run-parts  -report  /etc/cron.daily
+
+
+
+
+-------------------------------------------------------------------------------------------------------------------------------------
+
+EX) 다음 조건에 맞게 Anacron과 Cron을 연동하시오
+ # 서버의 /etc/cron.daily 작업을 매일 실행해야 한다. 
+ # /etc/cron.daily에 테스트용 스크립트를 작성하시오
+ # 테스트 결과는 /var/log/daily_test.log에 기록하시오
+ # /usr/sbin/anacron에 실행 권한이 있으면 Anacron이 Daily 작업을 실행하도록 설정하시오
+ # /usr/sbin/anacron에 실행 권한이 없으면 Cron이 /etc/cron.daily를 직접 실행하도록 설정하시오
+ # Anacron과 Cron 중 어떤 방식으로 실행됐는지 로그에서 확인할 수 있어야 한다
+ # 실습 가능한 시간으로 Cron 실행 시간을 설정하시오
+ # 실습 후 Anacron 실행 권한을 원래대로 복원하시오
+
+
+	# Anacron 실행 및 권한 확인
+
+[root@Server-A ~]# ls -l  /usr/sbin/anacron
+-rw-r--r--. 1 root root 40464 12월 30  2025 /usr/sbin/anacron	# anacron 확인
+
+
+[root@Server-A ~]# test -x  /usr/sbin/anacron
+
+
+[root@Server-A ~]# echo $?
+0
+
+
+
+
+	# Daily 테스트 스크립트 작성
+
+[root@Server-A ~]# ls  -ld  /etc/cron*
+drwxr-xr-x. 2 root root  21  7월  2 15:06 /etc/cron.d
+drwxr-xr-x. 2 root root  24  7월 30 12:43 /etc/cron.daily
+-rw-r--r--. 1 root root   0 12월 30  2025 /etc/cron.deny
+drwxr-xr-x. 2 root root  22  7월  2 15:06 /etc/cron.hourly
+drwxr-xr-x. 2 root root   6  5월 11  2022 /etc/cron.monthly
+drwxr-xr-x. 2 root root   6  5월 11  2022 /etc/cron.weekly
+-rw-r--r--  1 root root 610  7월 30 13:10 /etc/crontab
+
+
+[root@Server-A ~]# vi  /etc/cron.daily/daily_test		# 스크립트 생성시 .sh는 생략한다.
+#! /bin/bash
+
+LOG="/var/log/daily_test.log"
+echo "$(date '+%F %T') - 실행 주체 : ${RUN_BY:-UNKNOWN}"  >>  "$LOG"
+
+:wq
+
+
+# ${RUN_BY:-UNKNOWN}" : 환경변수 RUN_BY에 값이 있으면 해당 값을 출력하고 없으면 UNKNOWN을 출력
+
+
+
+[root@Server-A ~]# chmod +x  /etc/cron.daily/daily_test
+
+
+
+
+
+
+
+
+
+	# run-parts 실행 대상 확인
+
+# -run-parts	: 지정한 디렉터리 안의 실행 가능한 스크립트를 차례대로 실행하는 명령어
+
+# --test		: 실제 실행하지는 않고 실행할 파일만 출력하는 옵션
+# 파일명에 ".sh" 확장자를 사용하면 run-part 실행 대상에서 제외될 수 있으므로 확장자 없이 작성
+
+
+[root@Server-A ~]# run-parts --test  /etc/cron.daily/
+/etc/cron.daily/daily_test
+
+
+
+
+
+	# Anacron 설정
+
+[root@Server-A ~]# vi  /etc/anacrontab
+# /etc/anacrontab: configuration file for anacron
+
+# See anacron(8) and anacrontab(5) for details.
+
+SHELL=/bin/sh
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+# the maximal random delay added to the base delay of the jobs
+RANDOM_DELAY=45
+# the jobs will be started during the following hours only
+START_HOURS_RANGE=3-22
+
+#period in days   	delay in minutes	job-identifier   	command
+#1      	 	5		cron.daily        	nice run-parts  /etc/cron.daily				# 둘다 daily이므로 주석처리
+7       		25      		cron.weekly        	nice run-parts  /etc/cron.weekly
+@monthly 	45     		cron.monthly       	nice run-parts  /etc/cron.monthly
+1		1    		cron.daily_test  	env RUN_BY=ANACRON run-parts  /etc/cron.daily		# 추가 설정
+
+
+ 1      			: 1일 마다 실행	 	
+ 5			: Anacron 실행 후 1분 지연
+ cron.daily        		: Anacron 작업 이름
+ env RUN_BY=ANACRON	: 환경변수 RUN_BY를 생성 후 ANACRON 값을 적용
+ run-parts  		: 디렉터리안의 스크립트를 일괄 실행
+ /etc/cron.daily		: 실행할 디렉터리 경로
+
+: wq
+
+
+[root@Server-A ~]# anacron -T	# 오류 메세지가 없으면 문법이 정상임을 의미
+
+
+
+
+
+
+
+	# 1) Anacron이 실행권한이 있는 경우 Anacron이 Daily 작업을 담당한다. (ANACRON 동작 확인)
+
+[root@Server-A ~]# test  -x  /usr/sbin/anacron
+
+[root@Server-A ~]# echo $?
+0
+
+
+-강제로 Anacron 작업 실행
+
+
+[root@Server-A ~]# cat /var/log/daily_test.log			# 아직 anacron 또는 cron이 동작하지 않았기때문에 로그 파일이 존재하지 않는다.
+cat: /var/log/daily_test.log: 그런 파일이나 디렉터리가 없습니다
+
+
+
+
+[root@Server-A ~]# anacron -n -f		# anacron 강제 실행
+
+ # -n : 지연 시간을 기다리지 않고 즉시 실행
+ # -f : 마지막 실행 날짜와 관계없이 강제로 실행
+
+
+
+
+[root@Server-A ~]# cat /var/log/daily_test.log
+2026-07-30 15:27:28 - 실행 주체 : ANACRON
+
+
+-동작 구조:
+# /usr/sbin/anacron 실행 권한 있음  -->  Anacron 실행  -->  /etc/anacrontab 확인  -->  run-parts /etc/cron.daily  -->  daily_test 실행
+# 실행 주체 : ANACRON
+
+
+
+
+
+
+
+
+
+
+
+	# 2) Anacron이 실행권한이 없는 경우 Cron이 Daily 작업을 담당한다. (CRON 동작 확인)
+
+
+[root@Server-A ~]# ls  -l  /usr/sbin/anacron
+-rwxr-xr-x. 1 root root 40464 12월 30  2025 /usr/sbin/anacron	# rwx r-x r-x	<--- 실행 권한이 있다.
+
+
+
+[root@Server-A ~]# chmod -x  /usr/sbin/anacron
+
+
+[root@Server-A ~]# ls  -l  /usr/sbin/anacron
+-rw-r--r--. 1 root root 40464 12월 30  2025 /usr/sbin/anacron	# rw- r-- r--	<--- 실행 권한이 없다.
+
+
+
+[root@Server-A ~]# cat /etc/anacrontab
+#period in days   delay in minutes   job-identifier   command
+#1      5       cron.daily              nice run-parts /etc/cron.daily
+7       25      cron.weekly             nice run-parts /etc/cron.weekly
+@monthly 45     cron.monthly            nice run-parts /etc/cron.monthly
+1    1    cron.daily_test    env RUN_BY=ANACRON run-parts /etc/cron.daily	# 실행할 수 없다.
+
+
+
+[root@Server-A ~]# test -x /usr/sbin/anacron
+
+
+[root@Server-A ~]# echo $?
+1				# 실행 권한 X
+
+
+
+	# Anacron이 동작하지 못하는경우 CRON 설정을 통해서 스크립트 실행
+
+[root@Server-A ~]# vi  /etc/crontab
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+
+#*/5 * * * *  root   /script/hourly/login_user_check.sh
+#35 11 * * 1-5 root  /script/hourly/temp_backup.sh
+#12 13 * * *   root    /script/hourly/log_backup.sh
+
+
+
+[root@Server-A ~]# vi  /etc/crontab
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+
+#*/5 * * * *  	root    /script/hourly/login_user_check.sh
+#35 11 * * 1-5 	root   /script/hourly/temp_backup.sh
+#12 13 * * *   	root   /script/hourly/log_backup.sh
+55 15 * * *      	root   test -x  /usr/sbin/anacron || (cd  /  &&  env RUN_BY=CRON  run-parts   /etc/cron.daily)
+
+
+-RUN_BY=ANACRON	: ANACRON이 스크립트 실행
+-RUN_BY=CRON		: CRON이 스크립트 실행
+
+
+
+[root@Server-A ~]# cat  /var/log/daily_test.log
+2026-07-30 15:27:28 - 실행 주체 : ANACRON
+
+
+[root@Server-A ~]# cat  /var/log/daily_test.log
+2026-07-30 15:27:28 - 실행 주체 : ANACRON
+2026-07-30 16:11:01 - 실행 주체 : CRON			# ANACRON에 대한 실행권한이 없기때문에 CRON이 스크립트를 실행한다.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[root@Server-A ~]# vi  /etc/crontab
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+
+# For details see man 4 crontabs
+
+# Example of job definition:
+# .---------------- minute (0 - 59)
+# |  .------------- hour (0 - 23)
+# |  |  .---------- day of month (1 - 31)
+# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...
+# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat
+# |  |  |  |  |
+# *  *  *  *  * user-name  command to be executed
+
+#*/5 * * * *  	root   /script/hourly/login_user_check.sh
+#35 11 * * 1-5 	root   /script/hourly/temp_backup.sh
+#12 13 * * *   	root   /script/hourly/log_backup.sh
+@reboot        	root   /script/hourly/reboot_check.sh		# 재부팅 후 root 권한으로 /script/hourly/reboot_check.sh 스크립트 실행
+
+
+
+@reboot	: 시스템이 부팅되고 crond가 시작될 때 한 번 실행
+@yearly	: 매년 1월 1일 00:00 실행
+@monthly	: 매월 1일 00:00 실행
+@weekly	: 매주 일요일 00:00 실행
+@daily	: 매일 00:00 실행
+@hourly	: 매시간 0분에 실행
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,303 +1,449 @@
-# 쿠버네티스 Pod 생성 및 관리
+# K8s-03 쿠버네티스 Pod 생성
 
-> kubectl 명령어 구조, Pod·Deployment 생성·조회·삭제, 커스텀 이미지 빌드 및 배포
+## 언제/왜 쓰는가 — 실무 활용 개요
 
-## kubectl 명령어 구조
+| 상황 | 활용 |
+|------|------|
+| 빠른 테스트 컨테이너 실행 | `kubectl run` 으로 즉시 Pod 생성 |
+| 클러스터 노드 상태 확인 | `kubectl get nodes -o wide` |
+| Pod IP/배치 노드 확인 | `kubectl get pods -o wide` |
+| Pod 상세 이벤트 조회 | `kubectl describe pods <이름>` |
+| 복수 Pod 운영/자동복구 | `kubectl create deployment --replicas=N` |
+| replicas 수 동적 변경 | `kubectl edit deployments.apps` |
 
-```
-kubectl  [Command]  [Type]  [Name]  [Flags]
-```
-
-| 요소 | 설명 | 예시 |
-|------|------|------|
-| **Command** | 수행할 동작 | get, describe, create, delete, apply, logs, exec |
-| **Type** | 리소스 종류 | pods, deployment, node, namespace(ns) |
-| **Name** | 리소스 이름 | webserver, sol-deploy |
-| **Flags** | 추가 옵션 | -o wide, -n kube-system, -f web.yaml |
-
-### 주요 Flags
-
-| 짧은 옵션 | 긴 옵션 | 설명 |
-|---------|--------|------|
-| `-n` | `--namespace` | 특정 네임스페이스 지정 |
-| `-o` | `--output` | 출력 형식 지정 (wide, yaml, json) |
-| `-f` | `--filename` | YAML 파일 지정 |
+**실무 시나리오**
+- 개발 환경에서 nginx Pod를 `kubectl run`으로 빠르게 띄운 뒤 curl로 응답 확인한다.
+- 운영 환경에서는 Deployment를 사용해 Pod 3~5개를 관리하며, Pod 하나가 죽으면 자동 재생성된다.
+- `kubectl edit`으로 replicas를 3→5로 올려 즉각 스케일 아웃한다.
 
 ---
 
-## kubeconfig
-
-kubectl이 쿠버네티스 API Server와 통신하기 위한 설정 파일이다.
-
-- 위치: `~/.kube/config`
-- 포함 정보: API Server 주소, 인증 정보, 클러스터/사용자/컨텍스트 정의
-- 파일이 없으면: `The connection to the server localhost:8080 was refused` 오류 발생
-
----
-
-## Pod 개념
-
-### Pod란
-
-- Kubernetes에서 컨테이너를 실행하기 위한 가장 작은 단위
-- Docker에서는 컨테이너가 직접 실행되지만, Kubernetes에서는 컨테이너가 Pod 안에서 실행된다.
-- 쿠버네티스는 Pod 단위로 배포·복구·이동·스케일링을 관리한다.
-
-### 컨테이너 대신 Pod를 사용하는 이유
-
-1. 여러 컨테이너를 하나의 실행 단위로 묶기 위해
-   - 예: 웹 서버 컨테이너 + 사이드카 로그 수집기(Fluentd) — 반드시 같은 네트워크/스토리지를 공유해야 한다.
-2. 쿠버네티스의 스케줄링·관리 단위가 Pod이기 때문에
-
-### Pod의 특징 3가지
-
-1. **IP를 가진다** — Pod가 생성되면 고유한 Pod IP가 하나 생기며, Pod 안의 모든 컨테이너가 이 IP를 공유한다.
-2. **네임스페이스(네트워크+파일시스템) 공유** — Pod 내부 컨테이너들은 같은 네트워크(IP, 포트), 같은 localhost, 같은 Volume을 공유한다.
-3. **사라졌다가 다시 생길 수 있다** — Pod는 고정된 존재가 아니며, 재시작되면 IP도 달라진다. Deployment 같은 Controller가 관리할 때 자동 복구된다.
-
-### Pod 생명주기
-
-```
-Pending → ContainerCreating → Running → Succeeded / Failed / CrashLoopBackOff
-```
-
-### Pod와 Node의 관계
-
-- Pod는 반드시 Worker Node 위에서 실행된다.
-- 사용자는 실행 위치를 직접 지정하지 않는다.
-- 쿠버네티스의 Scheduler가 현재 여유 있는 노드를 골라 Pod를 배치한다.
-
-### 실습 환경 노드 확인
+## 노드 확인
 
 ```bash
-kubectl api-resources        # 축약 명령어 확인
-kubectl get nodes
-kubectl get nodes -o wide    # IP, OS, 컨테이너 런타임 포함 상세 출력
+[root@k8s-master ~]# kubectl  api-resources	# 축약 명령어 확인
 ```
+
+```bash
+[root@k8s-master ~]# kubectl  get  nodes
+NAME           STATUS   ROLES           AGE   VERSION
+k8s-master     Ready    control-plane   81m   v1.35.7
+k8s-worker1    Ready    <none>          57m   v1.35.7
+k8s-worker2    Ready    <none>          56m   v1.35.7
+```
+
+```bash
+[root@k8s-master ~]# kubectl  get  nodes  -o  wide
+NAME          STATUS   ROLES           AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                 CONTAINER-RUNTIME
+k8s-master    Ready    control-plane   82m   v1.35.7   192.168.10.100   <none>        Rocky Linux 9.8 (Blue Onyx)     5.14.0-687.36.1.el9_8.x86_64   containerd://2.3.3
+k8s-worker1   Ready    <none>          58m   v1.35.7   192.168.10.101   <none>        Rocky Linux 9.8 (Blue Onyx)     5.14.0-687.36.1.el9_8.x86_64   containerd://2.3.3
+k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>        Rocky Linux 9.8 (Blue Onyx)     5.14.0-687.36.1.el9_8.x86_64   containerd://2.3.3
+```
+
+---
+
+## Kubernetes Pod 개념
+
+-Kubernetes에서 컨테이너를 실행하기 위한 가장 작은 단위
+
+-Pod는 쿠버네티스의 기본 실행 단위 쿠버네티스에서 실제 애플리케이션이 실행되는 가장 작은 단위가 바로 Pod이다.
+ # 컨테이너를 담는 상자 또는 하나의 서비스(웹 서버 등)가 동작하는 기본 단위
+
+-Docker에서는 컨테이너가 직접 실행되지만, Kubernetes에서는 컨테이너가 Pod 안에서 실행된다.
+
+-쿠버네티스는 Pod 단위로 관리한다.
+
+-컨테이너를 직접 안 쓰고 Pod를 사용하는 이유
+ 1) 컨테이너를 하나의 실행 단위로 묶기 위해
+ # 예: 웹 서버 + 사이드카 로그 수집기(Fluentd)
+ # 이 둘은 반드시 같은 네트워크/스토리지 공유가 필요하다.
+   그래서 Pod 하나 안에 넣어서 한 세트로 움직이게 만든다.
+ # 쿠버네티스 스케줄링, 관리 단위가 Pod이기 때문에 쿠버네티스는 컨테이너가 아니라 Pod 단위로 배포, 복구, 이동을 관리한다.
+
+
+-Pod의 특징 3가지
+
+1) IP를 가진다
+ # Pod는 생성되면 고유한 Pod IP가 하나 생긴다.
+ # Pod 안의 모든 컨테이너는 이 IP를 공유한다.
+
+2) 네임스페이스(네트워크 + 파일시스템) 공유
+ # Pod 내부의 컨테이너들은 같은 네트워크(IP, 포트) 같은 localhost 같은 Volume(스토리지)를 공유한다.
+ # 즉 Pod = 여러 컨테이너가 한 컴퓨터처럼 행동하는 구조
+
+3) 사라졌다가 다시 생길 수 있다
+ # Pod는 고정된 존재가 아니다.
+ # 재시작되면 IP도 달라진다.
+ # 장애 나면 자동 복구할 수 있다.
+ # 그래서 Pod는 언제든 교체되는 일회성 실행 단위라고 보면 된다.
+
+
+-Pod는 1개 이상 컨테이너를 포함할 수 있다
+
+-Pod 내부 컨테이너 수
+ # 1개 		= 가장 흔한 형태(nginx 한 개 실행)
+ # 2개 이상 	= 사이드카 패턴 (로그Agent + 메인앱 등)
+ # Pod가 컨테이너 모음이라고 설명하는 이유가 바로 이것이다.
+ # 하지만 보통 1컨테이너 = 1개의 Pod 구조로 사용한다.
+
+
+-Pod는 직접 만들지 않는다.
+ # 실무에서는 거의 절대로 kubectl run 으로 Pod를 직접 띄우지 않는다.
+   왜냐하면 Pod는 장애가 발생하면 자동 복구가 안 되고 수평 확장(Replica 증가/감소), 롤링 업데이트도 불가능하다.
+ # 실무에서는 Deployment라는 컨트롤러가 Pod를 대신 만든다.
+ # 직접 Pod 만들기 (테스트 용)
+ # Deployment로 Pod 관리 (실무 방식)
+
+
+-Pod는 일회성 존재이다
+
+-Pod는 다음과 같은 특징을 가진다.
+ # 고정 IP 아님 (재생성되면 IP가 바뀜)
+ # 이름도 변경될 수 있음 (ReplicaSet이 새 Pod 생성)
+ # 고장 나면 새 Pod가 자동으로 생성됨 (Deployment가 관리할 때)
+ # 일정 주기로 재 시작될 수도 있음
+ # 그래서 Pod는 고정된 서버라고 보면 안 되고 언제든 교체되는 실행 단위라고 봐야 한다.
+
+
+-Pod의 생명주기(Life Cycle)
+
+-Pod는 아래와 같은 상태를 거친다.
+
+```
+Pending --> ContainerCreating --> Running --> Succeeded / Failed / CrashLoopBackOff
+```
+
+-Pod가 Running이어도 내부 컨테이너는 계속 재시작될 수 있다.
 
 ---
 
 ## Pod 생성
 
-### CLI 방식
-
 ```bash
-# Pod 생성
-kubectl run webserver --image=nginx:latest --port 80
-
-# 상태 확인
-kubectl get pods
-kubectl get pods -o wide
-
-# 상세 정보
-kubectl describe pods webserver
-
-# 로그 확인
-kubectl logs webserver
-
-# 삭제
-kubectl delete pods webserver
-```
-
-### YAML 방식
-
-```yaml
-# nginx.yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: mypod
-spec:
-  containers:
-    - name: mynginx
-      image: nginx:1.31
-      ports:
-        - containerPort: 80
+[root@k8s-master ~]# kubectl  run  webserver  --image=nginx:latest  --port 80
+pod/webserver created
 ```
 
 ```bash
-# 적용 (create: 이미 있으면 오류 / apply: 없으면 생성, 있으면 업데이트)
-kubectl apply -f nginx.yaml
-kubectl create -f nginx.yaml
+[root@k8s-master ~]# kubectl get pods
+NAME        READY   STATUS    RESTARTS   AGE
+webserver   1/1     Running   0          19s
+```
 
-# dry-run으로 사전 검증
-kubectl apply -f nginx.yaml --dry-run=client   # 로컬 검증
-kubectl apply -f nginx.yaml --dry-run=server   # 서버 검증
+```bash
+[root@k8s-master ~]# kubectl get pods  -o wide
+NAME        READY   STATUS    RESTARTS   AGE     IP           NODE          NOMINATED NODE   READINESS GATES
+webserver   1/1     Running   0          2m28s   10.244.2.2   k8s-worker2   <none>           <none>
+```
+
+```bash
+[root@k8s-master ~]# kubectl  describe  pods  webserver
+Name:             webserver
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             k8s-worker2/192.168.10.102
+Start Time:       Tue, 11 Aug 2026 16:55:38 +0900
+Labels:           run=webserver
+Annotations:      <none>
+Status:           Running
+IP:               10.244.2.2
+IPs:
+  IP:  10.244.2.2
+Containers:
+  webserver:
+    Container ID:   containerd://ad56aba02ea28c6eb77cea71a14247eaa36c490efbf84e0bd968025553223522
+    Image:          nginx:latest
+    Image ID:       docker.io/library/nginx@sha256:8541484afbc9c8a5a8a99b379568ebbc957f658583ec9448fc43104229c03cf8
+    Port:           80/TCP
+    Host Port:      0/TCP
+    State:          Running
+      Started:      Tue, 11 Aug 2026 16:55:47 +0900
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-b89xh (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True
+  Initialized                 True
+  Ready                       True
+  ContainersReady             True
+  PodScheduled                True
+Volumes:
+  kube-api-access-b89xh:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason     Age    From               Message
+  ----    ------     ----   ----               -------
+  Normal  Scheduled  4m     default-scheduler  Successfully assigned default/webserver to k8s-worker2
+  Normal  Pulling    3m59s  kubelet            spec.containers{webserver}: Pulling image "nginx:latest"
+  Normal  Pulled     3m51s  kubelet            spec.containers{webserver}: Successfully pulled image "nginx:latest" in 7.815s (7.815s including waiting). Image size: 63135215 bytes.
+  Normal  Created    3m51s  kubelet            spec.containers{webserver}: Container created
+  Normal  Started    3m51s  kubelet            spec.containers{webserver}: Container started
+```
+
+```bash
+[root@k8s-master ~]# kubectl get pods
+NAME        READY   STATUS    RESTARTS   AGE
+webserver   1/1     Running   0          13m
+
+[root@k8s-master ~]# kubectl get pods  webserver
+NAME        READY   STATUS    RESTARTS   AGE
+webserver   1/1     Running   0          13m
+```
+
+```bash
+[root@k8s-master ~]# kubectl  run  webhttp  --image=httpd  --port 8080
+pod/webhttp created
+
+[root@k8s-master ~]# kubectl get pods
+NAME        READY   STATUS              RESTARTS   AGE
+webhttp     0/1     ContainerCreating   0          7s
+webserver   1/1     Running             0          14m
+
+[root@k8s-master ~]# kubectl get pods
+NAME        READY   STATUS    RESTARTS   AGE
+webhttp     1/1     Running   0          38s
+webserver   1/1     Running   0          15m
+```
+
+```bash
+[root@k8s-master ~]# kubectl get svc
+NAME         TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+kubernetes   ClusterIP   10.96.0.1    <none>        443/TCP   133m
+
+[root@k8s-master ~]# kubectl get pods -o wide
+NAME        READY   STATUS    RESTARTS   AGE   IP           NODE          NOMINATED NODE   READINESS GATES
+webhttp     1/1     Running   0          25m   10.244.1.2   k8s-worker1   <none>           <none>
+webserver   1/1     Running   0          40m   10.244.2.2   k8s-worker2   <none>           <none>
+```
+
+### curl 로 Pod 응답 확인
+
+```bash
+[root@k8s-master ~]# curl http://10.244.2.2
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+html { color-scheme: light dark; }
+body { width: 35em; margin: 0 auto;
+font-family: Tahoma, Verdana, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, nginx is successfully installed and working.
+Further configuration is required for the web server, reverse proxy,
+API gateway, load balancer, content cache, or other features.</p>
+
+<p>For online documentation and support please refer to
+<a href="https://nginx.org/">nginx.org</a>.<br/>
+To engage with the community please visit
+<a href="https://community.nginx.org/">community.nginx.org</a>.<br/>
+For enterprise grade support, professional services, additional
+security features and capabilities please refer to
+<a href="https://f5.com/nginx">f5.com/nginx</a>.</p>
+
+<p><em>Thank you for using nginx.</em></p>
+</body>
+</html>
+```
+
+### elinks 설치 및 사용
+
+```bash
+# EPEL(Extra Packages for Enterprise Linux) 저장소를 설치한다.
+# Rocky Linux 기본 저장소에 없는 추가 패키지를 설치할 수 있도록 저장소를 추가한다.
+[root@k8s-master ~]# dnf install -y epel-release
+
+# 활성화된 Repository의 패키지 메타데이터를 내려받아 로컬 캐시를 생성/갱신한다.
+# 이후 패키지를 검색하거나 설치할 때 저장소 정보를 빠르게 사용할 수 있다.
+[root@k8s-master ~]# dnf makecache
+
+# 텍스트 기반 웹 브라우저인 elinks를 설치한다.
+# GUI가 없는 CLI 환경에서 웹 페이지에 접속하여 HTTP 서비스의 동작을 확인할 때 사용할 수 있다.
+[root@k8s-master ~]# dnf install -y elinks
+
+[root@k8s-master ~]# elinks 10.244.1.2
+[root@k8s-master ~]# elinks 10.244.2.2
+```
+
+### Pod 삭제
+
+```bash
+[root@k8s-master ~]# kubectl  get  pods
+NAME        READY   STATUS    RESTARTS   AGE
+webhttp     1/1     Running   0          33m
+webserver   1/1     Running   0          48m
+
+[root@k8s-master ~]# kubectl  delete  pods  webhttp	# webhttp 이름의 파드 삭제
+pod "webhttp" deleted from default namespace
+
+[root@k8s-master ~]# kubectl  delete  pods  webserver	# webserver 이름의 파드 삭제
+pod "webserver" deleted from default namespace
+
+[root@k8s-master ~]# kubectl  get  pods
+No resources found in default namespace.
 ```
 
 ---
 
-## Deployment 생성 및 관리
-
-Deployment는 Pod를 관리하는 상위 컨트롤러로, 자동 복구·스케일링·롤링업데이트를 제공한다.
-
-- `deployment` (Type): Pod 자동 생성, Pod 개수 유지(replica 관리), Pod 자동 복구, 롤링업데이트, 롤백 기능을 가진 가장 중요한 쿠버네티스 컨트롤러
-- `--image=<image>`: Pod 내부에서 실행할 컨테이너 이미지를 지정한다. Deployment는 내부적으로 Pod 템플릿을 만들면서 해당 이미지를 설정한다.
-- `--replicas=N`: Deployment가 생성해야 할 Pod 개수를 지정한다. Pod 하나가 죽으면 자동으로 새 Pod를 생성하여 항상 N개를 유지한다.
+## Deployment로 Pod 관리
 
 ```bash
-# Deployment 생성 (replicas=3)
-kubectl create deployment sol-deploy --image=nginx:latest --replicas=3
-
-# 조회
-kubectl get deployments
-kubectl get pods -o wide
-
-# 스케일 조정
-kubectl scale deployment sol-deploy --replicas=5
-
-# 수정 (vi 에디터로 직접 편집)
-kubectl edit deployments.apps sol-deploy
-
-# 삭제 (Deployment 삭제 시 하위 Pod도 모두 삭제)
-kubectl delete deployments.apps sol-deploy
+[root@k8s-master ~]# kubectl  create  deployment  sol-deploy  --image=nginx:latest  --replicas=3
+deployment.apps/sol-deploy created
 ```
 
-### Deployment 조회 컬럼
+-deployment
+ # 리소스 종류(Type)
+ # Deployment는 다음 기능을 가진 가장 중요한 쿠버네티스 컨트롤러
+ # Pod 자동 생성
+ # Pod 개수 유지(replica 관리)
+ # Pod 자동 복구
+ # 롤링업데이트
+ # 롤백
+ # 즉, 여러 개의 동일한 파드를 관리하는 상위 관리자
 
-| 컬럼 | 설명 |
-|------|------|
-| NAME | Deployment 이름 |
-| READY | Running/목표 Pod 수 |
-| UP-TO-DATE | 최신 버전으로 업데이트된 Pod 수 |
-| AVAILABLE | 요청을 받을 준비가 된 Pod 수 |
-| AGE | 생성 후 경과 시간 |
+-sol-deploy
+ # Deployment의 이름(Name)
+ # 리소스를 식별하는 고유 이름
+ # kubectl 명령에서 sol-deploy 이라고 부르면 해당 Deployment만 조작
+ # EX) kubectl get deployment sol-deploy
+ # EX) kubectl delete deployment sol-deploy
 
----
+--image=httpd:latest
+ # Pod 내부에서 실행할 컨테이너 이미지 지정
+ # httpd:latest = Apache 웹서버 최신 버전 이미지 사용
+ # Deployment는 내부적으로 Pod 템플릿을 만들면서 컨테이너 image를 httpd:latest로 설정
+ # Pod 3개가 생성되면 각 Pod 안에서 httpd 컨테이너가 실행됨
 
-## 커스텀 이미지 빌드 및 K8s 배포
-
-### 전체 흐름
-
-```
-이미지 빌드 → docker tag → Docker Hub push → kubectl 배포 → Pod 실행
-```
-
-### 1) Dockerfile 작성
-
-```dockerfile
-FROM nginx:1.31
-
-RUN apt-get update && apt-get install -y curl iputils-ping iproute2 vim
-
-ENV LANG=C.UTF-8
-ENV LC_ALL=C.UTF-8
-
-COPY index.html /usr/share/nginx/html/index.html
-```
-
-### 2) 빌드 및 Hub push
+--replicas=3
+ # Deployment가 생성해야 할 Pod 개수(Replica 수) 지정
+ # replicas=3 : 항상 3개의 Pod를 유지하라는 뜻
+ # Pod 하나가 죽으면 새로운 Pod 자동 생성
+ # 노드가 죽어도 다른 노드에 다시 배치
+ # 확장이 필요하면 --replicas 변경 가능
 
 ```bash
-# 빌드
-docker build -t custom-nginx-web:1.31 .
+[root@k8s-master ~]# kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sol-deploy-956c888c6-c9hng    1/1     Running   0          11s
+sol-deploy-956c888c6-flnf6    1/1     Running   0          11s
+sol-deploy-956c888c6-kcv2w    1/1     Running   0          11s
 
-# Hub용 태그 추가
-docker tag custom-nginx-web:1.31 <dockerhub_id>/custom-nginx-web:1.31
+[root@k8s-master ~]# kubectl get pods  -o wide
+NAME                          READY   STATUS    RESTARTS   AGE     IP           NODE          NOMINATED NODE   READINESS GATES
+sol-deploy-956c888c6-c9hng    1/1     Running   0          4m22s   10.244.1.4   k8s-worker1   <none>           <none>
+sol-deploy-956c888c6-flnf6    1/1     Running   0          5m59s   10.244.2.3   k8s-worker2   <none>           <none>
+sol-deploy-956c888c6-kcv2w    1/1     Running   0          5m59s   10.244.1.3   k8s-worker1   <none>           <none>
 
-# 로그인 후 Push
-docker login
-docker push <dockerhub_id>/custom-nginx-web:1.31
+[root@k8s-master ~]# kubectl  get  deployments
+NAME         READY   UP-TO-DATE   AVAILABLE   AGE
+sol-deploy   3/3     3            3           8m16s
 ```
 
-### 3) K8s에 배포
+```
+NAME		: Deployment(배포)의 이름
+READY		: 현재 Running 중인 파드 / 목표 파드 수
+UP-TO-DATE	: 최신 버전으로 업데이트된 파드 수
+AVAILABLE	: 외부 요청을 받을 준비가 된 파드 수, 건강한(Healthy) 파드의 개수
+AGE		: Deployment가 생성된 시간
+```
 
 ```bash
-# Pod 생성
-kubectl run custom-nginx-web-pod --image=<dockerhub_id>/custom-nginx-web:1.31 --port 80
+[root@k8s-master ~]# kubectl get pods  sol-deploy-956c888c6-c9hng
+NAME                         READY   STATUS    RESTARTS   AGE
+sol-deploy-956c888c6-c9hng   1/1     Running   0          8m28s
 
-# Deployment로 배포 (실무 방식)
-kubectl create deployment nginx-custom-deploy \
-  --image=<dockerhub_id>/custom-nginx-web:1.31 \
-  --replicas=3
+[root@k8s-master ~]# kubectl get pods  sol-deploy-956c888c6-c9hng  -o  wide
+NAME                         READY   STATUS    RESTARTS   AGE     IP           NODE          NOMINATED NODE   READINESS GATES
+sol-deploy-956c888c6-c9hng   1/1     Running   0          8m54s   10.244.1.4   k8s-worker1   <none>           <none>
 ```
 
-### 4) YAML로 Deployment 정의
+### Pod 하나 삭제 → 자동 재생성 확인
+
+```bash
+[root@k8s-master ~]# kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+sol-deploy-956c888c6-c9hng    1/1     Running   0          11s
+sol-deploy-956c888c6-flnf6    1/1     Running   0          11s
+sol-deploy-956c888c6-kcv2w    1/1     Running   0          11s
+
+[root@k8s-master ~]# kubectl  delete  pods  sol-deploy-956c888c6-c9hng
+pod "sol-deploy-956c888c6-c9hng" deleted from default namespace
+
+[root@k8s-master ~]# kubectl get pods
+NAME                          READY   STATUS              RESTARTS   AGE
+sol-deploy-956c888c6-flnf6    1/1     Running             0          11m
+sol-deploy-956c888c6-kcv2w    1/1     Running             0          11m
+sol-deploy-956c888c6-pthxd    0/1     ContainerCreating   0          3s
+```
+
+Pod를 삭제해도 Deployment가 즉시 새 Pod(pthxd)를 생성하여 replicas=3을 유지한다.
+
+### kubectl edit 으로 replicas 변경 (3 → 5)
+
+```bash
+[root@k8s-master ~]# kubectl  edit  deployments.apps sol-deploy
+```
 
 ```yaml
+# reopened with the relevant failures.
+#
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: nginx-custom-deploy
+  annotations:
+    deployment.kubernetes.io/revision: "1"
+  creationTimestamp: "2026-08-11T08:47:53Z"
+  generation: 1
+  labels:
+    app: sol-deploy
+  name: sol-deploy
+  namespace: default
+  resourceVersion: "14719"
+  uid: 83f4e5e4-4792-4176-82ce-f39aa2cd41fe
 spec:
-  replicas: 3
+  progressDeadlineSeconds: 600
+  replicas: 5			# replicas를 3에서 5로 수정
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app: nginx-custom
-  template:
-    metadata:
-      labels:
-        app: nginx-custom
-    spec:
-      containers:
-        - name: nginx
-          image: <dockerhub_id>/custom-nginx-web:1.31
+      app: sol-deploy
+  strategy:
 ```
 
----
-
-## ResourceQuota (네임스페이스 전체 제한)
-
-네임스페이스 전체에 걸리는 자원 총량 제한이다.
-
-```yaml
-apiVersion: v1
-kind: ResourceQuota
-metadata:
-  name: rq-pod-count
-  namespace: resource
-spec:
-  hard:
-    pods: "2"              # 최대 Pod 개수
-    requests.cpu: "1"      # CPU 요청 총합 제한
-    requests.memory: 2Gi   # 메모리 요청 총합 제한
-    limits.cpu: "4"        # CPU 사용 최대 총합 제한
-    limits.memory: 4Gi     # 메모리 사용 최대 총합 제한
-    services: "5"          # 최대 Service 개수
-```
+저장(:wq) 후:
 
 ```bash
-kubectl apply -f rq.yaml
-kubectl get resourcequotas -n resource
-kubectl describe resourcequotas -n resource
-# Hard = 허용된 최대 한도, Used = 현재 사용 중인 수량
+[root@k8s-master ~]# kubectl get pods
+NAME                          READY   STATUS              RESTARTS   AGE
+sol-deploy-956c888c6-bk8hc    0/1     ContainerCreating   0          2s		# pod 생성
+sol-deploy-956c888c6-bvbqc    0/1     ContainerCreating   0          2s		# pod 생성
+sol-deploy-956c888c6-flnf6    1/1     Running             0          17m
+sol-deploy-956c888c6-kcv2w    1/1     Running             0          17m
+sol-deploy-956c888c6-pthxd    1/1     Running             0          5m42s
 ```
 
-> pods 제한 초과 시: `Error from server (Forbidden): pods "pod-name" is forbidden: exceeded quota`
+### Deployment 삭제
 
-## LimitRange (Pod/컨테이너 개별 제한)
+```bash
+[root@k8s-master ~]# kubectl  delete  deployments.apps  sol-deploy
+deployment.apps "sol-deploy" deleted from default namespace
 
-개별 Pod 또는 컨테이너에 적용되는 자원 규칙이다.
-
-```yaml
-apiVersion: v1
-kind: LimitRange
-metadata:
-  name: lr-example
-  namespace: resource
-spec:
-  limits:
-  - type: Container
-    min:
-      cpu: "100m"
-      memory: "128Mi"
-    max:
-      cpu: "500m"
-      memory: "512Mi"
-    default:
-      cpu: "200m"
-      memory: "256Mi"
-    defaultRequest:
-      cpu: "100m"
-      memory: "128Mi"
+[root@k8s-master ~]# kubectl get pods
+No resources found in default namespace
 ```
-
-### ResourceQuota vs LimitRange
-
-| 항목 | ResourceQuota | LimitRange |
-|------|--------------|------------|
-| 적용 범위 | 네임스페이스 전체 | Pod/컨테이너 하나 |
-| 목적 | 전체 자원 총량 통제 | Pod 크기 규격화 |
-| 예시 | 총 Pod 10개, CPU 합계 2코어 | 컨테이너 메모리 128Mi~512Mi |
-
-> 조합 운영: LimitRange로 Pod 모양을 통제 + ResourceQuota로 네임스페이스 전체 규모를 통제

@@ -1,736 +1,1447 @@
-# 리눅스 기본 명령어 (cd, ls, cp, mv, grep, 와일드카드)
+# Linux-02 기본 명령어
 
-> cd · ls · cp · mv · grep · find · ps · ss · systemctl · journalctl 명령어 정리
+## 언제/왜 쓰는가 — 실무 활용 개요
 
-## 경로(Path) 개념
+| 명령어 | 상황 | 활용 |
+|--------|------|------|
+| `cd` / `pwd` | 디렉터리 이동 | 절대/상대 경로로 파일 시스템 탐색 |
+| `ls` | 파일 목록 확인 | 권한, 크기, 날짜 포함 상세 확인 |
+| `cp` | 파일 복사 | 백업 파일 생성, 설정 파일 복사 |
+| `mv` | 파일 이동/이름 변경 | 파일 정리, 이름 변경 |
+| `mkdir` / `rmdir` | 디렉터리 생성/삭제 | 프로젝트 구조 생성 |
+| `rm` | 파일/디렉터리 삭제 | 불필요한 파일 정리 (주의 필요) |
+| `cat` / `head` / `tail` | 파일 내용 출력 | 로그 확인, 설정 파일 확인 |
+| `more` / `less` | 페이지 단위 출력 | 큰 파일 탐색 |
+| `find` | 파일 검색 | 경로 탐색, 조건 검색 |
 
-| 구분 | 설명 | 예시 |
-|------|------|------|
-| 절대경로 | 최상위(/)부터 목적지까지 전부 입력 | `/soldesk/linux/rocky/version9` |
-| 상대경로 | 현재 위치 기준으로 목적지 입력 | `../../linux`, `./backup` |
+**시나리오**
+- 서버 관리자는 매일 `/etc/` 설정 파일 확인, `/var/log/` 로그 확인, 백업 디렉터리 관리 등을 기본 명령어로 수행한다.
+
+---
+
+## 리눅스 기초 명령어 (cd)
+
+- 관리자 계정 또는 사용자 계정을 사용하여 리눅스 서버로 접속시 기본적으로 자신의 홈 디렉터리로 접속된다.
+
+- **pwd** : 현재 자신의 위치를 출력
+
+- **cd**
+  - 디렉터리를 이동하는 명령어
+  - 형식: `cd (경로)`
+  - 이동 방식은 절대 경로방식과 상대 경로 방식으로 사용하여 이동이 가능하다.
+
+**절대경로**
+- 최상위 디렉터리부터 이동할 경로까지의 경로를 순대로 입력하여 이동하는 방식
+
+**상대경로**
+- 현재 자신의 디렉터리로부터 목적지까지 입력하여 이동하는 방식
+- `.` : 현재 자신의 디렉터리
+- `..` : 현재 위치에서 자신의 부모 디렉터리
+
+---
+
+### 실습 환경 준비
 
 ```bash
-.   # 현재 디렉터리
-..  # 부모(상위) 디렉터리
+# 서버 이름 변경
+hostnamectl set-hostname Server-A
+exec bash
+
+# 폴더 생성
+mkdir -p /soldesk/linux/rocky/version9 /sk/sktel/sales/1team /lg/uplus/display
+
+# 디렉터리 확인
+[root@Server-A /]# ls -l /
+합계 28
+dr-xr-xr-x.   2 root root    6 11월  3  2024 afs
+lrwxrwxrwx.   1 root root    7 11월  3  2024 bin -> usr/bin
+dr-xr-xr-x.   5 root root 4096  7월  2 19:41 boot
+drwxr-xr-x   18 root root 3240  7월  3 10:42 dev
+drwxr-xr-x. 132 root root 8192  7월  3 11:31 etc
+drwxr-xr-x.   3 root root   19 11월  3  2024 home
+drwxr-xr-x    3 root root   19  7월  3 11:35 lg
+lrwxrwxrwx.   1 root root    7 11월  3  2024 lib -> usr/lib
+lrwxrwxrwx.   1 root root    9 11월  3  2024 lib64 -> usr/lib64
+drwxr-xr-x.   2 root root    6 11월  3  2024 media
+drwxr-xr-x.   3 root root   18 11월  3  2024 mnt
+drwxr-xr-x.   2 root root    6 11월  3  2024 opt
+dr-xr-xr-x  367 root root    0  7월  3 10:42 proc
+dr-xr-x---.  15 root root 4096  7월  3 11:33 root
+drwxr-xr-x   45 root root 1280  7월  3 10:47 run
+lrwxrwxrwx.   1 root root    8 11월  3  2024 sbin -> usr/sbin
+drwxr-xr-x    3 root root   19  7월  3 11:35 sk
+drwxr-xr-x    3 root root   19  7월  3 11:35 soldesk
+drwxr-xr-x.   2 root root    6 11월  3  2024 srv
+dr-xr-xr-x   13 root root    0  7월  3 10:42 sys
+drwxrwxrwt.  24 root root 4096  7월  3 11:33 tmp
+drwxr-xr-x.  12 root root  144  7월  2 19:35 usr
+drwxr-xr-x.  20 root root 4096  7월  2 19:41 var
+```
+
+```bash
+[root@Server-A version9]# ls -R /lg
+/lg:
+uplus
+
+/lg/uplus:
+display
+
+/lg/uplus/display:
+
+[root@Server-A version9]# ls -R /sk
+/sk:
+sktel
+
+/sk/sktel:
+sales
+
+/sk/sktel/sales:
+1team
+
+/sk/sktel/sales/1team:
+
+[root@Server-A version9]# ls -R /soldesk
+/soldesk:
+linux
+
+/soldesk/linux:
+rocky
+
+/soldesk/linux/rocky:
+version9
+
+/soldesk/linux/rocky/version9:
+
+
+[root@Server-A rocky]# tree /soldesk/
+/soldesk/
+└── linux
+    └── rocky
+        └── version9
+
+3 directories, 0 files
+
+[root@Server-A rocky]# tree /lg/
+/lg/
+└── uplus
+    └── display
+
+2 directories, 0 files
+
+[root@Server-A rocky]# tree /sk/
+/sk/
+└── sktel
+    └── sales
+        └── 1team
+
+3 directories, 0 files
 ```
 
 ---
 
-## pwd / cd
+### EX1-1) Root계정을 사용하여 최상위 디렉터리의 'home' 디렉터리로 이동
 
 ```bash
-# 현재 위치 출력
-pwd
+[root@localhost ~]# cd  /home
 
-# 절대경로로 이동
+[root@localhost home]# pwd
+/home           <---- 최상위 디렉터리 하위의 'home' 디렉터리로 이동
+```
+
+### EX1-2) Root계정을 사용하여 'guest' 계정의 홈 디렉터리 안으로 이동해야한다.
+
+```bash
+[root@localhost home]# cd  /home/guest/
+
+[root@localhost guest]# pwd
+/home/guest         <---- '/home/guest' 디렉터리로 이동
+```
+
+```
+      cd           /        home       /
+    -----        ----     -------     ---
+   경로이동   최상위 디렉터리  이동 경로    경로 (두번째부터의 '/'는 디렉터리를 의미한다.)
+```
+
+### EX2-1) 절대 경로를 사용해서 version9 디렉터리로 이동
+
+```bash
+[root@Server-A ~]# pwd
+/root
+
 cd /soldesk/linux/rocky/version9
 
-# 상대경로 이동
-cd ../../           # 2단계 위로
-cd ../../../soldesk/linux/
+[root@Server-A version9]# pwd
+/soldesk/linux/rocky/version9
+```
 
-# 자주 쓰는 이동
-cd            # 홈 디렉터리로 이동
-cd ~          # 홈 디렉터리로 이동
-cd -          # 직전 디렉터리로 이동
-cd /          # 최상위 디렉터리로 이동
+### EX2-2) 절대경로를 사용하여 1team 디렉터리로 이동
+
+```bash
+cd /sk/sktel/sales/1team
+```
+
+### EX3-1) 절대경로를 사용하여 rocky 디렉터리로 이동 후, 상대경로로 이동
+
+```bash
+# 절대경로를 사용하여 rocky 디렉터리로 이동
+cd /soldesk/linux/rocky/
+
+# 상대경로를 사용하여 soldesk 디렉터리로
+[root@Server-A rocky]# ls ../../
+linux
+[root@Server-A rocky]# cd ../../
+[root@Server-A soldesk]# pwd
+/soldesk
+
+# 상대경로를 사용하여 version9 디렉터리로 이동
+[root@Server-A soldesk]# cd ./linux/rocky/
+[root@Server-A rocky]# pwd
+/soldesk/linux/rocky
+```
+
+### EX3-2) 상대 경로를 사용해서 디렉터리로 이동
+
+```bash
+# 절대 경로를 사용해서 display 디렉터리로 이동
+[root@Server-A ~]# cd /lg/uplus/display
+[root@Server-A display]# pwd
+/lg/uplus/display
+
+# 상대 경로를 사용해서 linux 디렉터리로 이동
+[root@Server-A display]# cd ../../../soldesk/linux/
+[root@Server-A linux]# pwd
+/soldesk/linux
+
+# 상대 경로를 사용해서 1team 디렉터리로 이동
+[root@Server-A linux]# ls  ../../../sk/
+sktel
+[root@Server-A linux]# ls  ../../../sk/sktel/
+sales
+[root@Server-A linux]# ls  ../../../sk/sktel/sales/
+1team
+[root@Server-A linux]# cd  ../../../sk/sktel/sales/
+[root@Server-A sales]# pwd
+/sk/sktel/sales
+[root@Server-A sales]# cd  ../../../sk/sktel/sales/1team/
+[root@Server-A 1team]# pwd
+/sk/sktel/sales/1team
 ```
 
 ---
 
-## ls (목록 확인)
+## Linux 기본 명령어 (ls)
+
+- **ls (list)**
+  - 지정한 디렉터리의 목록(파일, 디렉터리)을 확인하는 명령어
+  - `ls` : 현재 위치 안의 파일 또는 디렉터리를 출력
+  - `ls -l` : 현재 위치 안의 파일 또는 디렉터리를 자세히 출력
+  - `ls -a` : 현재 위치 안의 파일 또는 디렉터리를 출력(숨김폴더 포함)
+  - `ls -h` : 현재 위치 안의 파일 또는 디렉터리를 출력시 사람이 보기편하도록 출력
+  - `ls -S` : 현재 위치 안의 파일 또는 디렉터리를 출력시 크기 순으로 출력
+  - `ls -s` : 현재 위치 안의 파일 또는 디렉터리를 출력시 a~z순 출력
+  - `ls -r` : 현재 위치 안의 파일 또는 디렉터리를 출력시 역순 출력
+  - `ls -t` : 현재 위치 안의 파일 또는 디렉터리를 생성 수정이 최신 순으로 정렬
+  - `ls -R` : 현재 위치 안의 파일 또는 디렉터리를 하위 디렉터리 포함 출력
 
 ```bash
-ls          # 기본 목록
-ls -l       # 자세히 (권한, 소유자, 크기, 시간)
-ls -a       # 숨김 파일(.으로 시작) 포함
-ls -h       # 사람이 보기 쉬운 크기 (K, M, G)
-ls -S       # 크기순 정렬
-ls -r       # 역순 정렬
-ls -t       # 최신 수정 시간순 정렬
-ls -R       # 하위 디렉터리까지 재귀 출력
-ls -d 경로  # 디렉터리 자체 정보만 출력
+[root@Server-A ~]# ls
+anaconda-ks.cfg  공개  다운로드  문서  바탕화면  비디오  사진  서식  음악
 
-# 자주 쓰는 조합
-ls -al      # 숨김 포함 자세히
-ls -alh     # 숨김 포함 + 자세히 + 보기 쉬운 크기
-ll          # ls -l 의 별칭(alias)
-ll -ahR     # 하위까지 재귀 + 자세히 + 보기 쉬운 크기
-```
-
-### ls -l 출력 구조
-
-```
+[root@Server-A ~]# ls -l
+합계 4
 -rw-------. 1 root root 1027  7월  2 19:11 anaconda-ks.cfg
- ┃          ┃ ┃    ┃    ┃     ┃             ┃
- 허가권     링크 소유자 그룹  크기  수정시간    파일/디렉터리명
+drwxr-xr-x. 2 root root    6  7월  2 19:15 공개
+drwxr-xr-x. 2 root root    6  7월  2 19:15 다운로드
+drwxr-xr-x. 2 root root    6  7월  2 19:15 문서
+drwxr-xr-x. 2 root root    6  7월  2 19:15 바탕화면
+drwxr-xr-x. 2 root root    6  7월  2 19:15 비디오
+drwxr-xr-x. 2 root root    6  7월  2 19:15 사진
+drwxr-xr-x. 2 root root    6  7월  2 19:15 서식
+drwxr-xr-x. 2 root root    6  7월  2 19:15 음악
+rw-------.1   root root   1027   7월  2 19:11     anaconda-ks.cfg
+   허가권        소유권     크기   생성, 수정,시간      파일 디렉터리명
+
+[root@Server-A ~]# ls -a
+.   .Xauthority    .bash_logout   .bashrc  .config  .local    .ssh     .viminfo         공개      문서      비디오  서식
+..  .bash_history  .bash_profile  .cache   .cshrc   .mozilla  .tcshrc  anaconda-ks.cfg  다운로드  바탕화면  사진    음악
+
+[root@Server-A ~]# ls -h
+anaconda-ks.cfg  공개  다운로드  문서  바탕화면  비디오  사진  서식  음악
+```
+
+### ls 명령어 실습 예제
+
+```bash
+# root 계정을 사용하여 /home/guest 디렉터리로 상대경로를 사용하여 이동하시오
+# 해당 디렉터리안의 정보와 모든 디렉터리 및 파일 정보를 확인해야 한다
+
+[root@Server-A ~]# cd ../home/guest
+[root@Server-A guest]# ls -alh
+합계 24K
+drwx------. 14 guest guest 4.0K  7월  3 09:48 .
+drwxr-xr-x.  3 root  root    19 11월  3  2024 ..
+-rw-------   1 guest guest    6  7월  3 09:48 .bash_history
+-rw-r--r--.  1 guest guest   18  5월 16  2022 .bash_logout
+-rw-r--r--.  1 guest guest  141  5월 16  2022 .bash_profile
+-rw-r--r--.  1 guest guest  492  5월 16  2022 .bashrc
+drwx------. 10 guest guest 4.0K  7월  2 19:14 .cache
+drwxr-xr-x.  9 guest guest  190  7월  2 19:15 .config
+drwx------.  4 guest guest   32  7월  2 19:14 .local
+drwxr-xr-x.  6 guest guest   81  7월  2 19:14 .mozilla
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 공개
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 다운로드
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 문서
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 바탕화면
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 비디오
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 사진
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 서식
+drwxr-xr-x.  2 guest guest    6  7월  2 19:14 음악
+```
+
+```bash
+# root의 홈 디렉터리에서 /sk/sktel/sales 디렉터리 안의 정보와 그 하위의 모든 디렉터리 및 파일정보를 확인해야 한다
+[root@Server-A guest]# ll -al  ../../sk/sktel/sales/
+합계 0
+drwxr-xr-x 3 root root 19  7월  3 11:35 .
+drwxr-xr-x 3 root root 19  7월  3 11:35 ..
+drwxr-xr-x 2 root root  6  7월  3 11:35 1team
+
+# root의 홈 디렉터리에서 /soldesk/linux/rocky 디렉터리 안의 정보와 그 하위의 모든 디렉터리 및 파일정보를 확인해야 한다
+[root@Server-A ~]# ll -al /soldesk/linux/rocky/
+합계 0
+drwxr-xr-x 3 root root 22  7월  3 11:35 .
+drwxr-xr-x 3 root root 19  7월  3 11:35 ..
+drwxr-xr-x 2 root root  6  7월  3 11:35 version9
+
+# root의 /soldesk/linux/rocky에서 /sk/sktel/sales 하위 정보 확인
+[root@Server-A rocky]# ll -ahR  ../../../sk/sktel/sales/
+../../../sk/sktel/sales/:
+합계 0
+drwxr-xr-x 3 root root 19  7월  3 11:35 .
+drwxr-xr-x 3 root root 19  7월  3 11:35 ..
+drwxr-xr-x 2 root root  6  7월  3 11:35 1team
+
+../../../sk/sktel/sales/1team:
+합계 0
+drwxr-xr-x 2 root root  6  7월  3 11:35 .
+drwxr-xr-x 3 root root 19  7월  3 11:35 ..
 ```
 
 ---
 
-## cp (파일 복사)
+## Linux 기본 명령어 (cp)
+
+- **cp (copy)**
+  - 파일 또는 디렉터리를 복사하는 명령어
+  - 형식: `cp [옵션] [원본 경로] [원본 파일 또는 디렉터리명] [복사될 경로] [복사될 파일 또는 디렉터리명]`
 
 ```bash
-# 형식
-cp [옵션] [원본경로/파일] [목적지경로/파일]
+[root@Server-A rocky]# mkdir  /backup
+
+[root@Server-A rocky]# cp  /etc/resolv.conf  /backup
+[root@Server-A rocky]# cp  /etc/login.defs  /backup
+[root@Server-A rocky]# cp  /etc/passwd  /backup
+[root@Server-A rocky]# cp  /etc/inittab  /backup
+[root@Server-A rocky]# cp  /etc/group  /backup
+
+
+[root@Server-A rocky]# ls  -l  /backup
+합계 24
+-rw-r--r-- 1 root root  815  7월  3 14:34 group
+-rw-r--r-- 1 root root  490  7월  3 14:34 inittab
+-rw-r--r-- 1 root root 7779  7월  3 14:34 login.defs
+-rw-r--r-- 1 root root 2124  7월  3 14:34 passwd
+-rw-r--r-- 1 root root   54  7월  3 14:34 resolv.conf
 ```
 
-| 옵션 | 의미 |
-|------|------|
-| `-p` | 권한, 소유자, 시간 정보 유지하며 복사 |
-| `-R`, `-r` | 디렉터리까지 재귀 복사 |
-| `-u` | 원본이 더 최신일 때만 복사(update) |
-| `-i` | 덮어쓰기 여부 확인 (기본값) |
-| `-f` | 강제 덮어쓰기 (force) |
-| `-n` | 기존 파일이 있으면 덮어쓰지 않음 |
+### 1) 원본 파일명을 그대로 사용해서 복사
 
 ```bash
-# 같은 이름으로 복사
-cp /backup/login.defs ./login.defs
-cp /backup/login.defs /home/guest/
+# EX1) '/backup' 디렉터리의 'login.defs'파일을  '/home/guest' 디렉터리로 복사해야한다.
 
-# 파일명 생략 (원본명 유지)
-cp /backup/inittab ./
+[guest@Server-A ~]$ cp  /backup/login.defs   ./login.defs          # 상대경로
 
-# 다른 이름으로 복사
-cp /backup/passwd ./guestPasswd
+[guest@Server-A ~]$ cp  /backup/login.defs   /home/guest/login.defs    # 절대경로
 
-# 속성 유지 복사 (-p)
-cp -p /home/guest/guestPasswd /backup
+[guest@Server-A ~]$ ls  -l
+합계 8
+-rw-r--r--  1 guest guest 7779  7월  3 14:39 login.defs
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 공개
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 다운로드
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 문서
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 바탕화면
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 비디오
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 사진
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 서식
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 음악
+```
 
-# 최신 파일일 때만 복사 (-u)
-cp -u /etc/passwd /backup/passwd
+### 2) 원본 파일명을 생략해서 복사
 
-# 다중 파일 복사 (마지막 인자가 목적지)
-cp /home/guest/passwd /home/guest/inittab /soldesk/linux/rocky/version9/
+```bash
+# EX2) '/backup' 디렉터리의 'inittab'파일을  '/home/guest' 디렉터리로 복사해야한다.
 
-# 디렉터리 재귀 복사 (-R)
-cp -R /etc/a* /backup/
+[guest@Server-A ~]$ cp  /backup/inittab   ./
+
+[guest@Server-A ~]$ ll
+합계 12
+-rw-r--r--  1 guest guest  490  7월  3 14:42 inittab
+-rw-r--r--  1 guest guest 7779  7월  3 14:39 login.defs
+drwxr-xr-x. 2 guest guest     6  7월  2 14:38 공개
+```
+
+### 3) 파일 이름을 변경하여 복사
+
+```bash
+# EX3) '/backup' 디렉터리의 'passwd' 파일을 '/home/guest' 디렉터리로 'passwd2' 이름으로 복사해야한다.
+
+[guest@Server-A ~]$ cp  /backup/passwd   ./passwd2
+
+[guest@Server-A ~]$ ls  -l
+합계 20
+-rw-r--r--  1 guest guest  490  7월  3 14:42 inittab
+-rw-r--r--  1 guest guest 7779  7월  3 14:39 login.defs
+-rw-r--r--  1 guest guest 2124  7월  3 14:44 passwd2
+```
+
+### 4) 원본 속성(권한/소유자/시간) 유지하여 복사 (-p 옵션)
+
+```bash
+# EX4) '/etc/resolv.conf' 파일을 '/home/guest' 디렉터리로 복사해야한다.
+#       단, 파일의 원본 속성(접근시간, 수정시간, 소유자, 허가권)이 변경되지 않아야 한다.
+
+[guest@Server-A ~]$ cp  -p   /backup/resolv.conf  ./
+
+[guest@Server-A ~]$ ls  -l  /backup/resolv.conf  ./resolv.conf
+-rw-r--r--  1 guest guest 54  7월  3 14:34 ./resolv.conf   # 소유주가 guest이나 시간과 권한이 동일
+-rw-r--r--. 1 root  root  54  7월  3 14:34 /backup/resolv.conf
+```
+
+### 5) 복사 대상이 원본보다 최신이면 덮어쓰지 않음 (-u 옵션)
+
+```bash
+# -u : 원본 파일이 복사될 파일보다 최신인 경우에만 덮어쓴다.
+
+[guest@Server-A ~]$ cp  -u   /backup/passwd  ./passwd2
+```
+
+### 6) 복사 전 덮어쓰기 확인 (-i 옵션)
+
+```bash
+# -i : 이미 존재하는 파일을 덮어쓸 때 확인 메시지를 출력한다.
+
+[guest@Server-A ~]$ cp  -i  /backup/passwd  ./passwd2
+cp: `./passwd2'를 overwrite 하시겠습니까? y
+```
+
+### 7) 디렉터리를 포함하여 복사 (-r 옵션)
+
+```bash
+# EX7) '/backup' 디렉터리를 '/home/guest' 디렉터리로 복사해야한다.
+#       '/backup' 디렉터리 안에 있는 모든 파일 및 디렉터리를 포함하여 복사해야한다.
+
+[root@Server-A ~]# cp  -r   /backup  /home/guest
+
+[root@Server-A ~]# ls  -l  /home/guest
+합계 16
+drwxr-xr-x  2 root  root  4096  7월  3 14:58 backup    # 복사된 backup 디렉터리
+-rw-r--r--  1 guest guest  490  7월  3 14:42 inittab
+-rw-r--r--  1 guest guest 7779  7월  3 14:39 login.defs
+-rw-r--r--  1 guest guest 2124  7월  3 14:44 passwd2
+-rw-r--r--  1 guest guest   54  7월  3 14:34 resolv.conf
+```
+
+### 8) 와일드카드를 사용한 복사
+
+```bash
+# EX8-1) '/backup' 디렉터리에서 'g'로 시작하는 파일들을 '/sol' 디렉터리로 복사
+[root@Server-A ~]# cp  /backup/g*   /sol
+
+# EX8-2) '/backup' 디렉터리에서 'a'로 시작하는 파일들을 'a1' 디렉터리로 복사
+[root@Server-A ~]# cp  /backup/a*   /sol/A-class/a1
+
+# EX8-3) '/etc' 디렉터리에서 확장자가 .conf이면서 파일 이름이 정확히 6글자인 파일만 복사
+[root@Server-A ~]# cp  /etc/??????.conf  /home/guest/work/c
 ```
 
 ---
 
-## mv (이동 / 이름 변경)
+## Linux 기본 명령어 (mv)
+
+- **mv (move)**
+  - 파일 또는 디렉터리를 이동하거나, 이름을 변경하는 명령어
+  - 형식: `mv [옵션] [원본 경로/파일명] [이동될 경로/파일명]`
 
 ```bash
-# 형식
-mv [옵션] [원본경로/파일] [목적지경로/파일]
-```
+# EX1) '/backup' 디렉터리의 'resolv.conf' 파일을 '/home/guest' 디렉터리로 이동해야한다.
 
-| 옵션 | 의미 |
-|------|------|
-| `-i` | 덮어쓰기 여부 확인 (기본값) |
-| `-f` | 강제 덮어쓰기 (force) |
-| `-n` | 기존 파일이 있으면 덮어쓰지 않음 |
-| `-u` | 원본이 더 최신일 때만 덮어쓰기 |
+[guest@Server-A ~]$ mv  /backup/resolv.conf  /home/guest
 
-```bash
-# 파일 이동
-mv /backup/aliases /soldesk/linux/rocky/version9/
+[guest@Server-A ~]$ ls  -l  /backup
+합계 20
+-rw-r--r-- 1 root root  815  7월  3 14:34 group
+-rw-r--r-- 1 root root  490  7월  3 14:34 inittab
+-rw-r--r-- 1 root root 7779  7월  3 14:34 login.defs
+-rw-r--r-- 1 root root 2124  7월  3 14:34 passwd
+# resolv.conf 파일이 /backup 디렉터리에서 삭제됨
 
-# 이름 변경 (rename)
-mv oldname.txt newname.txt
-
-# 강제 덮어쓰기 (-f)
-mv -f /backup/passwd /lg/uplus/display
-
-# 기존 파일 있으면 이동 안 함 (-n)
-mv -n /backup/passwd /lg/uplus/display/passwd
-```
-
-> **참고**: 쓰기 권한이 없는 디렉터리(/backup 등)에서는 guest 계정이 이동/삭제 불가 — "허가 거부(Permission denied)" 오류 발생. 해당 디렉터리에 쓰기 권한이 있어야 한다.
-
----
-
-## mkdir / rm
-
-```bash
-# 디렉터리 생성
-mkdir test              # 1개 생성
-mkdir -p a/b/c          # 중간 경로까지 한 번에 생성
-mkdir -p /soldesk/linux/rocky/version9 /sk/sktel/sales/1team /lg/uplus/display  # 여러 경로 동시 생성
-
-# 파일/디렉터리 삭제
-rm file                 # 파일 삭제
-rm -r dir               # 디렉터리 재귀 삭제
-rm -f file              # 강제 삭제 (확인 X)
-rm -rf dir              # 디렉터리 강제 재귀 삭제 (★ 복구 불가)
-```
-
----
-
-## grep (문자열 검색)
-
-```bash
-# 형식
-명령어 | grep [찾을 단어]
-grep [찾을 단어] [파일명]
+[guest@Server-A ~]$ ls  -l  /home/guest
+합계 20
+-rw-r--r-- 1 guest guest  490  7월  3 14:42 inittab
+-rw-r--r-- 1 guest guest 7779  7월  3 14:39 login.defs
+-rw-r--r-- 1 guest guest 2124  7월  3 14:44 passwd2
+-rw-r--r-- 1 root  root    54  7월  3 14:34 resolv.conf
 ```
 
 ```bash
-# 설치된 패키지 중 ssh 검색
-rpm -qa | grep ssh
+# EX2) 파일 이름을 변경 (같은 디렉터리 내에서 이동)
 
-# ls 결과에서 디렉터리만 검색 (^d = d로 시작하는 줄)
-ls -l /backup/ | grep "^d"
+[guest@Server-A ~]$ mv  ./passwd2  ./passwd-change
 
-# ls 결과에서 a 포함 줄
-ls -l /backup/ | grep a
-
-# /etc/passwd에서 root 검색
-grep root /etc/passwd
-
-# 대소문자 구분 없이 검색
-grep -i "root" /etc/passwd
-
-# 패턴 없는 줄만 출력 (반대)
-grep -v "nologin" /etc/passwd
-
-# 줄 번호 함께 출력
-grep -n "bash" /etc/passwd
+[guest@Server-A ~]$ ls  -l
+합계 20
+-rw-r--r--  1 guest guest  490  7월  3 14:42 inittab
+-rw-r--r--  1 guest guest 7779  7월  3 14:39 login.defs
+-rw-r--r--  1 guest guest 2124  7월  3 14:44 passwd-change    # 이름 변경
+-rw-r--r--  1 root  root    54  7월  3 14:34 resolv.conf
 ```
 
-| 옵션/패턴 | 의미 |
-|---------|------|
-| `^d` | d로 시작하는 줄 (디렉터리) |
-| `^-` | -로 시작하는 줄 (일반 파일) |
-| `-i` | 대소문자 구분 없이 검색 |
-| `-v` | 해당 문자열이 없는 줄만 출력 |
-| `-n` | 줄 번호 함께 출력 |
-| `-r` | 하위 디렉터리까지 재귀 검색 |
+```bash
+# EX3) 디렉터리 이동
 
----
+[root@Server-A ~]# mv  /home/guest/backup  /home/guest/bak
 
-## 와일드카드 (Wildcard)
+[root@Server-A ~]# ls  -l  /home/guest
+합계 16
+drwxr-xr-x  2 root  root  4096  7월  3 14:58 bak    # 이름 변경
+```
 
-파일명 패턴 매칭에 사용
-
-| 패턴 | 의미 | 예시 매칭 |
-|------|------|----------|
-| `A*` | A로 시작하는 모든 것 | A, Abc, A123 |
-| `*.txt` | .txt로 끝나는 모든 것 | a.txt, b.txt |
-| `*log*` | log가 포함된 모든 것 | syslog, log1 |
-| `ABC?` | ABC + 정확히 1글자 | ABC1, ABCa |
-| `AB??` | AB + 2글자 | ABC1, AB1D |
-| `s???` | s로 시작하는 4글자 | sshd, smtp |
-| `?r???` | 둘째 글자가 r인 5글자 | rrrrr, cron |
+### mv 옵션
 
 ```bash
-# 와일드카드 활용
-cp /backup/*        ./test/     # 모든 파일
-cp /backup/g*       ./sol/      # g로 시작
-cp /backup/*.repo   ./repo/     # .repo 확장자
-cp -R /etc/s???     /backup2    # s로 시작 4글자
-cp -R /etc/?r???    /backup4    # 둘째 글자가 r, 5글자
+# -i : 이미 존재하는 파일을 덮어쓸 때 확인 메시지를 출력
+[guest@Server-A ~]$ mv  -i  ./resolv.conf  ./inittab
 
-ls /etc/a*          # /etc에서 a로 시작하는 파일/디렉터리
-ls /tmp/*.log       # /tmp에서 .log로 끝나는 파일
+# -u : 원본 파일이 이동될 파일보다 최신인 경우에만 이동
+[guest@Server-A ~]$ mv  -u  /backup/group  ./
 ```
 
 ---
 
-## 파일 내용 확인 (cat / head / tail / less)
+## Linux 기본 명령어 (mkdir / rmdir)
+
+- **mkdir**
+  - 디렉터리를 생성하는 명령어
+  - 형식: `mkdir [옵션] [경로/디렉터리명]`
+
+- **rmdir**
+  - 디렉터리를 삭제하는 명령어
+  - 형식: `rmdir [옵션] [경로/디렉터리명]`
+  - rmdir은 디렉터리안에 파일 및 디렉터리가 있으면 해당 디렉터리를 삭제할수 없다. (일반적으로 사용하지 않는다.)
+  - 일반적으로 rm 명령어를 사용해서 삭제한다.
 
 ```bash
-# 파일 전체 출력
-cat /etc/passwd
-cat -n file.txt          # 줄 번호 포함
+[root@Server-A ~]# rmdir  /sk
+rmdir: failed to remove '/sk': 디렉터리가 비어있지 않음
 
-# 앞부분만 출력
-head file.txt            # 기본 10줄
-head -n 5 file.txt       # 5줄만
-
-# 뒷부분만 출력
-tail file.txt            # 기본 10줄
-tail -n 5 file.txt       # 5줄만
-tail -f /var/log/messages  # 실시간 로그 모니터링 (Ctrl+C로 종료)
-
-# 페이지 단위로 보기
-less /etc/passwd         # 방향키/PgUp/PgDn으로 탐색, q로 종료
-more /etc/passwd         # 한 페이지씩 (스페이스바)
+[root@Server-A ~]# rm  -rf  /sk
 ```
 
-| 명령어 | 특징 |
-|--------|------|
-| `cat` | 전체 한 번에 출력 |
-| `head` | 앞부분만 |
-| `tail` | 뒷부분만, `-f`로 실시간 추적 |
-| `less` | 페이지 탐색, 검색 가능 (권장) |
-
----
-
-## touch (파일 생성 / 시간 갱신)
+### EX1-1) 최상위 디렉터리에 'sk' 디렉터리를 생성하시오
 
 ```bash
-# 빈 파일 생성
-touch newfile.txt
-
-# 여러 파일 생성
-touch file1.txt file2.txt file3.txt
-
-# 파일이 이미 존재하면 수정 시간만 갱신
-touch existing.txt
+mkdir /sk/
 ```
 
----
-
-## ln (링크)
+### EX1-2) sk 하위 디렉터리 생성
 
 ```bash
-# 하드 링크 생성 (같은 inode, 원본 삭제해도 유지)
-ln original.txt hardlink.txt
+# 방법 1
+[root@Server-A ~]# mkdir  /sk/sk-energy
+[root@Server-A ~]# mkdir  /sk/sk-telecom
+[root@Server-A ~]# mkdir  /sk/sk-networks
 
-# 심볼릭(소프트) 링크 생성 (원본 경로를 가리킴)
-ln -s /etc/nginx/nginx.conf /home/user1/nginx.conf
-ln -s /data/shared /home/user1/shared
+# 방법 2
+[root@Server-A ~]# mkdir  /sk/sk-energy  /sk/sk-telecom  /sk/sk-networks
 
-# 링크 확인
-ls -l /home/user1/nginx.conf
-# lrwxrwxrwx. 1 root root 21 ... nginx.conf -> /etc/nginx/nginx.conf
+# 방법 3
+[root@Server-A ~]# cd  /sk
+[root@Server-A sk]# mkdir  sk-energy  sk-telecom  sk-networks
+
+
+[root@Server-A ~]# ls  -lR  /sk
+/sk:
+합계 0
+drwxr-xr-x 2 root root 6  7월  6 09:49 sk-energy
+drwxr-xr-x 2 root root 6  7월  6 09:49 sk-networks
+drwxr-xr-x 2 root root 6  7월  6 09:49 sk-telecom
+
+/sk/sk-energy:
+합계 0
+
+/sk/sk-networks:
+합계 0
+
+/sk/sk-telecom:
+합계 0
 ```
 
-| 구분 | 하드 링크 | 심볼릭 링크 |
-|------|---------|-----------|
-| inode | 동일 | 별도 |
-| 원본 삭제 시 | 데이터 유지 | 링크 깨짐 |
-| 디렉터리 링크 | 불가 | 가능 |
-| 파티션 간 | 불가 | 가능 |
-
----
-
-## wc (줄 / 단어 / 바이트 수)
+### EX2-1) sk-energy 하위에 sk-e-a1 생성
 
 ```bash
-wc file.txt              # 줄 단어 바이트 출력
-wc -l file.txt           # 줄 수만
-wc -w file.txt           # 단어 수만
-wc -c file.txt           # 바이트 수만
+[root@Server-A ~]# mkdir  /sk/sk-energy/sk-e-a1
 
-# 파이프 활용
-cat /etc/passwd | wc -l  # 계정 수 확인
-ls /etc | wc -l          # /etc 파일 개수
+[root@Server-A ~]# ls  -lR  /sk
+/sk:
+합계 0
+drwxr-xr-x 3 root root 21  7월  6 09:52 sk-energy
+drwxr-xr-x 2 root root  6  7월  6 09:49 sk-networks
+drwxr-xr-x 2 root root  6  7월  6 09:49 sk-telecom
+
+/sk/sk-energy:
+합계 0
+drwxr-xr-x 2 root root 6  7월  6 09:52 sk-e-a1
+
+/sk/sk-energy/sk-e-a1:
+합계 0
+
+/sk/sk-networks:
+합계 0
+
+/sk/sk-telecom:
+합계 0
 ```
 
----
-
-## find (파일 검색)
+### EX2-2) -p 옵션으로 중간 디렉터리 포함 생성
 
 ```bash
-# 이름으로 검색
-find / -name "passwd"             # 이름이 passwd인 파일
-find /etc -name "*.conf"          # /etc 에서 .conf 확장자
-find /home -name "*.sh" -type f   # .sh 파일만
+[root@Server-A ~]# mkdir  /sk/sk-networks/sk-net-a1/sk-net-b1
+mkdir: `/sk/sk-networks/sk-net-a1/sk-net-b1' 디렉토리를 만들 수 없습니다: 그런 파일이나 디렉터리가 없습니다
 
-# 타입으로 검색
-find /tmp -type f     # 파일만
-find /tmp -type d     # 디렉터리만
-find /tmp -type l     # 심볼릭 링크만
+# mkdir 명령어는 가장 마지막 디렉터리를 생성한다. (sk-net-b1을 생성한다.)
+# 하지만 경로상에 sk-net-a1 디렉터리가 없기때문에 sk-net-b1을 생성할 수 없다.
 
-# 크기로 검색
-find / -size +100M           # 100MB 초과
-find / -size -1k             # 1KB 미만
-find /var/log -size +10M     # 로그 중 10MB 초과
+# 방법 1
+[root@Server-A ~]# mkdir  /sk/sk-networks/sk-net-a1
+[root@Server-A ~]# mkdir  /sk/sk-networks/sk-net-a1/sk-net-b1
 
-# 수정 시간으로 검색
-find /var/log -mtime +7      # 7일 이상 된 파일
-find /tmp -mtime -1          # 1일 이내 수정된 파일
-
-# 권한으로 검색
-find / -perm 777             # 777 권한 파일
-find / -perm /4000           # Set-UID 파일
-
-# 검색 후 명령 실행
-find /tmp -name "*.log" -delete           # 검색 후 삭제
-find /backup -mtime +30 -exec rm {} \;   # 30일 이상 된 백업 삭제
+# 방법 2
+[root@Server-A ~]# mkdir  -p  /sk/sk-networks/sk-net-a1/sk-net-b1
 ```
 
 ---
 
-## ps (프로세스 상태 확인)
+## Linux 기본 명령어 (rm)
 
-현재 실행 중인 프로세스 목록을 출력한다.
+- **rm (remove)**
+  - 파일 또는 디렉터리를 삭제하는 명령어
+  - Linux는 삭제된 파일이 휴지통으로 가지 않고 바로 삭제되기 때문에 복구가 어렵다.
+    따라서 삭제 시 매우 신중해야 하며, 어떤 파일을 삭제하는지 어디 위치에서 삭제하는지를 항상 확인해야 한다.
+  - 파일 삭제시 삭제 유/무를 확인하지 않고 바로 삭제하기위해서는 `-f` 옵션을 사용해야한다.
+  - 형식: `rm [option] [경로/파일 또는 디렉터리명]`
 
-```bash
-ps            # 현재 셸에서 실행 중인 프로세스만
-ps -e         # 모든 프로세스
-ps -f         # 전체 형식(full format)으로 출력
-ps aux        # BSD 스타일: 모든 프로세스 + CPU/메모리 정보
-ps -ef        # 유닉스 스타일: 모든 프로세스 + 전체 형식
-```
-
-### ps aux 출력 항목
-
-```
-USER    PID  %CPU %MEM   VSZ   RSS TTY STAT START   TIME COMMAND
-root      1   0.0  0.2 171828  7156 ?  Ss  Jul01   0:10 /usr/lib/systemd/systemd
-```
-
-| 항목 | 의미 |
-|------|------|
-| `PID` | 프로세스 ID |
-| `%CPU` | CPU 사용률 |
-| `%MEM` | 메모리 사용률 |
-| `VSZ` | 가상 메모리 크기 (KB) |
-| `RSS` | 실제 물리 메모리 사용량 (KB) |
-| `STAT` | 프로세스 상태 (S=슬립, R=실행, Z=좀비, D=IO대기) |
-| `COMMAND` | 실행 명령어 |
+### EX1) 종합 실습
 
 ```bash
-# 특정 프로세스 검색
-ps aux | grep httpd
-ps -ef | grep sshd
+# EX1) 아래의 조건에 맞게 설정하시오
+# # 최상위 디렉터리에 'backup' 디렉터리를 생성하시오
+# # '/etc' 디렉터리의 모든 파일을 '/backup' 디렉터리로 복사해야한다.
+# # 최상위 디렉터리에 '/sol' 디렉터리를 생성하시오
+# # '/sol' 디렉터리에 'A-class' 디렉터리를 생성하시오
+# # '/sol' 디렉터리에 'B-class' 디렉터리를 생성하시오
+# # 'A-class' 디렉터리안에 'a1/a2/a3/a4' 디렉터리를 생성하시오
+# # 'B-class' 디렉터리안에 'b1/b2/b3/b4' 디렉터리를 생성하시오
+# # '/backup' 디렉터리에서 'g'문자열로 시작하는 파일들을 '/sol' 디렉터리로 복사해야한다.
+# # '/backup' 디렉터리에서 'a'문자열로 시작하는 파일들을 'a1' 디렉터리로 복사해야한다.
+# # '/backup' 디렉터리에서 'b'문자열로 시작하는 파일들을 'a2' 디렉터리로 복사해야한다.
+# # '/backup' 디렉터리에서 'c'문자열로 시작하는 파일들을 'a3' 디렉터리로 복사해야한다.
 
-# 프로세스 트리 형태로 출력
-ps -ef --forest
+[root@Server-A ~]# rm  -rf  /backup
+
+[root@Server-A ~]# mkdir  /backup
+
+[root@Server-A ~]# cp  /etc/*   /backup
+
+[root@Server-A ~]# mkdir  -p   /sol/A-class/a1/a2/a3/a4   /sol/B-class/b1/b2/b3/b4
+
+[root@Server-A ~]# cp  /backup/g*   /sol
+
+[root@Server-A ~]# ls  -l  /sol
+합계 24
+drwxr-xr-x 3 root root   16   7월  6 10:33 A-class
+drwxr-xr-x 3 root root   16   7월  6 10:33 B-class
+-rw-r--r-- 1 root root  815   7월  6 10:36 group
+-rw-r--r-- 1 root root  841   7월  6 10:36 group-
+-rw------- 1 root root 7009  7월  6 10:36 grub2.cfg
+---------- 1 root root  654   7월  6 10:36 gshadow
+---------- 1 root root  677   7월  6 10:36 gshadow-
+
+[root@Server-A ~]# cp  /backup/a*   /sol/A-class/a1
+
+[root@Server-A ~]# ls  -l  /sol/A-class/a1
+합계 28
+drwxr-xr-x 3 root root   16  7월  6 10:33 a2
+-rw-r--r-- 1 root root   16  7월  6 10:37 adjtime
+-rw-r--r-- 1 root root 1529  7월  6 10:37 aliases
+-rw-r--r-- 1 root root  541  7월  6 10:37 anacrontab
+-rw-r--r-- 1 root root  269  7월  6 10:37 anthy-unicode.conf
+-rw-r--r-- 1 root root  833  7월  6 10:37 appstream.conf
+-rw-r--r-- 1 root root   55  7월  6 10:37 asound.conf
+-rw-r--r-- 1 root root    1  7월  6 10:37 at.deny
+
+[root@Server-A ~]# cp  /backup/b*   /sol/A-class/a1/a2
+
+[root@Server-A ~]# cp  /backup/c*   /sol/A-class/a1/a2/a3
+```
+
+### EX1-2) 파일 삭제
+
+```bash
+[root@Server-A ~]#  rm  /sol/group
+rm: remove 일반 파일 '/sol/group'? y
+
+[root@Server-A ~]# ls  -l /sol
+합계 20
+drwxr-xr-x 3 root root   16   7월  6 10:33 A-class
+drwxr-xr-x 3 root root   16   7월  6 10:33 B-class
+-rw-r--r-- 1 root root  841   7월  6 10:36 group-
+-rw------- 1 root root 7009  7월  6 10:36 grub2.cfg
+---------- 1 root root  654   7월  6 10:36 gshadow
+---------- 1 root root  677   7월  6 10:36 gshadow-
+```
+
+### EX1-3) 여러 파일 동시 삭제
+
+```bash
+[root@Server-A ~]# rm  /sol/grub2.cfg  /sol/gshadow
+rm: remove 일반 파일 '/sol/grub2.cfg'? y
+rm: remove 일반 파일 '/sol/gshadow'? y
+```
+
+### EX1-4) -f 옵션 (확인 없이 강제 삭제)
+
+```bash
+[root@Server-A ~]# rm  -f  /sol/group-
+
+# -f (force)
+#  파일을 삭제할지 유/무를 묻지 않고 삭제한다.
+#  에러/경고 메세지를 무시하고 강제로 삭제한다.
+```
+
+### EX1-5) 존재하지 않는 파일 삭제 시도
+
+```bash
+[root@Server-A ~]# rm  -f  /sol/ABCD
+# -f 옵션 사용시 에러 메세지 없이 종료
+
+[root@Server-A ~]# rm   /sol/ABCD
+rm: cannot remove '/sol/ABCD': 그런 파일이나 디렉터리가 없습니다
+```
+
+### EX2-1) 디렉터리 삭제 (-r 옵션)
+
+```bash
+[root@Server-A ~]# rm  /sol/B-class/b1/b2/b3/b4
+rm: cannot remove '/sol/B-class/b1/b2/b3/b4': 디렉터리입니다    # rm 명령어는 기본적으로 파일만 삭제한다.
+
+[root@Server-A ~]# rm  -r  /sol/B-class/b1/b2/b3/b4     # 디렉터리 삭제시 -r 옵션을 사용해야 한다.
+rm: remove 디렉토리 '/sol/B-class/b1/b2/b3/b4'? y
+```
+
+### EX2-2) 여러 디렉터리 삭제
+
+```bash
+# 방법 1
+[root@Server-A ~]# rm  -r  /sol/B-class/b1/b2/b3
+[root@Server-A ~]# rm  -r  /sol/B-class/b1/b2
+[root@Server-A ~]# rm  -r  /sol/B-class/b1
+
+# 방법 2
+[root@Server-A ~]# rm  -r  /sol/B-class/b1
+rm: descend into directory '/sol/B-class/b1'? y
+rm: descend into directory '/sol/B-class/b1/b2'? y
+rm: remove 디렉토리 '/sol/B-class/b1/b2/b3'? y
+rm: remove 디렉토리 '/sol/B-class/b1/b2'? y
+rm: remove 디렉토리 '/sol/B-class/b1'? y
+
+# 방법 3
+[root@Server-A ~]# rm  -rf  /sol/B-class/b1
+```
+
+### EX2-4) 디렉터리 안의 파일만 삭제 (와일드카드)
+
+```bash
+[root@Server-A ~]# rm  /sol/A-class/a1/a2/*
+rm: cannot remove '/sol/A-class/a1/a2/a3': 디렉터리입니다
+rm: remove 일반 파일 '/sol/A-class/a1/a2/bashrc'? y
+rm: remove 일반 파일 '/sol/A-class/a1/a2/bindresvport.blacklist'? y
+rm: remove 일반 파일 '/sol/A-class/a1/a2/brlapi.key'? y
+rm: remove 일반 파일 '/sol/A-class/a1/a2/brltty.conf'? y
+```
+
+### EX2-5) -f 옵션과 와일드카드로 디렉터리 안 파일 일괄 삭제
+
+```bash
+# 파일 및 디렉터리 삭제시 삭제의 확인 유/무를 묻지않고 삭제해야한다.
+[root@Server-A ~]# rm  -f  /sol/A-class/a1/a2/a3/*
 ```
 
 ---
 
-## kill / killall / pkill (프로세스 종료)
+## 종합 실습 (mkdir / ls / cp / mv / rm)
+
+### 실습 환경 준비
 
 ```bash
-# 기본 형식
-kill [시그널] PID
+# root 계정
+
+# 연습용 상위 디렉터리 생성
+mkdir -p /lab/linux/projectA/src
+mkdir -p /lab/linux/projectA/conf
+mkdir -p /lab/linux/projectB/logs
+mkdir -p /lab/backup
+mkdir -p /lab/users/guest1
+
+# 실제 시스템 파일을 연습용으로 복사
+cp /etc/passwd      /lab/backup/passwd.orig
+cp /etc/group       /lab/backup/group.orig
+cp /etc/login.defs  /lab/backup/login.defs.orig
+cp /etc/resolv.conf /lab/backup/resolv.conf.orig
+
+# guest 계정 홈 디렉터리에 연습용 디렉터리
+mkdir -p /home/guest/work/a
+mkdir -p /home/guest/work/b
+mkdir -p /home/guest/work/c/sub1
 ```
 
-| 시그널 | 번호 | 의미 |
-|--------|------|------|
-| `SIGTERM` | 15 | 정상 종료 요청 (기본값) |
-| `SIGKILL` | 9 | 강제 종료 (무시 불가) |
-| `SIGHUP` | 1 | 설정 파일 재로드 |
+### 문제 1) 절대 경로로 디렉터리 이동
 
 ```bash
-# PID로 종료
-kill 1234           # SIGTERM (정상 종료 요청)
-kill -9 1234        # SIGKILL (강제 종료)
-kill -1 1234        # SIGHUP (재시작/재로드)
+[root@Server-A linux]# cd /home/guest/
+[root@Server-A guest]# cd /lab/linux/projectA/src
+```
 
-# 프로세스 이름으로 종료
-killall httpd       # httpd 이름의 모든 프로세스 종료
-pkill -9 nginx      # nginx 이름 패턴 매칭 후 강제 종료
+### 문제 2) 상대 경로로 이동
 
-# 시그널 목록 확인
-kill -l
+```bash
+cd /lab/linux/projectA/src
+cd ../../projectB/logs
+```
+
+### 문제 3) 상대 경로로 이동 (긴 경로)
+
+```bash
+cd /lab/linux/projectB/logs
+cd ../../../home/guest/work/c/sub1
+# 또는
+cd ~/work/c/sub1
+```
+
+### 문제 4) 현재 디렉터리와 상위 디렉터리 동시 확인
+
+```bash
+cd /home/guest/work
+ls -l . ..
+```
+
+```bash
+[root@Server-A work]# ll -a
+합계 4
+drwxr-xr-x   5 root  root    33  7월  6 11:25 .
+drwx------. 17 guest guest 4096  7월  6 11:25 ..
+drwxr-xr-x   2 root  root     6  7월  6 11:25 a
+drwxr-xr-x   2 root  root     6  7월  6 11:25 b
+drwxr-xr-x   3 root  root    18  7월  6 11:25 c
+```
+
+### 문제 5) 하위 디렉터리 전체 구조 확인
+
+```bash
+ls -lR /lab
+```
+
+### 문제 6) 한 번의 명령으로 중첩 디렉터리 생성
+
+```bash
+cd ~
+mkdir -p app/logs/2024/jan
+```
+
+### 문제 7) 빈 디렉터리 생성 후 삭제
+
+```bash
+mkdir ~/app/logs/2024/jan/tmp
+rmdir ~/app/logs/2024/jan/tmp
+```
+
+### 문제 8) 상대 경로만 사용하여 디렉터리 생성
+
+```bash
+cd /home/guest/work/a
+mkdir -p ../archive/2024/feb
+```
+
+### 문제 9) 전체 디렉터리 삭제
+
+```bash
+rm -rf ~/app
+```
+
+### 문제 10) 파일 복사 (절대경로 원본, 상대경로 목적지)
+
+```bash
+cp /lab/backup/passwd.orig  ./
+```
+
+```bash
+[root@Server-A guest]# ll
+합계 8
+drwxr-xr-x  2 root  root     6  7월  6 11:49 app
+-rw-r--r--  1 root  root  2124  7월  6 11:51 passwd.orig
+drwxr-xr-x  2 guest guest   38  7월  3 16:44 sol
+drwxr-xr-x  2 guest guest 4096  7월  3 16:42 test
+drwxr-xr-x  6 root  root    48  7월  6 11:47 work
+drwxr-xr-x. 2 guest guest    6  7월  2 19:14 공개
+```
+
+### 문제 11) 같은 이름으로 한 번 더 복사
+
+```bash
+cp ./passwd.orig  ./passwd.copy
+```
+
+### 문제 12) 원본 속성 유지 복사
+
+```bash
+cp -p /lab/backup/group.orig  /home/guest/work/a/
+```
+
+### 문제 13) 최신인 경우에만 덮어쓰기 + 속성 유지
+
+```bash
+cp -pu /lab/backup/login.defs.orig  ./login.defs
+```
+
+### 문제 14) 두 디렉터리에 동시 복사
+
+```bash
+cp /lab/backup/resolv.conf.orig ./a/  &&  cp /lab/backup/resolv.conf.orig ./b/
+```
+
+### 문제 15) 최신인 경우에만 덮어쓰기
+
+```bash
+cd /home/guest/work/a
+cp -u /etc/passwd ./passwd.lab
+```
+
+```bash
+[root@Server-A a]# ll
+합계 8
+-rw-r--r-- 1 root root  815  7월  6 11:28 group.orig
+-rw-r--r-- 1 root root 2124  7월  6 12:00 passwd.lab
+```
+
+### 문제 16) 와일드카드로 여러 파일 한 번에 복사
+
+```bash
+cd /home/guest/work/c
+cp /lab/backup/*.orig  ./
+```
+
+```bash
+[root@Server-A c]# ll
+합계 20
+-rw-r--r-- 1 root root  815  7월  6 12:04 group.orig
+-rw-r--r-- 1 root root 7779  7월  6 12:04 login.defs.orig
+-rw-r--r-- 1 root root 2124  7월  6 12:04 passwd.orig
+-rw-r--r-- 1 root root   54  7월  6 12:04 resolv.conf.orig
+drwxr-xr-x 2 root root    6  7월  6 11:25 sub1
+```
+
+### 문제 17) 특정 패턴으로 시작하는 파일 복사
+
+```bash
+cp /etc/hosts* /home/guest/work/b
+```
+
+### 문제 18) 정확히 6글자 파일명 + .conf 확장자 복사
+
+```bash
+cp /etc/??????.conf /home/guest/work/c
+```
+
+```bash
+[root@Server-A c]# ll /home/guest/work/c
+합계 100
+-rw-r--r-- 1 root root    55  7월  6 12:06 asound.conf
+-rw-r--r-- 1 root root 28974  7월  6 12:06 brltty.conf
+-rw-r--r-- 1 root root  1370  7월  6 12:06 chrony.conf
+-rw-r--r-- 1 root root   117  7월  6 12:06 dracut.conf
+-rw-r--r-- 1 root root   815  7월  6 12:04 group.orig
+-rw-r--r-- 1 root root  5799  7월  6 12:06 idmapd.conf
+-rw-r--r-- 1 root root    19  7월  6 12:06 locale.conf
+-rw-r--r-- 1 root root  7779  7월  6 12:04 login.defs.orig
+-rw-r--r-- 1 root root  5235  7월  6 12:06 man_db.conf
+-rw-r--r-- 1 root root  1208  7월  6 12:06 mke2fs.conf
+-rw-r--r-- 1 root root  2124  7월  6 12:04 passwd.orig
+-rw-r--r-- 1 root root    54  7월  6 12:06 resolv.conf
+-rw-r--r-- 1 root root    54  7월  6 12:04 resolv.conf.orig
+-rw-r--r-- 1 root root   458  7월  6 12:06 rsyncd.conf
+drwxr-xr-x 2 root root     6  7월  6 11:25 sub1
+-rw-r--r-- 1 root root   449  7월  6 12:06 sysctl.conf
+```
+
+### 문제 19) .orig 파일만 특정 디렉터리로 복사
+
+```bash
+cp /lab/backup/*.orig  ./c/sub1/
+```
+
+### 문제 20) 파일 이름 변경 (위치 그대로)
+
+```bash
+cd /home/guest/work/a
+mv passwd.lab passwd.final
+```
+
+```bash
+[root@Server-A a]# ll
+합계 8
+-rw-r--r-- 1 root root  815  7월  6 11:28 group.orig
+-rw-r--r-- 1 root root 2124  7월  6 12:00 passwd.final
+```
+
+### 문제 21) 파일을 다른 디렉터리로 이동
+
+```bash
+mv group.orig  ../b
+```
+
+### 문제 22) 와일드카드로 파일 일괄 이동
+
+```bash
+cd /home/guest/work/c/sub1
+mv *.orig ../
+```
+
+### 문제 23) 디렉터리 이동 (old/a 구조 만들기)
+
+```bash
+mkdir -p /home/guest/work/old
+mv /home/guest/work/a /home/guest/work/old/
+```
+
+```bash
+[root@Server-A ~]# ll /home/guest/work/old
+합계 0
+drwxr-xr-x 2 root root 26  7월  6 12:14 a
+```
+
+### 문제 24) 디렉터리 이동 및 이름 변경
+
+```bash
+mv /lab/users/guest1 /home/guest/work/user-lab/
+```
+
+```bash
+[root@Server-A ~]# ll -R /home/guest/work/user-lab/
+/home/guest/work/user-lab/:
+합계 0
+drwxr-xr-x 2 root root 6  7월  6 12:35 guest1
+
+/home/guest/work/user-lab/guest1:
+합계 0
 ```
 
 ---
 
-## top / htop (실시간 프로세스 모니터링)
+## Linux 기본 명령어 (출력 명령어)
+
+- 문서 파일의 내용을 변경하지 않고 파일 안의 내용을 출력 및 확인하는 기능 (문서 파일을 출력시 사용)
+  - `cat`
+  - `head`
+  - `tail`
+  - `more`
+  - `less`
+  - `nl`
+
+### cat
+
+- 문서 파일 안의 내용을 한번에 출력하는 기능
+- 파일만 적용되며 디렉터리는 적용할수 없다.
+- 스크롤 없이 한번에 모든 내용이 출력되기때문에 작은 문서파일을 확인시 사용한다.
+- 형식: `cat [경로/파일명]`
+- EX) `cat /etc/NetworkManager/system-connections/ens160.nmconnection`
+- EX) `cat /etc/passwd`
+- EX) `cat /etc/group`
+- EX) `cat /etc/shadow`
+
+### head
+
+- 문서 파일안의 내용을 첫번째 line부터 지정한 line까지 출력하는 기능
+- 별도의 옵션을 설정하지 않으면 기본값으로 10개의 line을 출력한다. (첫번째 line부터 10번째 line까지 출력)
+- 파일만 적용되며 디렉터리는 적용할수 없다.
+- 형식: `head [옵션] [경로/파일명]`
+- EX) `head /etc/passwd` → 기본값 첫번째 line부터 10줄 출력
+- EX) `head -5 /etc/passwd` → 첫번째 line부터 5줄 출력
+
+### tail
+
+- 문서 파일안의 내용을 마지막 line부터 지정한 line까지 출력하는 기능
+- 별도의 옵션을 설정하지 않으면 기본값으로 10개의 line을 출력한다. (마지막 line부터 위로 10개의 line을 출력)
+- 파일만 적용되며 디렉터리는 적용할수 없다.
+- 형식: `tail [옵션] [경로/파일명]`
+- EX) `tail /etc/passwd` → 기본값 마지막 10줄 출력
+- EX) `tail -5 /etc/passwd` → 마지막 5줄 출력
+
+### more
+
+- 문서 파일 안의 내용을 실행창 단위로 분할하여 출력하는 기능
+- 접속한 실행창(putty, crt)의 한 화면을 page 단위로 분할하여 출력한다.
+- 출력한 화면을 위, 아래 방향으로 이동하면서 확인할 수 있다.
+- 일반적으로는 문서 파일에 적용하지만 디렉터리에도 적용은 가능하다.
+- ls 명령어와 연동해서 사용할 수 있다.
+- 마지막 line이 출력되면 more 기능은 종료된다.
+- 형식: `more [옵션] [경로/파일명]`
+- EX) `more /etc/ssh/sshd_config`
+  - `enter` : 한 line을 밑으로 이동
+  - `space` : 한 page를 밑으로 이동
+  - `b` : 한 page를 위로 이동
+  - `q` : more기능 종료
+
+### less
+
+- more의 업그레이드 버전으로 문서 파일 안의 내용을 실행창 단위로 분할하여 출력하는 기능
+- 접속한 실행창(putty, crt)의 한 화면을 page 단위로 분할하여 출력한다.
+- 출력한 화면을 위, 아래 방향으로 이동하면서 확인할 수 있다.
+- 일반적으로는 문서 파일에 적용하지만 디렉터리에도 적용은 가능하다.
+- ls 명령어와 연동해서 사용할 수 있다.
+- 마지막 line이 출력되어도 less기능은 종료되지 않는다.
+  - `j` : 아래 방향으로 한 line 이동
+  - `k` : 윗 방향으로 한 line 이동
+  - `gg` : 첫 line으로 이동
+  - `G` : 마지막 line으로 이동
+  - `space` : 한 page 밑으로 이동
+  - `b` : 한 page 위로 이동
+  - `q` : less기능 종료
+- 형식: `less [옵션] [경로/파일명]`
+- EX) `less /etc/ssh/sshd_config`
+- less는 검색 기능을 지원한다.
+  - `/문자열` (위에서부터 검색) → `n` : 아랫 방향으로 검색, `N` : 윗방향으로 검색
+  - `?문자열` (밑에서부터 검색) → `n` : 윗방향으로 검색, `N` : 아랫 방향으로 검색
+
+### 출력 명령어 활용 예시
 
 ```bash
-top               # 실시간 프로세스 목록 (기본 3초 갱신)
-top -d 1          # 1초마다 갱신
-top -u root       # root 사용자 프로세스만
+[root@Server-A ~]# ls -l  /etc | nl        : 각 line에 number를 붙여서 출력
+[root@Server-A ~]# cat  /etc/passwd | nl   : 각 line에 number를 붙여서 출력
+[root@Server-A ~]# cat  -n  /etc/passwd    : 각 line에 number를 붙여서 출력
 
-htop              # 색상 UI, 마우스 지원 (별도 설치 필요)
-```
+[root@Server-A ~]# ls -l /etc | more       : ls 명령어 사용시 more기능을 사용해서 page 단위로 출력 (|을 사용시 위로 이동 X)
 
-### top 실행 중 단축키
+[root@Server-A ~]# ls -l /etc | less       : ls 명령어 사용시 less기능을 사용해서 page 단위로 출력 (|을 사용해도 위로 이동 O)
 
-| 키 | 동작 |
-|----|------|
-| `q` | 종료 |
-| `k` | 프로세스 종료 (PID 입력) |
-| `r` | nice 값 변경 |
-| `M` | 메모리 사용량 순 정렬 |
-| `P` | CPU 사용량 순 정렬 (기본) |
-| `1` | CPU 코어별 사용률 표시 |
+[root@Server-A ~]# ls -l /etc | head -20   : ls 명령어 사용시 head기능을 사용해서 첫번째 line부터 지정한 line까지 출력
 
----
+[root@Server-A ~]# ls -l /etc | tail -20   : ls 명령어 사용시 tail기능을 사용해서 마지막 line부터 지정한 line까지 출력
 
-## ss (소켓 상태 확인)
+[root@Server-A ~]# ls -l  /etc | nl | more : ls 명령어 사용시 more기능을 사용해서 page 단위로 출력 (각 line에 번호를 붙여서 출력)
 
-`netstat`의 대체 명령어. 리스닝 포트, 연결 상태를 확인한다.
-
-```bash
-ss -tuln          # TCP/UDP 리스닝 포트 (숫자)
-ss -t             # TCP 연결만
-ss -u             # UDP 연결만
-ss -l             # 리스닝 상태만
-ss -n             # 숫자(IP:포트) 형식으로 출력
-ss -p             # 프로세스 이름/PID 함께 출력
-ss -s             # 소켓 요약 통계
-ss -an            # 모든 소켓 (숫자 형식)
-```
-
-```bash
-# 특정 포트 확인
-ss -tuln | grep :80
-ss -tuln | grep :22
-
-# 연결 상태(ESTABLISHED) 확인
-ss -t state established
-```
-
-| 옵션 조합 | 의미 |
-|---------|------|
-| `ss -tuln` | TCP/UDP 리스닝 포트 전체 (가장 자주 사용) |
-| `ss -tulnp` | 위 + 프로세스 정보 |
-| `ss -an` | 모든 연결 (숫자 형식) |
-
----
-
-## netstat (구형, Rocky 10에서 비기본)
-
-Rocky 9까지 주로 사용. Rocky 10부터 기본 설치에서 제외 (`dnf install net-tools`로 설치 가능).
-
-### 옵션 설명
-
-| 옵션 | 의미 |
-|------|------|
-| `-l` | 리스닝(LISTEN) 상태 소켓만 |
-| `-n` | 호스트명 대신 숫자(IP:포트)로 출력 |
-| `-t` | TCP 소켓만 |
-| `-u` | UDP 소켓만 |
-| `-p` | 소켓을 사용 중인 프로세스 이름/PID 출력 |
-| `-a` | 모든 소켓 (LISTEN + ESTABLISHED 등) |
-| `-r` | 라우팅 테이블 출력 |
-
-```bash
-netstat -lntp              # TCP 리스닝 포트 + 프로세스 (가장 자주 사용)
-netstat -lnup              # UDP 리스닝 포트 + 프로세스
-netstat -lntup             # TCP+UDP 리스닝 포트 + 프로세스
-netstat -an                # 모든 소켓 (연결 포함)
-netstat -r                 # 라우팅 테이블
-
-# 특정 포트 필터링
-netstat -lntp | grep :3306   # MySQL 포트 확인
-netstat -lntp | grep :80     # HTTP 포트 확인
-netstat -lntp | grep :22     # SSH 포트 확인
-```
-
-### ss vs netstat 비교
-
-| 구 명령어 | 대체 명령어 |
-|---------|-----------|
-| `netstat -lntp` | `ss -lntp` |
-| `netstat -lntp \| grep :3306` | `ss -lntp \| grep :3306` |
-| `netstat -an` | `ss -an` |
-| `netstat -r` | `ip route` |
-| `ifconfig` | `ip addr` |
-
----
-
-## lsof (열린 파일/포트 확인)
-
-LiSt Open Files. 프로세스가 열고 있는 파일, 소켓, 포트를 확인한다.
-
-```bash
-lsof -i            # 네트워크 연결 전체
-lsof -i :80        # 80번 포트를 사용 중인 프로세스
-lsof -i :3306      # MySQL 포트 확인
-lsof -i :22        # SSH 포트 확인
-lsof -i TCP        # TCP 연결만
-lsof -p 1234       # PID 1234가 열고 있는 파일
-lsof -u root       # root 사용자가 열고 있는 파일
-lsof /var/log/messages  # 특정 파일을 연 프로세스
-```
-
-```bash
-# 포트 충돌 시 어떤 프로세스가 사용 중인지 확인
-lsof -i :8080
-ss -tulnp | grep :8080
-netstat -lntp | grep :8080
+[root@Server-A ~]# ls -l  /etc | nl | less : ls 명령어 사용시 less기능을 사용해서 page 단위로 출력 (각 line에 번호를 붙여서 출력)
 ```
 
 ---
 
-## 서비스 상태 확인 (systemctl)
+## Linux 기본 명령어 (cat 명령어 연산자)
+
+- cat명령어는 파일 내용을 출력할수도 있지만 연산자를 사용해서 파일 생성, 파일 복사, 파일 덮어쓰기등 다양한 기능을 사용할 수 있다.
+- 가장 많이 사용하는 기능은 연산자를 사용한 파일 조작이다.
+  - `>` : 파일 덮어쓰기, 파일 병합
+  - `>>` : 추가 쓰기
+
+### > 연산자
+
+- `>` 연산자를 사용하면 새 파일이 생성되며 원본 파일의 내용이 새로운 파일에 작성된다.
+- 새로운 파일이 이미 존재한다면 이전의 내용이 모두 삭제되고 새로 덮어쓰기 되기때문에 주의해야 한다.
+- 형식: `cat [원본 파일경로/원본 파일명] > [새로운 파일 경로/새로운 파일명]`
 
 ```bash
-systemctl status httpd          # 서비스 상태 + 최근 로그
-systemctl status sshd
-systemctl is-active httpd       # active / inactive 출력
-systemctl is-enabled httpd      # enabled / disabled 출력
-systemctl list-units --type=service             # 실행 중인 서비스 목록
-systemctl list-units --type=service --all       # 전체 서비스 (중지 포함)
-systemctl list-unit-files --type=service        # 자동시작 설정 목록
+# 빈 파일을 생성 후 원본 데이터의 내용을 빈 파일에 복사
+# EX) '/home/guest' 디렉터리에 'newfile' 이름의 빈 파일을 생성한 후
+#     '/etc/passwd' 파일안의 설정 내용을 'newfile'안으로 복사해야한다.
+
+[guest@Server-A ~]$ touch  newfile
+
+[guest@Server-A ~]$ cat  /etc/passwd  >  ./newfile
+
+[guest@Server-A ~]$ ls  -l  /etc/passwd  ./newfile
+-rw-r--r--  1 guest guest 2124  7월  6 13:20 ./newfile   <--- 파일의 크기가 동일
+-rw-r--r--. 1 root  root  2124  7월  2 15:07 /etc/passwd <--- 파일의 크기가 동일
 ```
 
 ```bash
-# 서비스 제어
-systemctl start httpd
-systemctl stop httpd
-systemctl restart httpd
-systemctl reload httpd          # 설정 재로드 (재시작 없이)
-systemctl enable httpd          # 부팅 시 자동시작 등록
-systemctl disable httpd         # 자동시작 해제
+# 빈 파일을 생성 후 새로운 내용을 작성 후 저장
+
+[guest@Server-A ~]$ cat  >  /home/guest/newfile2
+hello world~~!!     # 내용 작성
+hello soldesk~~!!   # 내용 작성
+                    # Ctrl + d (저장 후 종료)
+
+[guest@Server-A ~]$ ls  -l
+합계 12
+-rw-r--r--  1 guest guest 2124  7월  6 14:33 newfile
+-rw-r--r--  1 guest guest   34  7월  6 14:35 newfile2
+
+[guest@Server-A ~]$ cat ./newfile2
+hello world~~!!
+hello soldesk~~!!
+```
+
+```bash
+# > 연산자로 덮어쓰기
+
+[guest@Server-A ~]$ cat  >  /home/guest/newfile2
+>연산자를 사용합니다.
+
+[guest@Server-A ~]$ cat ./newfile2
+>연산자를 사용합니다.   # 기존 내용이 삭제되고 덮어쓰기된다.
+```
+
+### >> 연산자
+
+- `>>` 연산자는 기존의 파일을 덮어쓰지 않고 마지막 line 다음 line에 새로운 내용을 추가한다. (append)
+- 형식: `cat >> [경로/파일명]`
+
+```bash
+[guest@Server-A ~]$ cat  >  ./newfile3
+이것은 newfile3의 원본 내용입니다.
+
+[guest@Server-A ~]$ cat  newfile3
+이것은 newfile3의 원본 내용입니다.
+
+[guest@Server-A ~]$ cat  >>  ./newfile3
+새로운 내용을 추가 합니다.
+ 이 내용은 추가되는 내용입니다.
+
+[guest@Server-A ~]$ cat  newfile3
+이것은 newfile3의 원본 내용입니다.
+새로운 내용을 추합니다.        # 덮어쓰기되지 않고 새로운 line에 추가된다.
+이 내용은 추가되는내용입니다.  # 덮어쓰기되지 않고 새로운 line에 추가된다.
+```
+
+### 여러 파일을 하나의 파일에 병합
+
+```bash
+# 형식: cat [원본1] [원본2] > [새로운 파일]
+
+[guest@Server-A ~]$ cat  >  a
+동해물과 백두산이 마르고 닳도록
+하느님이 보우하사 우리 나라 만세
+
+[guest@Server-A ~]$ cat  >  b
+무궁화 삼천리 화려강산
+대한 사람 대한으로 길이 보전하세
+
+[guest@Server-A ~]$ cat a b
+동해물과 백두산이 마르고 닳도록
+하느님이보우하사 우리 나라 만세
+무궁화 삼천리 화려강산
+대한 사람 대한으로 길이 보전하세
+
+[guest@Server-A ~]$ cat a b > c
+
+[guest@Server-A ~]$ ll
+합계 28
+-rw-r--r--  1 guest guest   94  7월  6 14:48 a
+-rw-r--r--  1 guest guest   82  7월  6 14:48 b
+-rw-r--r--  1 guest guest  176  7월  6 14:50 c
+-rw-r--r--  1 guest guest 2124  7월  6 13:19 newfile
+-rw-r--r--  1 guest guest    0  7월  6 14:38 newfile2
+-rw-r--r--  1 guest guest  126  7월  6 14:42 newfile3
+
+[guest@Server-A ~]$ cat c
+동배물과 백두산이 마르고 닳도록
+하느님이 보우하사 우리 나라 만세
+무궁화 삼선치 화려강산
+대한 사람 대한으로 길이 보전하세
+```
+
+### EOF (End Of File)
+
+- EOF는 입력의 끝을 나타내는 신호 (파일 입력이 끝났음을 나타낸다.)
+- 유닉스나 리눅스에서 `cat > file`을 사용할때 키보드의 입력이 끝났음을 알려주기 위해서 `Ctrl + D`를 사용하는데 이 동작이 EOF이다.
+  - `Ctrl + D` = 입력 종료 (EOF)
+- 파일을 읽을 때 파일의 마지막에 도착하면 이상 읽을 내용이 없다고 판단하게되는데 이 상태를 EOF라고 한다.
+
+- `cat > file`에서 EOF가 필요한 이유:
+  - 예를 들어 `cat > newfile` 명령어를 입력하면, 키보드로 입력하는 내용을 newfile 파일에 저장하겠다는 것이다.
+  - 이때 터미널은 사용자가 입력하는 내용을 계속 기다린다.
+  - 컴퓨터 입장에서는 사용자가 입력을 끝냈는지 모르기때문에 사용자가 입력을 다 끝냈다는 신호를 보내야 한다.
+  - 그 신호가 바로 `Ctrl + D`이다.
+
+```bash
+[guest@Server-A ~]$ cat  << EOF  >>  testfile
+> 새로운 내용을 추가합니다.
+> EOF에서 >>를 사용하게되면 내용이 추가됩니다.
+> EOF
+
+[guest@Server-A ~]$ cat testfile
+지금은 EOF에 대해서 공부합니다.
+EOF는 여러줄을 입력하는 기능입니다.
+이것은 세번째 라인입니다.
+새로운 내용을 추가합니다.
+EOF에서 >>를 사용하게되면 내용이 추가됩니다.
 ```
 
 ---
 
-## 로그 확인 (journalctl)
+## Linux 기본 명령어 (find)
 
-systemd 기반 통합 로그 조회 명령어.
+- **find**
+  - 특정 조건을 사용하여 파일 또는 디렉터리의 경로를 찾는 기능
+  - 형식: `find [경로] [옵션] [파일 또는 디렉터리명]`
+  - `-name` : 파일 또는 디렉터리 이름을 사용하여 검색하는 기능
 
-```bash
-journalctl -u httpd             # 특정 서비스 로그
-journalctl -u httpd -f          # 실시간 로그 (tail -f 역할)
-journalctl -u httpd --since "1 hour ago"
-journalctl -u httpd --since "2024-01-01" --until "2024-01-02"
-journalctl -xe                  # 오류 발생 직후 전체 로그 (부팅 오류 등)
-journalctl -p err               # 에러 레벨 이상만 출력
-journalctl --disk-usage         # 로그 디스크 사용량
-journalctl -b                   # 현재 부팅 이후 로그
-journalctl -b -1                # 이전 부팅 로그
-```
-
----
-
-## 시스템 자원 상태 확인
-
-### 메모리 (free)
+### EX1-1) 최상위 디렉터리에서 파일명이 'passwd'인 경로 검색
 
 ```bash
-free -h             # 메모리/스왑 사용량 (보기 쉬운 단위)
-free -m             # MB 단위
-free -s 2           # 2초마다 반복 출력
+[root@Server-A ~]# find  /  -name  passwd
+/etc/pam.d/passwd
+/etc/passwd
+/usr/bin/passwd
+/usr/share/licenses/passwd
+/usr/share/doc/passwd
+/usr/share/bash-completion/completions/passwd
+/home/guest/test/passwd
+/soldesk/linux/rocky/version9/passwd
+/lg/uplus/display/passwd
+/backup2/pam.d/passwd
+/backup/passwd
 ```
 
-```
-              total   used   free   shared  buff/cache  available
-Mem:           15Gi   3.2Gi  8.1Gi   312Mi      3.9Gi      11Gi
-Swap:         2.0Gi      0B  2.0Gi
-```
-
-### 디스크 사용량 (df / du)
+### EX1-2) '/etc' 디렉터리에서 파일명이 'passwd'인 경로 검색
 
 ```bash
-df -h               # 파티션별 디스크 사용량
-df -h /             # 루트 파티션만
-df -i               # inode 사용량 확인
-
-du -sh /var/log     # 특정 디렉터리 전체 크기
-du -sh /*           # 루트 하위 디렉터리별 크기
-du -sh /var/log/* | sort -rh | head -10   # 큰 것부터 10개
+[root@Server-A ~]# find  /etc  -name  passwd
+/etc/pam.d/passwd
+/etc/passwd
 ```
 
-### CPU / 부하 (uptime / vmstat)
+### EX1-3) 최상위 디렉터리에서 파일명이 'resolv.conf'인 경로 검색
 
 ```bash
-uptime              # 현재 시간, 가동 시간, 로드 평균
-# 출력 예: 10:30:01 up 5 days, 2:10, 2 users, load average: 0.15, 0.10, 0.08
-#          로드 평균: 1분/5분/15분 평균 (CPU 코어 수보다 크면 과부하)
-
-vmstat 1 5          # 1초 간격으로 5회 CPU/메모리/IO 상태 출력
-vmstat -s           # 시스템 전체 메모리 통계 요약
+[root@Server-A ~]# find  /  -name  resolv.conf
+/run/NetworkManager/resolv.conf
+/etc/resolv.conf
+/usr/lib/systemd/resolv.conf
+/home/guest/test/resolv.conf
 ```
 
-### CPU 정보
+### EX1-4) '/etc' 디렉터리에서 확장자가 '_config'인 경로 검색
 
 ```bash
-lscpu               # CPU 아키텍처, 코어 수, 소켓 수 등
-nproc               # 사용 가능한 CPU 코어 수
-cat /proc/cpuinfo   # 상세 CPU 정보
+[root@Server-A ~]# find  /etc/  -name  *_config
+/etc/ssh/ssh_config
+/etc/ssh/sshd_config
 ```
 
----
-
-## 네트워크 상태 확인 (ip)
+### EX1-5) 파일만 또는 디렉터리만 검색 (-type 옵션)
 
 ```bash
-ip addr             # IP 주소 / 인터페이스 상태 (ifconfig 대체)
-ip addr show ens160 # 특정 인터페이스만
-ip link show        # 인터페이스 링크 상태
-ip route            # 라우팅 테이블 (route -n 대체)
-ip route show default   # 기본 게이트웨이 확인
-ip neigh            # ARP 캐시 (arp -n 대체)
+# 파일만 검색 (-type f)
+[root@Server-A ~]# find  /etc/  -name  b*  -type f
+/etc/logrotate.d/btmp
+/etc/logrotate.d/bootlog
+/etc/bash_completion.d/bpftool
+/etc/bindresvport.blacklist
+/etc/bashrc
+/etc/profile.d/bash_completion.sh
+/etc/selinux/targeted/booleans.subs_dist
+/etc/sane.d/bh.conf
+/etc/libibverbs.d/bnxt_re.driver
+/etc/brltty/Input/al/bc-etouch.kti
+/etc/brltty/Input/al/bc-smartpad.kti
+~~~~~~~~~~~~  중간 생략 ~~~~~~~~~~~~
+
+# 디렉터리만 검색 (-type d)
+[root@Server-A ~]# find  /etc/  -name  b*  -type d
+/etc/crypto-policies/back-ends
+/etc/bash_completion.d
+/etc/pki/ca-trust/source/blocklist
+/etc/lvm/backup
+/etc/systemd/system/bluetooth.target.wants
+/etc/systemd/system/basic.target.wants
+/etc/systemd/user/basic.target.wants
+/etc/binfmt.d
+/etc/bluetooth
+/etc/wireplumber/bluetooth.lua.d
+/etc/brltty
+/etc/brltty/Input/ba
+/etc/brltty/Input/bd
 ```
 
-```bash
-# 네트워크 연결 테스트
-ping -c 4 8.8.8.8           # ICMP 연결 확인 (4회)
-ping -c 4 google.com        # DNS 해석 + 연결 확인
-traceroute 8.8.8.8          # 경로 추적
-tracepath 8.8.8.8           # traceroute 대체 (root 불필요)
+### EX1-6) IP 설정 파일 검색
 
-# HTTP 응답 확인
-curl -I http://localhost     # HTTP 헤더만 확인
-curl -v http://localhost     # 상세 요청/응답
-curl http://localhost/index.html
-wget -q -O /dev/null http://localhost   # 다운로드 없이 응답 확인
+```bash
+[root@Server-A ~]# find  /etc  -name ens160.nmconnection
+/etc/NetworkManager/system-connections/ens160.nmconnection
+
+[root@Server-A ~]# find  /etc  -name ens160*
+/etc/NetworkManager/system-connections/ens160.nmconnection
 ```
 
----
-
-## 방화벽 상태 확인 (firewall-cmd)
+### EX2-1) 특정 파일보다 최신인 파일 검색 (-newer 옵션)
 
 ```bash
-firewall-cmd --state                    # 방화벽 실행 상태
-firewall-cmd --list-all                 # 현재 zone 전체 규칙
-firewall-cmd --list-services            # 허용된 서비스 목록
-firewall-cmd --list-ports               # 허용된 포트 목록
-firewall-cmd --get-active-zones         # 활성 zone 확인
+# '/etc' 디렉터리내에서 'aliases' 파일이 생성된 이후에 만들어진 파일 또는 디렉터리를 검색
+[root@Server-A ~]# find  /etc/  -newer  /etc/aliases
 
-# 포트/서비스 추가 (--permanent: 영구 적용, 이후 --reload 필요)
-firewall-cmd --permanent --add-service=http
-firewall-cmd --permanent --add-port=3306/tcp
-firewall-cmd --reload
+# 파일만 검색
+[root@Server-A ~]# find  /etc/ -type f  -newer  /etc/aliases
+
+# 디렉터리만 검색
+[root@Server-A ~]# find  /etc/ -type d  -newer  /etc/aliases
 ```
 
----
-
-## SELinux 상태 확인
+### EX2-4) 특정 날짜 이후 생성된 파일 검색 (-newermt 옵션)
 
 ```bash
-getenforce          # Enforcing / Permissive / Disabled 출력
-sestatus            # SELinux 상태 상세 정보
-sestatus -v         # 더 자세한 정보
+[root@Server-A ~]# mkdir /backup2/rootDir
+[root@Server-A ~]# touch /backup2/rootFile
 
-# 임시 변경 (재부팅 후 원래대로)
-setenforce 0        # Permissive 모드로 (로그만, 차단 안 함)
-setenforce 1        # Enforcing 모드로 복귀
+[root@Server-A ~]# ls -l /backup2
+합계 24
+drwxr-xr-x 4 root root   31  7월  3 17:32 dconf
+drwxr-xr-x 3 root root   38  7월  3 17:32 fonts
+-rw-r--r-- 1 root root  521  7월  3 17:32 fstab
+drwxr-xr-x 4 root root   64  7월  3 17:32 fwupd
+-rw-r--r-- 1 root root  158  7월  3 17:32 hosts
+drwxr-xr-x 2 root root   52  7월  3 17:32 iscsi
+-rw-r--r-- 1 root root   20  7월  3 17:32 issue
+drwxr-xr-x 4 root root   33  7월  3 17:32 kdump
+drwxr-xr-x 2 root root   35  7월  3 17:32 libnl
+-rw-r--r-- 1 root root  111  7월  3 17:32 magic
+drwxr-xr-x 2 root root 4096  7월  3 17:32 pam.d
+drwxr-xr-x 2 root root   25  7월  3 17:32 pulse
+drwxr-xr-x 2 root root    6  7월  6 15:35 rootDir
+-rw-r--r-- 1 root root    0  7월  6 15:35 rootFile
+-rw-r--r-- 1 root root 4017  7월  3 17:32 vimrc
 
-# 영구 변경: /etc/selinux/config 에서 SELINUX= 값 수정
+[root@Server-A ~]# find  /backup2/  -newermt "2026-07-05"
+/backup2/
+/backup2/rootDir
+/backup2/rootFile
 ```
 
----
-
-## 부팅 / 하드웨어 정보
+### EX2-5) 특정 파일 이후에 만들어진 파일 또는 디렉터리 검색
 
 ```bash
-# 시스템 정보
-uname -r            # 커널 버전
-uname -a            # 전체 시스템 정보
-hostnamectl         # 호스트명, OS, 커널 버전 한 번에
-cat /etc/os-release # OS 버전 상세
-
-# 하드웨어 정보
-lsblk               # 블록 장치(디스크/파티션) 트리 구조
-lsblk -f            # 파일시스템 포함
-lspci               # PCI 장치 목록 (그래픽카드, NIC 등)
-lsusb               # USB 장치 목록
-dmidecode -t memory # 메모리 슬롯/용량 정보 (root 필요)
-
-# 부팅 메시지
-dmesg               # 커널 링 버퍼 메시지 전체
-dmesg | tail -20    # 최근 20줄
-dmesg | grep -i error   # 에러 메시지 필터
-dmesg -T            # 타임스탬프 포함
-```
-
----
-
-## 포트 점유 확인 — 종합 패턴
-
-특정 포트가 열려 있는지, 어떤 프로세스가 사용 중인지 확인하는 실무 패턴.
-
-```bash
-# MySQL(3306) 예시 — 세 가지 방법 중 하나 사용
-netstat -lntp | grep :3306
-ss -lntp | grep :3306
-lsof -i :3306
-
-# HTTP(80)
-netstat -lntp | grep :80
-ss -tulnp | grep :80
-
-# 모든 리스닝 포트 한 번에
-ss -lntp
-netstat -lntp
-
-# 프로세스명으로 포트 확인
-ss -lntp | grep mysqld
-ss -lntp | grep httpd
-ss -lntp | grep sshd
+[root@Server-A ~]# find  /home/guest/  -newer /home/guest/newfile3
+/home/guest/
+/home/guest/a
+/home/guest/b
+/home/guest/c
+/home/guest/testfile
 ```

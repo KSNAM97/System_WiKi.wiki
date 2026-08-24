@@ -1,99 +1,238 @@
-# Docker 07 - YAML 문법 & Docker Compose
+# Docker 07 — YAML 문법 & Docker Compose
 
-> YAML 데이터 표현 형식과 Docker Compose 멀티 컨테이너 관리
+## 언제/왜 쓰는가 — 실무 활용 개요
 
----
+| 상황 | 활용 |
+|------|------|
+| 다중 컨테이너 한 번에 실행 | `docker compose up -d` |
+| 서비스 의존성 관리 | `depends_on` 으로 DB 먼저 실행 후 웹 실행 |
+| 환경변수 관리 | `environment:` 섹션에 DB 패스워드 등 설정 |
+| 빌드 + 실행 통합 | `build:` + `image:` 함께 사용 |
+| 리버스 프록시 구성 | nginx proxy → app1, app2 라우팅 |
+| 로드밸런싱 | `upstream backend` + round-robin |
+| YAML 앵커 재사용 | `&name`, `*name`, `<<: *name` |
 
-## YAML 기초
-
-YAML = **YAML Ain't Markup Language**  
-사람이 읽기 쉬운 데이터 표현 형식
-
-| 사용처 | 파일명 |
-|--------|--------|
-| Docker Compose | `docker-compose.yml` |
-| Kubernetes | `deployment.yaml`, `service.yaml` |
-| Ansible | `site.yml` |
-| GitHub Actions | `.github/workflows/*.yml` |
-
-### 3가지 핵심 규칙
-
-1. **들여쓰기**로 부모-자식 구조를 표현 (공백 2칸 또는 4칸, 탭 금지)
-2. **탭(Tab) 사용 금지** — 공백(Space)만 사용
-3. **`key: value`** 형식으로 작성
+**핵심 시나리오**
+- `docker-compose.yaml`에 서비스 정의 → `compose up`으로 전체 스택 실행
+- 앵커(`&`)/별칭(`*`)으로 반복 설정을 DRY하게 관리
+- 리버스 프록시 nginx가 app1/app2 앞단에서 라우팅 또는 로드밸런싱
 
 ---
 
-## YAML 데이터 타입
+# YAML 문법
 
-### 스칼라 (scalar)
+## YAML의 문법
+
+- YAML = YAML Ain't Markup Language
+- 사람 눈에 읽기 쉽게 만든 데이터 표현 형식(데이터를 적는 규칙)이다.
+
+어디에 쓰이는가
+- Docker Compose : `docker-compose.yml`
+- Kubernetes 설정 : `deployment.yaml`, `service.yaml` 등
+- Ansible 플레이북 : `site.yml`
+- GitHub Actions : `.github/workflows/*.yml`
+- 여러 웹/백엔드 프레임워크 설정 파일
+
+### YAML의 가장 중요한 3가지 규칙
+
+**1) 들여쓰기로 구조를 표현한다.**
+- 들여쓰기 = 상하관계(부모-자식 구조)를 의미한다.
+- 같은 깊이는 같은 칸 수로 들여쓴다.
+- 일반적으로 공백 2칸 또는 4칸을 많이 사용 (혼합하면 안 됨)
 
 ```yaml
-# 문자열
+server:
+  host: localhost
+  port: 8080
+```
+
+- `server` : 최상위 키
+- `host`, `port`는 server의 자식 (들여쓰기 되어 있다.)
+
+**2) 탭(tab) 사용 금지, 공백(space)만 사용**
+- YAML은 탭 대신 공백으로 들여쓰기 해야 한다.
+- 탭이 섞여 있으면 파서가 에러 내는 경우가 많다.
+
+**3) key: value 형식으로 작성**
+- 기본 형태는 "키: 값"의 형태이다.
+- key를 사용해서 value를 호출한다.
+- YAML의 핵심 구조(key: value)는 Python의 dict, Java의 Map과 거의 동일하다.
+
+---
+
+## YAML에서 쓰이는 데이터 타입
+
+- YAML도 결국 데이터 표현이기 때문에 데이터 종류(타입)를 이해해야 한다.
+- 크게 3가지로 보면 된다.
+  - 스칼라(scalar) : 한 줄짜리 값
+  - 맵(map, 딕셔너리) : key: value 묶음
+  - 리스트(list, 배열) : 여러 값을 순서대로 나열
+
+### 스칼라(scalar) 값
+
+- YAML에서 값 하나로 표현되는 데이터를 말한다.
+- 리스트도 아니고, 여러 개의 키:값이 묶인 맵(map)도 아니라 단일 값을 의미한다.
+- 대표적인 스칼라 타입은 다음 네 가지이다. : 문자열(string), 숫자(number), 불리언(boolean), null
+
+**문자열(string)**
+- 문자 그대로 텍스트(text) 형태의 값이다.
+- 문자, 기호, 공백 등을 모두 포함한다.
+- 이름, 경로, 문장, 설정값 등이 문자열일 때 사용한다.
+
+```yaml
 message: hello world
+user: guest
 path: /var/www/html
+```
 
-# 숫자
+**숫자(number)**
+- 정수 또는 실수 형태의 값이다.
+- 따옴표가 없으면 YAML은 숫자로 인식한다.
+
+```yaml
 port: 8080
-pi: 3.14
+max_retries: 3
+pi_approx: 3.14
+```
 
-# 불리언
+**불리언(boolean)**
+- `true` 또는 `false` 값을 의미한다.
+- 기능 on/off, 조건이 필요한 설정 등에 사용된다.
+
+```yaml
 debug: true
 enabled: false
+```
 
-# null
+**null 값**
+- 값이 '없다'라는 의미이다.
+- YAML에서는 `null`, `~`, 비워둔 값 모두 null로 해석된다.
+
+```yaml
 description: null
 another: ~
 ```
 
-> 특수문자(`:`, `#`)가 포함된 문자열은 따옴표로 감싸기:  
-> `title: "YAML: beginner guide"`
+- null과 ~ 둘 다 값이 없음을 의미한다.
 
-### 맵 (map / 딕셔너리)
+문자열에서 따옴표는 생략해도 되지만 특수 문자(공백이 앞에 온다든지, `:`, `#`가 포함된다든지)가 애매하면 따옴표로 감싸는 게 안전하다.
+
+```yaml
+title: "YAML: beginner guide"
+note: "앞 공백은 '  이렇게 ' 표현"
+```
+
+---
+
+### 맵(map, 딕셔너리)
+
+- 맵은 키-값 쌍을 모아놓은 것이다.
+- JSON의 객체(Object)와 같은 개념이다.
 
 ```yaml
 server:
   host: localhost
   port: 8080
   debug: true
-
-# 한 줄 표기 (실무에서는 비권장)
-server: { host: localhost, port: 8080 }
 ```
 
-### 리스트 (list / 배열)
+- 최상위에 `server`라는 키가 있고
+- `server`의 값은 다시 맵이다.
+- 그 맵 안에 `host`, `port`, `debug`라는 키가 있다.
+- 한 줄에 쓰는 방법도 있다 : `server: { host: localhost, port: 8080, debug: true }`
+- 하지만 실무에서는 거의 사용하지 않는다. (여러 줄 + 들여쓰기 방식 사용)
+
+---
+
+### 리스트(list, 배열)
+
+- 리스트는 순서가 있는 값들의 모음이다.
+- YAML에서는 하이픈(`-`), `[]`으로 표현한다.
 
 ```yaml
 fruits:
   - apple
   - banana
   - orange
-
-# 한 줄 표기
-fruits: [apple, banana, orange]
 ```
+
+- `fruits`라는 키가 있고
+- 그 값은 리스트이고 리스트 안에 apple, banana, orange라는 3개의 요소가 있다.
+- 한 줄에 쓰는 방법 : `fruits: [apple, banana, orange]`
 
 ---
 
-## 여러 줄 문자열
+## 줄바꿈과 여러 줄 문자열 쓰기
+
+- 설명 문장이나 SQL, 스크립트, HTML 등 여러 줄 문자열을 YAML 안에 넣어야 할 때가 많다.
+- 이때 자주 쓰는 문법이 두 가지 있다.
+
+### 리터럴 스타일(literal style, "|")
+
+- `|` 문자를 사용하면 줄바꿈을 그대로 유지한 문자열을 만든다.
+- 즉, YAML에서 보이는 줄바꿈이 값에도 그대로 포함된다.
 
 ```yaml
-# | : 줄바꿈 그대로 유지 (리터럴)
 description: |
-  첫 번째 줄
-  두 번째 줄
-  세 번째 줄
+이 서비스는 테스트용 웹 서버입니다.
+두 번째 줄입니다.
+세 번째 줄입니다.
+```
 
-# > : 줄바꿈을 공백으로 변환 (접힌)
+이 구조는 프로그램에서 읽으면 아래와 같은 실제 문자열이 된다.
+```
+이 서비스는 테스트용 웹 서버입니다.
+두 번째 줄입니다.
+세 번째 줄입니다.
+```
+
+### 접힌 스타일(folded style, ">")
+
+- 이 값은 프로그램에서 읽으면 줄바꿈이 공백으로 변환된 하나의 긴 문자열이 된다.
+- 즉, YAML에서는 여러 줄로 작성돼도 실제로는 한 줄 문자열처럼 연결된다.
+
+```yaml
 message: >
-  이 문장은 여러 줄로
-  작성되지만 실제로는
-  한 줄 문자열이 됩니다.
+  이 문장은 YAML 파일에서
+  여러 줄로 써 있지만,
+  실제로는 한 줄 문자열처럼
+  합쳐집니다.
+```
+
+이 값은 프로그램에서 읽으면
+```
+이 문장은 YAML 파일에서 여러 줄로 써 있지만, 실제로는 한 줄 문자열처럼 합쳐집니다.
+```
+이런 식으로 중간 줄바꿈이 공백으로 바뀐다.
+
+---
+
+## 주석(comment)
+
+- 주석은 `#` 기호로 시작한다.
+- 한 줄 전체를 주석으로 써도 되고 값 뒤에 붙여도 된다.
+- 이후의 내용은 파서가 무시한다.
+
+```yaml
+server:
+  host: localhost    # 개발 환경에서는 localhost 사용
+  port: 8080         # 기본 포트
 ```
 
 ---
 
-## 앵커(`&`)와 별칭(`*`) — 설정 재사용
+## 앵커(&)와 별칭(*)
+
+- YAML에서 반복되는 설정을 다시 쓰지 않고 재사용하기 위한 기능이다.
+- Docker Compose, Kubernetes에서 자주 사용된다.
+
+| 기호 | 의미 |
+|------|------|
+| `&name` | 앵커(anchor) — 특정 블록에 이름을 붙이는 것 |
+| `*name` | 별칭(alias) — 앵커로 붙여둔 내용을 다시 가져오는 것 |
+| `<<: *name` | 앵커로 저장해둔 맵(map) 내용을 그대로 가져와 현재 위치에 합치는 것 |
+
+### 예제1)
 
 ```yaml
 default-env: &common-env
@@ -102,7 +241,7 @@ default-env: &common-env
 
 dev:
   environment:
-    <<: *common-env   # common-env 내용 병합
+    <<: *common-env
     MODE: dev
 
 prod:
@@ -111,153 +250,330 @@ prod:
     MODE: prod
 ```
 
-| 기호 | 의미 |
-|------|------|
-| `&name` | 앵커 — 특정 블록에 이름 부여 |
-| `*name` | 별칭 — 앵커 블록 참조 |
-| `<<: *name` | 앵커 블록 내용을 현재 위치에 병합 |
+YAML이 실제로 해석하는 최종 결과
+```yaml
+default-env:
+  DB_HOST: db.example.com
+  DB_PORT: 3306
 
----
+dev:
+  environment:
+    DB_HOST: db.example.com
+    DB_PORT: 3306
+    MODE: dev
 
-## Docker Compose
+prod:
+  environment:
+    DB_HOST: db.example.com
+    DB_PORT: 3306
+    MODE: prod
+```
 
-여러 컨테이너를 하나의 `docker-compose.yaml` 파일로 정의하고 **한 번에 실행/관리**.
+### 예제2)
 
-### 주요 옵션
+```yaml
+default-env: &default-env
+  SPRING_PROFILES_ACTIVE: dev
+  LOG_LEVEL: INFO
 
-| 옵션 | 설명 |
-|------|------|
-| `version` | Compose 파일 문법 버전 (최신 Compose에서는 생략 가능) |
-| `services` | 실행할 컨테이너 목록 |
-| `build` | Dockerfile로 이미지 빌드 |
-| `image` | 이미 존재하는 이미지 사용 |
-| `command` | 컨테이너 시작 시 실행 명령 (Dockerfile CMD 덮어쓰기) |
-| `ports` | 포트 포워딩 (`호스트:컨테이너`) |
-| `expose` | 컨테이너 간 내부 포트 공개 (외부 미노출) |
-| `volumes` | 볼륨/바인드 마운트 |
-| `environment` | 환경변수 |
-| `restart` | 재시작 정책 |
-| `depends_on` | 실행 순서 지정 |
-| `networks` | 연결할 네트워크 |
+app1:
+  environment:
+    <<: *default-env
+    APP_NAME: app1
 
-### restart 정책
+app2:
+  environment:
+    <<: *default-env
+    APP_NAME: app2
+```
 
-| 값 | 동작 |
-|----|------|
-| `no` | 재시작 없음 (기본) |
-| `always` | 항상 재시작 |
-| `on-failure` | 비정상 종료 시만 재시작 |
-| `unless-stopped` | 사용자가 직접 stop 하지 않으면 재시작 |
+YAML이 실제로 해석하는 최종 결과
+```yaml
+app1:
+  environment:
+    SPRING_PROFILES_ACTIVE: dev
+    LOG_LEVEL: INFO
+    APP_NAME: app1
 
----
-
-## docker-compose 명령
-
-```bash
-# Compose 파일 문법 확인
-docker compose config
-
-# 컨테이너 생성 및 시작
-docker compose up -d
-
-# 다른 파일명 사용
-docker compose -f docker-compose-httpd.yaml up -d
-
-# 이미지 빌드 후 실행
-docker compose up -d --build
-
-# 실행 중인 서비스 목록
-docker compose ps
-
-# 프로젝트 목록
-docker compose ls
-
-# 로그 확인
-docker compose logs
-docker compose logs web        # 특정 서비스
-
-# 중지
-docker compose stop
-
-# 중지 + 삭제 (컨테이너 + 네트워크)
-docker compose down
-
-# 볼륨까지 삭제
-docker compose down -v
-
-# 특정 서비스에 명령 실행
-docker compose run 서비스이름 명령어
-
-# 서비스 스케일 조정
-docker compose scale 서비스이름=개수
+app2:
+  environment:
+    SPRING_PROFILES_ACTIVE: dev
+    LOG_LEVEL: INFO
+    APP_NAME: app2
 ```
 
 ---
 
-## 실습 예제
+# Docker Compose
 
-### nginx 1개
+## Docker Compose 개요
 
-```yaml
+- Docker Compose는 여러 개의 컨테이너를 한 파일(`docker-compose.yaml`)로 정의하고 한 번에 실행·중지·관리하는 도구이다.
+- `docker run` 명령을 여러 번 실행하는 대신 하나의 YAML 파일로 전체 스택을 정의한다.
+
+### 주요 옵션 (docker-compose.yaml)
+
+| 옵션 | 설명 |
+|------|------|
+| `version` | Compose 파일 포맷 버전 |
+| `services` | 실행할 컨테이너(서비스)들을 정의하는 블록 |
+| `build` | 이미지를 빌드할 Dockerfile 위치 지정 |
+| `image` | 사용할 도커 이미지 이름 |
+| `command` | 컨테이너 실행 시 기본 CMD를 덮어쓸 명령어 |
+| `ports` | 호스트:컨테이너 포트 바인딩 |
+| `expose` | 컨테이너 내부에서만 사용하는 포트 (외부 노출 X) |
+| `volumes` | 볼륨 또는 바인드 마운트 설정 |
+| `environment` | 환경 변수 설정 |
+| `restart` | 재시작 정책 (no, always, on-failure, unless-stopped) |
+| `depends_on` | 서비스 시작 순서 의존성 |
+| `networks` | 사용자 정의 네트워크 연결 |
+
+### Compose 명령어
+
+| 명령어 | 설명 |
+|--------|------|
+| `docker compose up -d` | 컨테이너 백그라운드 실행 |
+| `docker compose down` | 컨테이너 중지 및 제거 |
+| `docker compose ps` | 실행 중인 서비스 목록 |
+| `docker compose logs` | 서비스 로그 확인 |
+| `docker compose config` | 최종 설정 내용 확인 |
+| `docker compose build` | 이미지 빌드 |
+| `docker compose ls` | 전체 Compose 프로젝트 목록 |
+
+### 설치
+
+```bash
+sudo dnf install -y docker-compose-plugin
+```
+
+---
+
+## step1: nginx 단일 컨테이너
+
+```bash
+[guest@Server-A ~]$ mkdir -p /compose-lab/step1-nginx
+[guest@Server-A ~]$ cd /compose-lab/step1-nginx
+
+
+[guest@Server-A step1-nginx]$ vi docker-compose.yaml
 services:
   web:
     image: nginx:latest
     container_name: step1-nginx
     ports:
-      - "8080:80"
+      - "80:80"
+
+:wq
+
+
+[guest@Server-A step1-nginx]$ docker  compose  up  -d
+[+] Running 2/2
+ ✔ Network step1-nginx_default      Created   0.1s
+ ✔ Container step1-nginx            Started   0.3s
+
+
+[guest@Server-A step1-nginx]$ docker  compose  ps
+NAME          IMAGE          COMMAND                   SERVICE   CREATED          STATUS          PORTS
+step1-nginx   nginx:latest   "/docker-entrypoint.…"   web       11 seconds ago   Up 10 seconds   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+
+
+[guest@Server-A step1-nginx]$ docker  compose  down
+[+] Running 2/2
+ ✔ Container step1-nginx            Removed   0.3s
+ ✔ Network step1-nginx_default      Removed   0.1s
 ```
 
-### httpd + 볼륨 바인드 마운트
+## step1: httpd 단일 컨테이너
 
-```yaml
-services:
-  web-httpd:
-    image: httpd:latest
-    container_name: myweb_httpd
-    ports:
-      - "8080:80"
-    volumes:
-      - ./index.html:/usr/local/apache2/htdocs/index.html:ro
-```
+```bash
+[guest@Server-A ~]$ mkdir -p /compose-lab/step1-httpd
+[guest@Server-A ~]$ cd /compose-lab/step1-httpd
 
-### MySQL Named Volume
 
-```yaml
+[guest@Server-A step1-httpd]$ vi docker-compose.yaml
 services:
   web:
-    image: mysql:8.0
-    container_name: mysql_db
+    image: httpd:latest
+    container_name: step1-httpd
     ports:
-      - "3307:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: "1234"
-      MYSQL_DATABASE: "sampledb"
-      MYSQL_USER: "testuser"
-      MYSQL_PASSWORD: "test1234"
-    volumes:
-      - dbdata:/var/lib/mysql
+      - "8080:80"
 
-volumes:
-  dbdata:
+:wq
+
+
+[guest@Server-A step1-httpd]$ docker  compose  up  -d
+[+] Running 2/2
+ ✔ Network step1-httpd_default      Created   0.1s
+ ✔ Container step1-httpd            Started   0.3s
+
+
+[guest@Server-A step1-httpd]$ docker  compose  ps
+NAME          IMAGE          COMMAND              SERVICE   CREATED         STATUS         PORTS
+step1-httpd   httpd:latest   "httpd-foreground"   web       5 seconds ago   Up 5 seconds   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+
+
+[guest@Server-A step1-httpd]$ docker  compose  down
 ```
 
-> Named Volume 기본 이름: `프로젝트이름_볼륨이름`  
-> (예: 디렉터리가 `step1-mysql-pull`이면 → `step1-mysql-pull_dbdata`)
+## step1: MySQL Pull
 
-### MySQL + phpMyAdmin
+```bash
+[guest@Server-A ~]$ mkdir -p /compose-lab/step1-mysql-pull
+[guest@Server-A ~]$ cd /compose-lab/step1-mysql-pull
 
-```yaml
+
+[guest@Server-A step1-mysql-pull]$ vi docker-compose.yaml
+services:
+  db:
+    image: mysql:8.0
+    container_name: step1-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: testdb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mydata:/var/lib/mysql
+
+volumes:
+  mydata:
+
+:wq
+
+
+[guest@Server-A step1-mysql-pull]$ docker  compose  up  -d
+[+] Running 3/3
+ ✔ Network step1-mysql-pull_default   Created   0.1s
+ ✔ Volume "step1-mysql-pull_mydata"   Created   0.0s
+ ✔ Container step1-mysql              Started   0.6s
+
+
+[guest@Server-A step1-mysql-pull]$ docker  compose  ps
+NAME          IMAGE       COMMAND                   SERVICE   CREATED         STATUS         PORTS
+step1-mysql   mysql:8.0   "docker-entrypoint.s…"   db        5 seconds ago   Up 4 seconds   0.0.0.0:3306->3306/tcp, 33060/tcp
+
+
+[guest@Server-A step1-mysql-pull]$ docker  compose  down
+```
+
+## step1: nginx with Dockerfile + build
+
+```bash
+[guest@Server-A ~]$ mkdir -p /compose-lab/step1-nginx-build
+[guest@Server-A ~]$ cd /compose-lab/step1-nginx-build
+
+
+# Dockerfile 작성
+[guest@Server-A step1-nginx-build]$ vi Dockerfile
+FROM nginx:latest
+COPY index.html /usr/share/nginx/html/index.html
+
+:wq
+
+
+# index.html 작성
+[guest@Server-A step1-nginx-build]$ vi index.html
+<h1>Hello Docker Compose!</h1>
+<p>Step1 with Custom Dockerfile</p>
+
+:wq
+
+
+# docker-compose.yaml 작성
+[guest@Server-A step1-nginx-build]$ vi docker-compose.yaml
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: step1-custom-nginx:latest
+    container_name: step1-build-nginx
+    ports:
+      - "80:80"
+
+:wq
+
+
+[guest@Server-A step1-nginx-build]$ docker  compose  up  -d
+[+] Building 0.1s (7/7) FINISHED
+ => [web 1/2] FROM docker.io/library/nginx:latest
+ => [web 2/2] COPY index.html /usr/share/nginx/html/index.html
+ => exporting to image
+ ✔ Network step1-nginx-build_default   Created
+ ✔ Container step1-build-nginx          Started
+
+
+[guest@Server-A step1-nginx-build]$ docker  compose  ps
+NAME                IMAGE                      COMMAND                   SERVICE   CREATED         STATUS         PORTS
+step1-build-nginx   step1-custom-nginx:latest  "/docker-entrypoint.…"   web       4 seconds ago   Up 3 seconds   0.0.0.0:80->80/tcp
+
+
+[guest@Server-A step1-nginx-build]$ docker  compose  down
+```
+
+---
+
+## step2: nginx 2개 컨테이너
+
+```bash
+[guest@Server-A ~]$ mkdir -p /compose-lab/step2-2nginx
+[guest@Server-A ~]$ cd /compose-lab/step2-2nginx
+
+
+[guest@Server-A step2-2nginx]$ vi docker-compose.yaml
+services:
+  web1:
+    image: nginx:latest
+    container_name: step2-nginx1
+    ports:
+      - "8081:80"
+
+  web2:
+    image: nginx:latest
+    container_name: step2-nginx2
+    ports:
+      - "8082:80"
+
+:wq
+
+
+[guest@Server-A step2-2nginx]$ docker  compose  up  -d
+[+] Running 3/3
+ ✔ Network step2-2nginx_default   Created   0.1s
+ ✔ Container step2-nginx1          Started   0.3s
+ ✔ Container step2-nginx2          Started   0.3s
+
+
+[guest@Server-A step2-2nginx]$ docker  compose  ps
+NAME           IMAGE          COMMAND                   SERVICE   CREATED         STATUS         PORTS
+step2-nginx1   nginx:latest   "/docker-entrypoint.…"   web1      4 seconds ago   Up 4 seconds   0.0.0.0:8081->80/tcp
+step2-nginx2   nginx:latest   "/docker-entrypoint.…"   web2      4 seconds ago   Up 4 seconds   0.0.0.0:8082->80/tcp
+
+
+[guest@Server-A step2-2nginx]$ docker  compose  down
+```
+
+---
+
+## step2: MySQL + phpMyAdmin 2-container
+
+```bash
+[guest@Server-A ~]$ mkdir -p /compose-lab/mysql-pma
+[guest@Server-A ~]$ cd /compose-lab/mysql-pma
+
+
+[guest@Server-A mysql-pma]$ vi docker-compose.yaml
 services:
   db:
     image: mysql:8.0
     container_name: step2-mysql-db
     environment:
-      MYSQL_ROOT_PASSWORD: "admin1234"
-      MYSQL_DATABASE: "sampledb"
-    ports:
-      - "3308:3306"
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: sampledb
     volumes:
       - mydbdata:/var/lib/mysql
+    ports:
+      - "3308:3306"
 
   pma:
     image: phpmyadmin/phpmyadmin:latest
@@ -265,128 +581,266 @@ services:
     environment:
       PMA_HOST: db
       PMA_PORT: 3306
-      PMA_USER: root
-      PMA_PASSWORD: "admin1234"
-    ports:
-      - "8086:80"
     depends_on:
       - db
+    ports:
+      - "8086:80"
 
 volumes:
   mydbdata:
-```
 
-### Dockerfile + Compose 빌드
+:wq
 
-**`dockerfile`** (확장자 없이 소문자, `.` 디렉터리에 위치):
 
-```dockerfile
-FROM  nginx:latest
-ENV  LANG=C.UTF-8
-ENV  LC_ALL=C.UTF-8
-COPY  ./html  /usr/share/nginx/html
-```
-
-```yaml
-services:
-  NginxWeb:
-    build:
-      context: .
-      dockerfile: dockerfile
-    image: mynginx:v1.0
-    container_name: nginx_build
-    ports:
-      - "8080:80"
-```
-
-### 빌드 이미지를 두 서비스가 공유
-
-`web1`이 이미지를 빌드하면 `web2`는 동일 이미지를 `build:` 없이 재사용:
-
-```yaml
-services:
-  web1:
-    build:
-      context: .
-      dockerfile: dockerfile
-    image: mynginx:v12.1
-    container_name: my_nginx_web1
-    ports:
-      - "8088:80"
-
-  web2:
-    image: mynginx:v12.1       # build 없이 위에서 빌드된 이미지 재사용
-    container_name: my_nginx_web2
-    ports:
-      - "8808:80"
-```
-
----
-
-## 사용자 정의 네트워크
-
-```yaml
-networks:
-  webnet:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.28.0.0/16
-          gateway: 172.28.0.1
-
-services:
-  web:
-    image: nginx
-    networks:
-      - webnet
-  db:
-    image: mysql:8.0
-    networks:
-      - webnet
-```
-
-- 같은 네트워크의 컨테이너는 **이름으로 통신 가능** (`ping db`, `$host = "db"`)
-
----
-
-## depends_on + healthcheck (DB 준비 완료 후 실행)
-
-```yaml
+[guest@Server-A mysql-pma]$ docker  compose  config
+name: mysql-pma
 services:
   db:
+    container_name: step2-mysql-db
+    environment:
+      MYSQL_DATABASE: sampledb
+      MYSQL_ROOT_PASSWORD: admin123
     image: mysql:8.0
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  web:
-    image: php:8.2-apache
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 3306
+        published: "3308"
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: mydbdata
+        target: /var/lib/mysql
+  pma:
+    container_name: step2-mysql-pma
     depends_on:
       db:
-        condition: service_healthy
+        condition: service_started
+        required: true
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    image: phpmyadmin/phpmyadmin:latest
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 80
+        published: "8086"
+        protocol: tcp
+networks:
+  default:
+    name: mysql-pma_default
+volumes:
+  mydbdata:
+    name: mysql-pma_mydbdata
+
+
+[guest@Server-A mysql-pma]$ docker  compose  up  -d
+[+] up 26/26
+ ✔ Image phpmyadmin/phpmyadmin:latest Pulled                            13.7s
+ ✔ Network mysql-pma_default          Created                           0.1s
+ ✔ Volume "mysql-pma_mydbdata"        Created                           0.0s
+ ✔ Container step2-mysql-db           Started                           0.2s
+ ✔ Container step2-mysql-pma          Started                           0.3s
+
+
+[guest@Server-A mysql-pma]$ docker  compose  ps
+NAME              IMAGE                         COMMAND                   SERVICE   CREATED         STATUS        PORTS
+step2-mysql-db    mysql:8.0                     "docker-entrypoint.s…"   db        3 seconds ago   Up 3 seconds  33060/tcp, 0.0.0.0:3308->3306/tcp
+step2-mysql-pma   phpmyadmin/phpmyadmin:latest  "/docker-entrypoint.…"   pma       3 seconds ago   Up 3 seconds  0.0.0.0:8086->80/tcp
+
+
+[guest@Server-A mysql-pma]$ docker  exec -it  step2-mysql-db  /bin/bash
+bash-5.1#
+
+bash-5.1# mysql -u root -p
+Enter password:
+Welcome to the MySQL monitor.  Commands end with ; or \g.
+Your MySQL connection id is 86
+Server version: 8.0.46 MySQL Community Server - GPL
+
+mysql>
+
+mysql> SHOW DATABASES;
++--------------------+
+| Database           |
++--------------------+
+| information_schema |
+| mysql              |
+| performance_schema |
+| sampledb           |
+| sys                |
++--------------------+
+5 rows in set (0.00 sec)
+
+mysql>
+
+mysql> USE sampledb;
+Reading table information for completion of table and column names
+Database changed
+
+mysql> SHOW TABLES;
++--------------------+
+| Tables_in_sampledb |
++--------------------+
+| test_table         |
++--------------------+
+1 row in set (0.00 sec)
+
+mysql> select * from test_table;
++----+----------------------+
+| id | msg                  |
++----+----------------------+
+|  1 | hello  phpmysqladmin |
++----+----------------------+
+1 row in set (0.00 sec)
+
+
+[guest@Server-A mysql-pma]$ docker  compose  down
+[+] down 3/3
+ ✔ Container step2-mysql-pma Removed   1.2s
+ ✔ Container step2-mysql-db  Removed   1.5s
+ ✔ Network mysql-pma_default Removed   0.1s
 ```
 
 ---
 
-## Reverse Proxy 구성
+## step3-1: Web Server 2대 + Reverse Proxy
 
-**`app1/dockerfile`**, **`app2/dockerfile`** (각 앱 서버):
+### Reverse Proxy 개념
 
-```dockerfile
+- 리버스 프록시는 클라이언트(사용자) 대신 서버(Nginx)가 백엔드 서버로 요청을 대신 보내주는 구조이다.
+- 사용자 → Proxy Nginx → Nginx(app1)/Nginx(app2) 구조
+- 여기서 사용자는 app1, app2의 IP, 포트, 위치를 전혀 모른다. (모든 요청은 Proxy Nginx에서 처리)
+
+Reverse Proxy가 필요한 이유
+- 여러 서버를 한 도메인 뒤로 숨길 수 있다.
+  - `/app1` → app1 컨테이너
+  - `/app2` → app2 컨테이너
+  - `/api` → API 서버
+  - `/static` → 정적 서버
+  - 사용자는 이것들이 전부 한 서버로 보인다.
+- 보안 강화: 백엔드 서버(app1/app2)의 IP가 외부에 노출되지 않는다.
+- 로드밸런싱 가능: app1, app2를 라운드로빈으로 분배할 수 있다.
+
+### 디렉터리 구성
+
+```bash
+[guest@Server-A ~]$ sudo mkdir -p /compose-lab/step3-1/app1/html
+[guest@Server-A ~]$ sudo mkdir -p /compose-lab/step3-1/app2/html
+[guest@Server-A ~]$ sudo mkdir -p /compose-lab/step3-1/proxy
+
+[guest@Server-A ~]$ cd /compose-lab/step3-1/
+
+[guest@Server-A step3-1]$ ls -l
+합계 0
+drwxr-xr-x 3 root root 18  8월 10 16:47 app1
+drwxr-xr-x 3 root root 18  8월 10 16:47 app2
+drwxr-xr-x 2 root root  6  8월 10 16:47 proxy
+```
+
+파일 위치
+```
+app1
+  /compose-lab/step3-1/app1/html/index.html
+  /compose-lab/step3-1/app1/dockerfile
+
+app2
+  /compose-lab/step3-1/app2/html/index.html
+  /compose-lab/step3-1/app2/dockerfile
+
+proxy
+  /compose-lab/step3-1/proxy/nginx.conf
+```
+
+### app1 HTML + Dockerfile
+
+```bash
+[guest@Server-A step3-1]$ sudo vi /compose-lab/step3-1/app1/html/index.html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>APP1</title>
+</head>
+<body>
+    <h1>THIS IS APP1 SERVER</h1>
+    <p>이 페이지는 app1 컨테이너 이미지 안에 포함된 HTML입니다.</p>
+</body>
+</html>
+
+
+[guest@Server-A step3-1]$ sudo vi /compose-lab/step3-1/app1/dockerfile
 FROM nginx:latest
 COPY ./html  /usr/share/nginx/html
 ```
 
-**`proxy/dockerfile`** (프록시 서버):
+### app2 HTML + Dockerfile
 
-```dockerfile
+```bash
+[guest@Server-A step3-1]$ sudo vi /compose-lab/step3-1/app2/html/index.html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>APP2</title>
+</head>
+<body>
+    <h1>THIS IS APP2 SERVER</h1>
+    <p>이 페이지는 app2 컨테이너 이미지 안에 포함된 HTML입니다.</p>
+</body>
+</html>
+
+
+[guest@Server-A step3-1]$ sudo vi /compose-lab/step3-1/app2/dockerfile
+FROM nginx:latest
+COPY ./html  /usr/share/nginx/html
+```
+
+### reverse proxy 설정 (경로 기반)
+
+```bash
+[root@rocky step3-1]# sudo vi /compose-lab/step3-1/proxy/nginx.conf
+worker_processes 1;    # NGINX가 사용할 워커 프로세스 개수 (일반적으로 CPU 코어 개수와 동일하게 설정)
+
+events {
+    worker_connections 1024;    # 하나의 워커 프로세스가 처리할 최대 연결 개수
+}
+
+http {
+    include  /etc/nginx/mime.types;    # MIME 타입을 정의 (.html --> text/html | .jpg --> image/jpeg)
+    default_type  application/octet-stream;
+    charset utf-8;
+
+    sendfile  on;    # 파일을 빠르게 전송하기위한 sendfile 기능 활성화
+
+    server {
+        listen 80;    # 외부 클라이언트로부터 수신할 포트번호
+
+        location /app1/ {    # EX) 192.168.10.100/app1
+            proxy_pass http://app1/;
+        }
+        location /app2/ {    # EX) 192.168.10.100/app2
+            proxy_pass http://app2/;
+        }
+        location / {
+            return 200 'Use /app1 or /app2';
+        }
+    }
+}
+
+
+[guest@Server-A step3-1]$ sudo vi /compose-lab/step3-1/proxy/dockerfile
 FROM  nginx:latest
 COPY  ./nginx.conf  /etc/nginx/nginx.conf
 ```
 
-```yaml
+### docker-compose.yaml 만들기
+
+```bash
+[root@rocky step3-1]# sudo vi /compose-lab/step3-1/docker-compose.yaml
 services:
   app1:
     build:
@@ -413,42 +867,99 @@ services:
     depends_on:
       - app1
       - app2
+
+:wq
+
+
+[guest@Server-A step3-1]$ docker  compose  config
+name: step3-1
+services:
+  app1:
+    build:
+      context: /compose-lab/step3-1/app1
+      dockerfile: Dockerfile
+    container_name: step3-1-app1
+    image: step3-1-app1
+    networks:
+      default: null
+  app2:
+    build:
+      context: /compose-lab/step3-1/app2
+      dockerfile: Dockerfile
+    container_name: step3-1-app2
+    image: step3-1-app2
+    networks:
+      default: null
+  proxy:
+    build:
+      context: /compose-lab/step3-1/proxy
+      dockerfile: Dockerfile
+    container_name: step3-1-proxy
+    depends_on:
+      app1:
+        condition: service_started
+        required: true
+      app2:
+        condition: service_started
+        required: true
+    image: step3-1-proxy
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 80
+        published: "80"
+        protocol: tcp
+networks:
+  default:
+    name: step3-1_default
+
+
+[guest@Server-A step3-1]$ docker  image  prune -a -f
+# prune : 사용하지 않는 Docker 이미지를 정리하는 명령어
+# -a    : 컨테이너에서 사용하지 않는 모든 이미지 삭제
+# -f    : 삭제 확인 질문 없이 바로 실행
+
+
+[guest@Server-A step3-1]$ docker compose up -d
+ ✔ Network step3-1_default    Created   0.3s
+ ✔ Container step3-1-app2     Started   0.8s
+ ✔ Container step3-1-app1     Started   0.8s
+ ✔ Container step3-1-proxy    Started   1.3s
+
+
+http://192.168.10.100/app1/    # 접속
+http://192.168.10.100/app2/    # 접속
+
+
+guest@Server-B:~$ curl http://localhost/app1/
+<h1>THIS IS APP1 SERVER</h1>
+<p>이 페이지는 app1 컨테이너 이미지 안에 포함된 HTML입니다.</p>
+
+guest@Server-B:~$ curl http://localhost/app2/
+<h1>THIS IS APP2 SERVER</h1>
+<p>이 페이지는 app2 컨테이너 이미지 안에 포함된 HTML입니다.</p>
+
+
+[guest@Server-A step3-1]$ docker compose down
+[+] down 4/4
+ ✔ Container step3-1-proxy Removed   0.2s
+ ✔ Container step3-1-app2  Removed   0.1s
+ ✔ Container step3-1-app1  Removed   0.1s
+ ✔ Network step3-1_default Removed
 ```
 
-**proxy/nginx.conf — 경로 기반 라우팅** (`/app1/` → app1, `/app2/` → app2):
+---
 
-```nginx
-worker_processes 1;
+### proxy 서버 수정 — 라운드 로빈 로드밸런싱
 
-events {
-    worker_connections 1024;
-}
+- app1으로 접속시 = `http://192.168.10.100/app1/`
+- app2으로 접속시 = `http://192.168.10.100/app2/`
+- 각각의 web server로 접속시 uri를 서로 다르게 작성하게 되면 proxy 서버를 사용하는 의미가 없다.
+- proxy 서버 구성시 라운드 로빈 방식을 사용하게 되면 proxy 서버가 각각의 서버로 번갈아 가면서 연결한다.
 
-http {
-    include  /etc/nginx/mime.types;
-    default_type  application/octet-stream;
-    charset utf-8;
-    sendfile  on;
-
-    server {
-        listen 80;
-
-        location /app1/ {
-            proxy_pass http://app1/;
-        }
-        location /app2/ {
-            proxy_pass http://app2/;
-        }
-        location / {
-            return 200 'Use /app1 or /app2';
-        }
-    }
-}
-```
-
-**proxy/nginx.conf — 로드밸런싱** (라운드로빈, 같은 URL로 분산):
-
-```nginx
+```bash
+[root@rocky step3-1]# sudo vi /compose-lab/step3-1/proxy/nginx.conf
 worker_processes 1;
 
 events {
@@ -467,9 +978,6 @@ http {
     upstream backend {
         server app1;
         server app2;
-        # server app1 weight=2;         가중치
-        # least_conn;                   최소 연결 수
-        # ip_hash;                      IP 기반 세션 유지
     }
 
     server {
@@ -480,65 +988,31 @@ http {
         }
     }
 }
+
+
+:wq
 ```
 
----
-
-## deploy 섹션 (Compose v3 Swarm 배포 설정)
-
-`deploy` 섹션은 Docker Swarm 모드에서 서비스 배포 방식을 제어한다. `docker stack deploy` 명령으로 사용한다.
-
-```yaml
-services:
-  web:
-    image: nginx:latest
-    deploy:
-      replicas: 3               # 실행할 컨테이너 수
-      restart_policy:
-        condition: on-failure   # 실패 시만 재시작 (any | none | on-failure)
-        delay: 5s               # 재시작 사이 대기 시간
-        max_attempts: 3         # 최대 재시작 시도 횟수
-      update_config:
-        parallelism: 1          # 한 번에 업데이트할 컨테이너 수
-        delay: 10s              # 업데이트 사이 대기 시간
-        failure_action: rollback  # 실패 시 동작 (continue | rollback | pause)
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 512M
-        reservations:
-          cpus: "0.25"
-          memory: 256M
-      placement:
-        constraints:
-          - node.role == worker  # worker 노드에만 배포
+upstream backend 옵션
+```
+# server web1;                              # 기본 서버 등록
+# server web1 weight=2;                    # 가중치(트래픽 2배 받음)
+# server web1 max_fails=3 fail_timeout=30s; # 3번 실패하면 30초 동안 제외
+#============================================================
+# 로드밸런싱 알고리즘:
+# - 기본: round-robin (순차)
+# - least_conn;    # 연결 수가 가장 적은 서버로 전달
+# - ip_hash;       # 같은 클라이언트 IP는 항상 같은 서버로 보냄(세션 유지)
 ```
 
 ```bash
-# Swarm 초기화
-docker swarm init
+[guest@Server-A step3-1]$ docker  image  prune -a -f
 
-# Stack 배포
-docker stack deploy -c docker-compose.yml myapp
+[guest@Server-A step3-1]$ docker  compose  up  -d
 
-# Stack 서비스 확인
-docker stack services myapp
-docker stack ps myapp
-
-# Stack 삭제
-docker stack rm myapp
-```
-
-> `deploy` 섹션은 `docker-compose up`으로 실행할 때는 무시된다. Swarm 모드(`docker stack deploy`)에서만 적용된다.
-
----
-
-## 이미지 정리
-
-```bash
-# 미사용 이미지 전체 삭제
-docker image prune -a -f
-
-# 미사용 컨테이너/이미지/볼륨/네트워크 전체 정리
-docker system prune -a
+[guest@Server-A step3-1]$ docker  compose  ps
+NAME              IMAGE           COMMAND                   SERVICE   CREATED         STATUS        PORTS
+step3-1-app1      step3-1-app1    "/docker-entrypoint.…"   app1      8 seconds ago   Up 8 seconds  80/tcp
+step3-1-app2      step3-1-app2    "/docker-entrypoint.…"   app2      8 seconds ago   Up 8 seconds  80/tcp
+step3-1-proxy     step3-1-proxy   "/docker-entrypoint.…"   proxy     8 seconds ago   Up 8 seconds  0.0.0.0:80->80/tcp, [::]:80->80/tcp
 ```

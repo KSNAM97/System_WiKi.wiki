@@ -87,3 +87,5 @@
 - [K8s-04. 아키텍처 · Namespace · ResourceQuota](K8s-04-Architecture)
 - [K8s-05. Pod 개념 · livenessProbe](K8s-05-Pod-Concepts)
 - [K8s-06. Controller (RC·RS·Deploy·DS·SS·Job·CronJob)](K8s-06-Controller)
+- [K8s-07. Service (ClusterIP · NodePort · LoadBalancer · ExternalName · Headless)](K8s-07-Service)
+- [K8s-09. Label · Label Selector · Node Label · nodeSelector](K8s-09-Label)
