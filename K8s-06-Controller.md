@@ -3233,3 +3233,1712 @@ spec:
 	또는 (축약형)
 # kubectl delete ds daemonset-nginx
 ```
+
+### DaemonSet 실습 — 생성/롤링업데이트/롤백
+
+```bash
+[root@k8s-master ~]# vi daemonset-nginx.yaml
+```
+```yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: daemonset-nginx
+spec:
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      name: nginx-pod
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx-container
+        image: nginx:1.31
+```
+
+```bash
+[root@k8s-master ~]# kubectl  create  -f  daemonset-nginx.yaml  --dry-run=client
+daemonset.apps/daemonset-nginx created (dry run)
+
+[root@k8s-master ~]# kubectl  create  -f  daemonset-nginx.yaml
+daemonset.apps/daemonset-nginx created
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide
+NAME                    READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+daemonset-nginx-k4bqk   1/1     Running   0          12s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-xc4mg   1/1     Running   0          12s   10.244.2.37   k8s-worker2   <none>            <none>
+```
+
+- 이 상태에서 워커노드 1대가 추가되면 해당 워커 노드에도 해당 pod가 자동으로 생성된다.
+
+```bash
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+
+	# 터미널 2
+[root@k8s-master ~]# kubectl  edit  daemonsets  daemonset-nginx
+# Please edit the object below. Lines beginning with a '#' will be ignored,
+# and an empty file will abort the edit. If an error occurs while saving this file will be
+# reopened with the relevant failures.
+#
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  annotations:
+    deprecated.daemonset.template.generation: "1"
+  creationTimestamp: "2026-08-19T07:01:16Z"
+  generation: 1
+  name: daemonset-nginx
+  namespace: default
+  resourceVersion: "238778"
+  uid: 87489b5f-b630-4780-9f27-101ad790acc6
+
+spec:
+  revisionHistoryLimit: 10		# revision을 10개까지 보관
+  selector:
+    matchLabels:
+      app: web			# app: web 라벨을 갖은 pod를 관리 대상으로 인식
+  template:
+    metadata:
+      labels:
+        app: web			# 해당 pod 생성시 app: web 라벨을 사용
+      name: nginx-pod
+    spec:
+      containers:
+      - image: nginx:1.31		# 해당 pod가 사용할 이미지 (image: nginx:1.31  -->  image: nginx:1.31.1)
+        imagePullPolicy: IfNotPresent
+        name: nginx-container
+        resources: {}
+
+~~~~~~~~~~~~~ 중간 생략 ~~~~~~~~~~~~~
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                    READY   STATUS              RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+daemonset-nginx-k4bqk   1/1     Running             0          2m53s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-xc4mg   1/1     Running             0          2m53s   10.244.2.37   k8s-worker2   <none>            <none>
+
+daemonset-nginx-xc4mg   1/1     Terminating         0          9m31s   10.244.2.37   k8s-worker2   <none>            <none>
+daemonset-nginx-xc4mg   1/1     Terminating         0          9m31s   10.244.2.37   k8s-worker2   <none>            <none>
+daemonset-nginx-xc4mg   0/1     Completed           0          9m31s   10.244.2.37   k8s-worker2   <none>            <none>
+daemonset-nginx-4zkth   0/1     Pending             0          0s      <none>        <none>        <none>            <none>
+daemonset-nginx-4zkth   0/1     Pending             0          0s      <none>        k8s-worker2   <none>            <none>
+daemonset-nginx-4zkth   0/1     ContainerCreating   0          0s      <none>        k8s-worker2   <none>            <none>
+daemonset-nginx-xc4mg   0/1     Completed           0          9m32s   10.244.2.37   k8s-worker2   <none>            <none>
+daemonset-nginx-xc4mg   0/1     Completed           0          9m32s   10.244.2.37   k8s-worker2   <none>            <none>
+daemonset-nginx-4zkth   1/1     Running             0          2s      10.244.2.38   k8s-worker2   <none>            <none>
+daemonset-nginx-k4bqk   1/1     Terminating         0          9m33s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-k4bqk   1/1     Terminating         0          9m33s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-k4bqk   0/1     Completed           0          9m33s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-qsft7   0/1     Pending             0          0s      <none>        <none>        <none>            <none>
+daemonset-nginx-qsft7   0/1     Pending             0          0s      <none>        k8s-worker1   <none>            <none>
+daemonset-nginx-qsft7   0/1     ContainerCreating   0          0s      <none>        k8s-worker1   <none>            <none>
+daemonset-nginx-k4bqk   0/1     Completed           0          9m33s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-k4bqk   0/1     Completed           0          9m33s   10.244.1.54   k8s-worker1   <none>            <none>
+daemonset-nginx-qsft7   1/1     Running             0          1s      10.244.1.55   k8s-worker1   <none>            <none>
+
+[root@k8s-master ~]# kubectl  describe  daemonsets   daemonset-nginx | grep Image
+    Image:         nginx:1.31.1
+
+[root@k8s-master ~]# kubectl  rollout  history  daemonset daemonset-nginx
+daemonset.apps/daemonset-nginx
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+kubectl annotate daemonset daemonset-nginx \
+kubernetes.io/change-cause="nginx 1.31 -> 1.31.1 업데이트" \
+--overwrite
+
+# CHANGE-CAUSE 기록이 확인되지 않는다.
+[root@k8s-master ~]# kubectl  rollout  history  daemonset daemonset-nginx
+daemonset.apps/daemonset-nginx
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+```
+
+- DaemonSet은 Deployment처럼 ReplicaSet으로 이력을 관리하지 않고, ControllerRevision을 사용하여 Revision 이력을 관리한다.
+- ControllerRevision은 DaemonSet의 이전 Pod Template 정보를 저장하는 이력용 리소스이다.
+
+```bash
+	# Daemonset 삭제
+[root@k8s-master ~]# kubectl  delete  daemonsets  daemonset-nginx
+daemonset.apps "daemonset-nginx" deleted from default namespace
+
+	# Daemonset 생성
+[root@k8s-master ~]# kubectl  apply  -f  daemonset-nginx.yaml
+
+	# change-cause 설정
+[root@k8s-master ~]# kubectl annotate daemonset daemonset-nginx \
+kubernetes.io/change-cause="nginx 1.31 --> 1.31.1 업데이트" \
+--overwrite
+daemonset.apps/daemonset-nginx annotated
+
+	# 터미널 2
+[root@k8s-master ~]# kubectl  edit  daemonsets  daemonset-nginx
+~~~~~~~~~~~~~ (동일한 편집: image nginx:1.31 --> nginx:1.31.1) ~~~~~~~~~~~~~
+
+[root@k8s-master ~]# kubectl  rollout  history  daemonset daemonset-nginx
+daemonset.apps/daemonset-nginx
+REVISION  CHANGE-CAUSE
+1         <none>
+2         nginx 1.31 --> 1.31.1 업데이트
+```
+
+- 첫번째 REVISION은 daemonset이 없는 상태에서 daemonset 버전을 설정할 수 없기때문에 버전관리를 할수 없다.
+
+```bash
+	# Daemonset 삭제
+[root@k8s-master ~]# kubectl  delete  daemonsets  daemonset-nginx
+daemonset.apps "daemonset-nginx" deleted from default namespace
+
+[root@k8s-master ~]# vi  daemonset-nginx.yaml
+```
+```yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: daemonset-nginx
+  annotations:					# 추가 설정
+    kubernetes.io/change-cause: "nginx 1.31 첫 배포"	# 추가 설정 (yaml 파일에 버전 관련 설정을 미리 설정)
+spec:
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      name: nginx-pod
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx-container
+        image: nginx:1.31
+```
+
+```bash
+	# Daemonset 생성
+[root@k8s-master ~]# kubectl  apply  -f  daemonset-nginx.yaml
+
+	# 버전 관리 확인
+[root@k8s-master ~]# kubectl  rollout  history  daemonset daemonset-nginx
+daemonset.apps/daemonset-nginx
+REVISION  CHANGE-CAUSE
+1         nginx 1.31 첫 배포
+
+	# 버전 관리 설정
+[root@k8s-master ~]# kubectl annotate daemonset daemonset-nginx \
+kubernetes.io/change-cause="nginx 1.31 --> 1.31.1 업데이트" --overwrite
+daemonset.apps/daemonset-nginx annotated
+
+	# 터미널 2
+[root@k8s-master ~]# kubectl  edit  daemonsets  daemonset-nginx
+~~~~~~~~~~~~~ (image nginx:1.31 --> nginx:1.31.1) ~~~~~~~~~~~~~
+
+	# 버전 관리 확인
+[root@k8s-master ~]# kubectl  rollout  history  daemonset daemonset-nginx
+daemonset.apps/daemonset-nginx
+REVISION  CHANGE-CAUSE
+1         nginx 1.31 첫 배포
+2         nginx 1.31 --> 1.31.1 업데이트
+
+	# 현재 사용하는 이미지 확인
+[root@k8s-master ~]# kubectl  describe  daemonsets  daemonset-nginx  | grep Image
+    Image:         nginx:1.31.1
+```
+
+### DaemonSet Rollback 확인
+
+```bash
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                    READY   STATUS    RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+daemonset-nginx-79mdq   1/1     Running   0          9m36s   10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-7z8sj   1/1     Running   0          9m38s   10.244.1.62   k8s-worker1   <none>            <none>
+
+	# 터미널 2  (이전 버전의 이미지로 롤백)
+[root@k8s-master ~]# kubectl  rollout  undo  daemonset  daemonset-nginx
+
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                    READY   STATUS              RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+daemonset-nginx-79mdq   1/1     Running             0          9m36s   10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-7z8sj   1/1     Running             0          9m38s   10.244.1.62   k8s-worker1   <none>            <none>
+daemonset-nginx-79mdq   1/1     Terminating         0          11m     10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-79mdq   1/1     Terminating         0          11m     10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-79mdq   0/1     Completed           0          11m     10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-mhfld   0/1     Pending             0          0s      <none>        <none>        <none>            <none>
+daemonset-nginx-mhfld   0/1     Pending             0          0s      <none>        k8s-worker2   <none>            <none>
+daemonset-nginx-mhfld   0/1     ContainerCreating   0          0s      <none>        k8s-worker2   <none>            <none>
+daemonset-nginx-mhfld   1/1     Running             0          0s      10.244.2.46   k8s-worker2   <none>            <none>
+daemonset-nginx-7z8sj   1/1     Terminating         0          11m     10.244.1.62   k8s-worker1   <none>            <none>
+daemonset-nginx-7z8sj   1/1     Terminating         0          11m     10.244.1.62   k8s-worker1   <none>            <none>
+daemonset-nginx-79mdq   0/1     Completed           0          11m     10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-79mdq   0/1     Completed           0          11m     10.244.2.45   k8s-worker2   <none>            <none>
+daemonset-nginx-7z8sj   0/1     Completed           0          11m     10.244.1.62   k8s-worker1   <none>            <none>
+daemonset-nginx-psrvx   0/1     Pending             0          0s      <none>        <none>        <none>            <none>
+daemonset-nginx-psrvx   0/1     Pending             0          0s      <none>        k8s-worker1   <none>            <none>
+daemonset-nginx-psrvx   0/1     ContainerCreating   0          0s      <none>        k8s-worker1   <none>            <none>
+daemonset-nginx-7z8sj   0/1     Completed           0          11m     10.244.1.62   k8s-worker1   <none>            <none>
+daemonset-nginx-7z8sj   0/1     Completed           0          11m     10.244.1.62   k8s-worker1   <none>            <none>
+daemonset-nginx-psrvx   1/1     Running             0          1s      10.244.1.63   k8s-worker1   <none>            <none>
+
+	# nginx:1.31.1 에서 nginx:1.31로 롤백 확인
+[root@k8s-master ~]# kubectl  describe  daemonsets  daemonset-nginx  | grep Image
+    Image:         nginx:1.31
+```
+
+---
+
+## StatefulSet
+
+- StatefulSet은 상태(State)가 있는 애플리케이션을 안정적으로 운영하기 위한 Kubernetes 컨트롤러이다.
+- Deployment와 비슷하게 여러 Pod를 관리하지만, StatefulSet은 각 Pod의 고유한 이름과 순서를 유지한다.
+- 상태(state)란 애플리케이션이 실행되면서 계속 기억하거나 유지해야 하는 정보를 말한다.
+
+예:
+- 데이터
+- 고유한 이름
+- Pod의 순서
+- 각 인스턴스의 역할
+- 재시작 후에도 유지해야 하는 정보
+
+- 예를 들어 데이터베이스에서는 mysql-0, mysql-1, mysql-2 처럼 각각의 인스턴스가 구분될 필요가 있을 수 있다.
+- Deployment/ReplicaSet은 Pod가 죽으면 새로 만들 때 이름도 바뀌고 어느 노드에 뜰지도 바뀌고 Pod의 정체성이 계속 바뀌어도 상관없는 무상태(Stateless) 서비스에 최적화되어 있다.
+- 반면 StatefulSet은 Pod의 이름이 고정되고 Pod마다 고유한 저장소(PVC)를 붙일 수 있고 Pod를 만들고 지우는 순서가 보장된다. 그래서 DB, 메시지큐, 분산 시스템처럼 각 인스턴스가 구분되어야 하는 서비스에 사용한다.
+
+### Deployment와 StatefulSet 차이
+
+**(1) Pod 이름(정체성)**
+- Deployment: pod 이름이 랜덤 해시가 붙음 (예: web-7f9d7c9d7f-abcde). 죽으면 다른 이름으로 다시 생성됨
+- StatefulSet: pod 이름이 규칙적으로 고정됨 (예: db-0, db-1, db-2). db-1이 죽으면 db-1이라는 이름으로 다시 생성됨. 즉, 정체성이 유지된다.
+
+**(2) 저장소(Persistent Volume)**
+- Deployment: 여러 Pod가 같은 PVC를 쓰면 충돌 가능. 보통은 공유 저장소가 아니면 위험
+- StatefulSet: 각 Pod마다 전용 PVC를 자동으로 만들 수 있음 (db-0 전용 PVC, db-1 전용 PVC …). Pod가 재생성되어도 그 Pod 번호의 PVC를 다시 붙인다. (그래서 데이터가 유지된다)
+
+**(3) 생성/삭제 순서 보장**
+- Deployment: 동시에 여러 Pod가 막 생성/삭제될 수 있음. 순서 보장 없음
+- StatefulSet: 기본적으로 순서가 보장됨. 생성: 0 --> 1 --> 2 순서대로 생성. 삭제: 2 --> 1 --> 0 역순으로 삭제. 앞 Pod가 Ready 상태가 되어야 다음 Pod 생성 같은 흐름이 가능
+
+**(4) 업데이트(롤링업데이트)**
+- Deployment: 일반적으로 빠르게 순차 업데이트
+- StatefulSet: 업데이트도 순서대로 진행. 데이터가 있는 서비스는 업데이트 시 순서가 중요해서 StatefulSet 방식이 필요할 때가 많다.
+
+### StatefulSet이 꼭 필요한 대표 서비스 예시
+
+(1) 데이터베이스
+- mysql, mariadb, postgresql
+- DB는 각 인스턴스가 자기 데이터 저장소를 가져야 한다
+- 죽었다가 살아나도 내 데이터 디스크를 붙여야 한다
+
+(2) 분산 시스템 / 클러스터형 서비스
+- kafka, zookeeper, elasticsearch, redis cluster(일부 구성)
+- 이런 것들은 노드마다 역할이 있고(leader/follower) 특정 노드 이름으로 통신하거나 노드 수를 기준으로 클러스터가 구성된다. 그래서 고정된 정체성 + 고정된 스토리지가 필요하다.
+
+### Headless Service (헤드리스 서비스)
+
+- StatefulSet Pod들은 서로를 고정된 DNS 이름으로 찾아야 하는 경우가 많다.
+- 예를 들어 db-0이 db-1에게 연결할 때 IP를 쓰면 Pod 재생성 때 IP가 바뀔 수 있다. 그래서 DNS 이름으로 통신해야 안정적이다.
+- Headless Service는 LoadBalancer처럼 하나의 IP로 묶어주는 서비스가 아니라 각 Pod의 DNS를 만들어주는 서비스다.
+
+StatefulSet DNS의 전형적인 형태
+- `<pod이름>.<서비스이름>.<네임스페이스>.svc.cluster.local`
+- 예) `db-0.db-headless.default.svc.cluster.local`
+- 예) `db-1.db-headless.default.svc.cluster.local`
+- 즉, Pod 개별 주소록을 만들어주는 역할을 한다.
+
+### StatefulSet 구성 요소
+
+StatefulSet을 만들 때 보통 3개가 같이 온다.
+
+1) StatefulSet 오브젝트
+- 몇 개 Pod를 유지할지(replicas)
+- pod template(컨테이너 정의)
+- volumeClaimTemplates(Pod별 PVC 자동 생성 템플릿)
+
+(2) Headless Service
+- serviceName으로 StatefulSet과 연결
+- Pod DNS 생성
+
+3) PV/PVC
+- 각 Pod가 쓰는 저장소
+- StatefulSet이 만든 PVC는 Pod가 살아있든 죽었든 남는다. (Pod 삭제해도 데이터가 남는 게 핵심)
+
+가장 중요한 개념 3개
+1) 고정된 이름 : db-0, db-1, db-2 처럼 번호 붙은 고정 Pod 이름
+2) Pod별 전용 디스크 : 각 Pod마다 PVC가 별도로 생성되어 데이터 유지
+3) 순서 보장 : 0부터 만들고, 역순으로 지움. 업데이트도 순서대로 진행
+
+### 실무 상황 예시
+
+- 상황: mysql을 3개로 운영(클러스터 or 복제 구조)
+- mysql-0, mysql-1, mysql-2을 서비스 하는 상황에서 mysql-1이 장애로 죽었다.
+- Deployment라면 새 Pod가 mysql-xxxxx 이런 이름으로 생기고 어떤 디스크를 붙여야 하는지 불명확해지거나 재구성 과정이 복잡해진다.
+- StatefulSet이라면 mysql-1이라는 이름 그대로 다시 살아난다.
+- mysql-1 전용 PVC를 다시 붙인다.
+  - 클러스터 입장에서 mysql-1이 다시 돌아왔네 처럼 안정적으로 처리 가능
+
+### StatefulSet 쓸 때 주의점
+
+(1) 스토리지가 중요하다
+- StatefulSet은 결국 디스크가 핵심이다.
+- 따라서 StorageClass, PV 동작을 이해해야 운영이 된다.
+
+(2) Pod를 지워도 PVC는 남는다.
+- Pod 삭제는 데이터 삭제가 아니다.
+- 재배포/재구성할 때 PVC가 남아 있어서 이전 데이터가 그대로 붙을 수 있다.
+- 필요하면 PVC까지 삭제해야 완전 초기화된다.
+
+(3) 무상태 서비스에 쓰면 오히려 불편
+- 단순 웹서버 nginx 같은 건 Deployment가 더 적합하다.
+- StatefulSet은 고정성 때문에 유연성이 떨어질 수 있다.
+- StatefulSet은 상태(state)가 있는 애플리케이션을 쿠버네티스에서 안정적으로 운영하기 위한 컨트롤러다.
+
+### StatefulSet 실습
+
+```bash
+[root@k8s-master ~]# vi statefulset-exam.yaml
+```
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sf-nginx
+
+spec:
+  replicas: 3
+  serviceName: sf-service
+  podManagementPolicy: OrderedReady
+# podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: web
+
+  template:
+    metadata:
+      name: nginx-pod
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: nginx-container
+        image: nginx:1.31
+```
+
+- podManagementPolicy: OrderedReady (default)
+  - Pod를 순서대로 생성한다.
+  - 앞 번호의 Pod가 Running/Ready 상태가 되어야 다음 Pod 생성을 진행한다.
+  - Pod 간 순서가 중요할 때 사용한다.
+  - 앞 번호의 Pod가 정상 Ready 상태가 된 뒤 다음 번호의 Pod를 생성해야 하는 경우에 적합하다.
+  - 생성: pod-0 --> pod-1 --> pod-2. StatefulSet을 축소하거나 삭제할 때는 높은 번호부터 역순으로 처리한다.
+  - 삭제: pod-2 --> pod-1 --> pod-0. StatefulSet을 축소하거나 삭제할 때는 높은 번호부터 역순으로 처리한다.
+
+- podManagementPolicy: Parallel
+  - Pod를 순서대로 기다리지 않고 병렬로 생성한다.
+  - 앞 Pod가 Ready 상태가 될 때까지 기다리지 않고 다른 Pod도 생성한다.
+  - Pod 간 생성 순서가 중요하지 않을 때 사용한다.
+  - 각 Pod가 서로 독립적으로 실행될 수 있고 빠르게 여러 Pod를 생성해야 하는 경우에 적합하다.
+  - 생성: pod-0, pod-1, pod-2 생성 요청이 병렬로 진행. 각 Pod는 독립적으로 Running/Ready 상태가 된다.
+  - Scale Down 시에도 OrderedReady처럼 앞 Pod의 상태를 기다리는 순차적인 관리 제약을 적용하지 않고 병렬적으로 처리할 수 있다.
+
+```bash
+	# 터미널 2
+[root@k8s-master ~]# kubectl  apply  -f  statefulset-exam.yaml  --dry-run=client
+statefulset.apps/sf-nginx created (dry run)
+
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+
+	# 터미널 2
+[root@k8s-master ~]# kubectl  apply  -f  statefulset-exam.yaml
+statefulset.apps/sf-nginx created
+
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME         READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+sf-nginx-0   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+sf-nginx-0   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+sf-nginx-0   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+sf-nginx-0   1/1     Running             0          1s    10.244.2.47   k8s-worker2   <none>            <none>
+
+sf-nginx-1   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+sf-nginx-1   0/1     Pending             0          0s    <none>        k8s-worker1   <none>            <none>
+sf-nginx-1   0/1     ContainerCreating   0          0s    <none>        k8s-worker1   <none>            <none>
+sf-nginx-1   1/1     Running             0          1s    10.244.1.64   k8s-worker1   <none>            <none>
+
+sf-nginx-2   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+sf-nginx-2   0/1     Pending             0          0s    <none>        k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     ContainerCreating   0          0s    <none>        k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running             0          1s    10.244.1.65   k8s-worker1   <none>            <none>
+```
+
+### scale-out (확장)
+
+```bash
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME         READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+sf-nginx-0   1/1     Running   0          1s    10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-1   1/1     Running   0          1s    10.244.1.64   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running   0          1s    10.244.1.65   k8s-worker1   <none>            <none>
+
+[root@k8s-master ~]# kubectl  scale  statefulset  sf-nginx  --replicas=5
+statefulset.apps/sf-nginx scaled
+
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME         READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+sf-nginx-0   1/1     Running             0          1s    10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-1   1/1     Running             0          1s    10.244.1.64   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running             0          1s    10.244.1.65   k8s-worker1   <none>            <none>
+
+sf-nginx-3   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+sf-nginx-3   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+sf-nginx-3   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+sf-nginx-3   1/1     Running             0          1s    10.244.2.48   k8s-worker1   <none>            <none>
+
+sf-nginx-4   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+sf-nginx-4   0/1     Pending             0          0s    <none>        k8s-worker1   <none>            <none>
+sf-nginx-4   0/1     ContainerCreating   0          0s    <none>        k8s-worker1   <none>            <none>
+sf-nginx-4   1/1     Running             0          1s    10.244.1.66   k8s-worker1   <none>            <none>
+```
+
+### scale-in (축소)
+
+```bash
+	# 터미널 1
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME         READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+sf-nginx-0   1/1     Running   0          1s    10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-1   1/1     Running   0          1s    10.244.1.64   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running   0          1s    10.244.1.65   k8s-worker1   <none>            <none>
+sf-nginx-3   1/1     Running   0          1s    10.244.2.48   k8s-worker1   <none>            <none>
+sf-nginx-4   1/1     Running   0          1s    10.244.1.66   k8s-worker1   <none>            <none>
+
+[root@k8s-master ~]# kubectl  scale  statefulset  sf-nginx  --replicas=2
+statefulset.apps/sf-nginx scaled
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME         READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+sf-nginx-0   1/1     Running   0          1s    10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-1   1/1     Running   0          1s    10.244.1.64   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running   0          1s    10.244.1.65   k8s-worker1   <none>            <none>
+sf-nginx-3   1/1     Running   0          1s    10.244.2.48   k8s-worker1   <none>            <none>
+sf-nginx-4   1/1     Running   0          1s    10.244.1.66   k8s-worker1   <none>            <none>
+
+sf-nginx-4   1/1     Terminating   0          3m1s    10.244.1.66   k8s-worker1   <none>            <none>
+sf-nginx-4   1/1     Terminating   0          3m1s    10.244.1.66   k8s-worker1   <none>            <none>
+sf-nginx-4   0/1     Completed     0          3m1s    10.244.1.66   k8s-worker1   <none>            <none>
+sf-nginx-4   0/1     Completed     0          3m1s    10.244.1.66   k8s-worker1   <none>            <none>
+sf-nginx-4   0/1     Completed     0          3m1s    10.244.1.66   k8s-worker1   <none>            <none>
+
+sf-nginx-3   1/1     Terminating   0          3m2s    10.244.2.48   k8s-worker2   <none>            <none>
+sf-nginx-3   1/1     Terminating   0          3m2s    10.244.2.48   k8s-worker2   <none>            <none>
+sf-nginx-3   0/1     Completed     0          3m2s    10.244.2.48   k8s-worker2   <none>            <none>
+sf-nginx-3   0/1     Completed     0          3m3s    10.244.2.48   k8s-worker2   <none>            <none>
+sf-nginx-3   0/1     Completed     0          3m3s    10.244.2.48   k8s-worker2   <none>            <none>
+
+sf-nginx-2   1/1     Terminating   0          7m29s   10.244.1.65   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Terminating   0          7m29s   10.244.1.65   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Completed     0          7m29s   10.244.1.65   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Completed     0          7m29s   10.244.1.65   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Completed     0          7m29s   10.244.1.65   k8s-worker1   <none>            <none>
+```
+
+### StatefulSet 롤링 업데이트
+
+```bash
+[root@k8s-master ~]# kubectl  edit  statefulsets  sf-nginx
+~~~~~~~~~~~~ 중간 생략 ~~~~~~~~~~~~
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: OrderedReady
+  replicas: 3
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: web
+  serviceName: sf-service
+  template:
+    metadata:
+      labels:
+        app: web
+      name: nginx-pod
+    spec:
+      containers:
+      - image: nginx:1.31.1 		#  nginx:1.31  -->  nginx:1.31.1
+        imagePullPolicy: IfNotPresent
+        name: nginx-container
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+~~~~~~~~~~~~ 중간 생략 ~~~~~~~~~~~~
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME         READY   STATUS    RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+sf-nginx-0   1/1     Running   0          16m     10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-1   1/1     Running   0          5m45s   10.244.1.68   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running   0          6m12s   10.244.1.67   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Terminating   0          8m21s   10.244.1.67   k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Terminating   0          8m21s   10.244.1.67   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Completed     0          8m21s   10.244.1.67   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Completed     0          8m22s   10.244.1.67   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Completed     0          8m22s   10.244.1.67   k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     Pending       0          0s      <none>        <none>        <none>            <none>
+sf-nginx-2   0/1     Pending       0          0s      <none>        k8s-worker1   <none>            <none>
+sf-nginx-2   0/1     ContainerCreating   0    0s      <none>        k8s-worker1   <none>            <none>
+sf-nginx-2   1/1     Running             0    1s      10.244.1.69   k8s-worker1   <none>            <none>
+sf-nginx-1   1/1     Terminating         0    7m56s   10.244.1.68   k8s-worker1   <none>            <none>
+sf-nginx-1   1/1     Terminating         0    7m56s   10.244.1.68   k8s-worker1   <none>            <none>
+sf-nginx-1   0/1     Completed           0    7m56s   10.244.1.68   k8s-worker1   <none>            <none>
+sf-nginx-1   0/1     Completed           0    7m57s   10.244.1.68   k8s-worker1   <none>            <none>
+sf-nginx-1   0/1     Completed           0    7m57s   10.244.1.68   k8s-worker1   <none>            <none>
+sf-nginx-1   0/1     Pending             0    0s      <none>        <none>        <none>            <none>
+sf-nginx-1   0/1     Pending             0    0s      <none>        k8s-worker1   <none>            <none>
+sf-nginx-1   0/1     ContainerCreating   0    0s      <none>        k8s-worker1   <none>            <none>
+sf-nginx-1   1/1     Running             0    1s      10.244.1.70   k8s-worker1   <none>            <none>
+sf-nginx-0   1/1     Terminating         0    18m     10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-0   1/1     Terminating         0    18m     10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-0   0/1     Completed           0    18m     10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-0   0/1     Completed           0    18m     10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-0   0/1     Completed           0    18m     10.244.2.47   k8s-worker2   <none>            <none>
+sf-nginx-0   0/1     Pending             0    0s      <none>        <none>        <none>            <none>
+sf-nginx-0   0/1     Pending             0    0s      <none>        k8s-worker2   <none>            <none>
+sf-nginx-0   0/1     ContainerCreating   0    0s      <none>        k8s-worker2   <none>            <none>
+sf-nginx-0   1/1     Running             0    1s      10.244.2.49   k8s-worker2   <none>            <none>
+```
+
+- StatefulSet 롤링 업데이트도 순서를 보장한다: 가장 높은 번호(sf-nginx-2)부터 먼저 교체되고, 마지막으로 sf-nginx-0이 교체된다.
+
+---
+
+## 쿠버네티스는 desired state를 관리한다 (Job 도입부 실습)
+
+```bash
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+
+[root@k8s-master ~]# kubectl  run  jobpod  --image=centos:7  --command  sleep 5
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME     READY   STATUS              RESTARTS       AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+jobpod   0/1     Pending             0              0s    <none>        <none>        <none>            <none>
+jobpod   0/1     Pending             0              0s    <none>        k8s-worker2   <none>            <none>
+jobpod   0/1     ContainerCreating   0              0s    <none>        k8s-worker2   <none>            <none>
+jobpod   1/1     Running             0              1s    10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   0/1     Completed           0              6s    10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   1/1     Running             1 (2s ago)     7s    10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   0/1     Completed           1 (7s ago)     12s   10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   0/1     CrashLoopBackOff    1 (12s ago)    23s   10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   1/1     Running             2 (12s ago)    23s   10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   0/1     Completed           2 (17s ago)    28s   10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   0/1     CrashLoopBackOff    2 (26s ago)    54s   10.244.2.3    k8s-worker2   <none>            <none>
+jobpod   1/1     Running             3 (26s ago)    54s   10.244.2.3    k8s-worker2   <none>            <none>
+
+[root@k8s-master ~]# kubectl  delete  pods jobpod
+pod "jobpod" deleted from default namespace
+```
+
+- 이 실습은 "쿠버네티스는 프로세스를 관리하는 게 아니라 원하는 상태(desired state)를 관리한다." 라는 것을 보여주기 위한 예제다.
+- 사용자가 쿠버네티스에게 한 말은 딱 하나다.
+  - jobpod라는 Pod는 존재해야 한다.
+  - 쿠버네티스는 이 말을 이렇게 해석한다.
+  - 그럼 jobpod는 항상 살아 있어야겠네
+
+- 왜 Pod가 끝났는데 다시 살아나는가
+  - 실행한 명령 : `kubectl run jobpod --image=centos:7 --command sleep 5`
+  - 이 명령의 의미는 다음과 같다.
+    - jobpod라는 Pod를 하나 만들고 그 Pod 안에서 sleep 5를 실행한다.
+    - restartPolicy: Always = 컨테이너가 종료되면 같은 Pod 안에서 다시 실행하라
+    - sleep 5는 5초 후 정상 종료(exit 0)한다. 하지만 쿠버네티스 입장에서는 정상 종료든 비정상 종료든 상관없이 컨테이너가 멈췄다라는 사실만 중요하다.
+      그래서 kubelet은 이렇게 행동한다. --> 컨테이너가 멈췄네? 그럼 다시 실행해서 원하는 상태를 맞춰야지.
+    - Completed --> Running --> Completed을 계속 반복한다.
+
+- 이건 버그가 아니라 쿠버네티스가 충실하게 일하고 있다는 증거다.
+- Pod는 존재해야 하고 컨테이너는 계속 실행 상태여야 한다. 그러니 종료되면 다시 실행한다.
+- 이게 바로 "쿠버네티스는 작업이 끝났는지를 보지 않는다." 라는 특징이다.
+- 쿠버네티스는 기본적으로 서비스를 오래 유지하는 플랫폼이다.
+
+- CrashLoopBackOff는 에러가 발생했다는 뜻이 아니라 너무 짧은 시간 안에 컨테이너가 계속 종료되고 있다. 그래서 kubelet이 스스로 이렇게 판단한다.
+- 이건 문제가 있을 수도 있으니 잠깐 쉬었다가 다시 실행하자 — 이것이 CrashLoopBackOff이다.
+
+- 그런데 만약 이 작업을 한 번만 실행하고 끝내고 싶다면 어떻게 해야 할까?
+
+---
+
+## Job Controller
+
+- Job Controller는 한 번 실행하고 끝나는 작업을 쿠버네티스에서 실행하기 위한 컨트롤러다.
+- 쿠버네티스를 배우다 보면 가장 먼저 접하는 개념이 Deployment다.
+- Deployment는 웹 서버처럼 항상 살아 있어야 하는 서비스를 관리하기 위한 컨트롤러다.
+- 하지만 실무에서는 항상 떠 있을 필요가 없는 작업도 많다.
+  - DB 마이그레이션을 한 번 실행하는 작업
+  - 하루의 로그를 모아서 정리하는 작업
+  - 통계 데이터를 계산해서 결과 파일을 만드는 작업
+  - 백업 스크립트를 한 번 실행하는 작업
+- 이 작업들의 공통점은 계속 실행될 필요가 없다는 것이다.
+- 성공하면 끝이다. (실패시 다시 시도는 필요)
+- 이런 작업을 Deployment로 실행하면 문제가 생긴다.
+- Deployment는 Pod가 종료되면 장애라고 판단하고 다시 띄우기 때문이다.
+- 그래서 쿠버네티스에는 한 번 실행하고 끝나는 작업을 위한 전용 컨트롤러인 Job Controller가 존재한다.
+
+### Job과 Pod의 역할 관계
+
+- Job을 이해할 때 가장 중요한 관점은 Job은 일을 하지 않는다는 점이다.
+- 실제 작업을 수행하는 주체는 Pod이고 Job Controller는 그 Pod를 관리하는 관리자이다.
+
+사람에 비유
+- Pod : 현장에서 실제 일을 하는 작업자
+- Job : 작업자가 일을 제대로 끝냈는지 확인하는 관리자
+
+1) 작업을 수행할 Pod를 생성
+2) Pod가 성공했는지 실패했는지 감시
+3) 실패하면 다시 Pod를 생성해서 재시도
+4) 성공하면 작업을 종료 처리
+
+- 즉, Job은 작업 실행 책임자이지 작업 실행자는 아니다.
+
+### Job Controller는 성공과 실패를 어떻게 판단하는가
+
+- Job이 성공했는지 실패했는지를 판단하는 기준은 매우 단순하다.
+- 컨테이너의 종료 코드(exit code)를 사용한다.
+- 리눅스에서 프로그램은 종료될 때 숫자를 하나 남긴다.
+  - exit 0 : 정상 종료
+  - exit 1 이상 : 비정상 종료
+  - Job은 오직 종료 코드(exit code)만 본다.
+
+- 컨테이너가 exit 0으로 종료되면 성공, exit 0이 아니면 실패
+  - 로그 내용은 보지 않는다.
+  - 에러 메시지가 있었는지도 보지 않는다.
+  - 출력이 많았는지 적었는지도 상관없다.
+  - 0으로 끝났냐, 아니냐 이것만으로 판단한다.
+
+- 그래서 Job에서 실행되는 스크립트나 프로그램은 실패 시 반드시 exit 1 같은 실패 코드로 종료해야 한다.
+
+### Job의 전체 동작 흐름 (시간 순서로 이해)
+
+Job 하나가 실행될 때 실제 내부에서는 다음 순서로 움직인다.
+
+1단계: 사용자가 Job을 생성한다.
+2단계: Job Controller가 이 Job을 수행할 Pod가 필요하다고 판단한다.
+3단계: Job Controller가 Pod를 하나 생성한다.
+4단계: Pod 안의 컨테이너가 실행된다. (배치 스크립트 실행 / 프로그램 수행 / 데이터 처리 작업 수행)
+5단계: 컨테이너가 종료된다.
+6단계: Job Controller가 종료 코드를 확인한다.
+  - exit 0이면 Job은 성공 상태가 된다.
+  - exit 0이 아니면 Job은 아직 성공하지 못했다고 판단하고 새로운 Pod를 생성해 작업을 다시 시도한다.
+
+- 이 과정을 성공할 때까지 반복하는 것이 Job의 핵심 동작이다.
+
+### Job의 주요 개념 옵션
+
+- completions : 이 Job이 총 몇 번 성공해야 끝나는가. 기본적인 Job은 completions 1. 여러 번 성공해야 하는 반복 작업도 가능
+- parallelism : 동시에 몇 개의 Pod를 실행할 것인가. 병렬 처리가 필요한 작업에서 사용
+- backoffLimit : 실패를 몇 번까지 허용할 것인가. 무한 재시도를 막기 위한 안전장치
+
+- 이 옵션들을 조합하면 단일 실행 Job, 병렬 Job, 반복 성공 Job 같은 다양한 작업 패턴을 만들 수 있다.
+
+### Job이 주로 쓰이는 사례
+
+Job은 다음과 같은 상황에서 거의 필수적으로 사용된다.
+- DB 백업 작업
+- 데이터 정리 및 배치 처리
+- 통계 집계
+- 캐시 초기화
+- 테스트 자동 실행
+- 마이그레이션 스크립트 실행
+
+공통 특징
+- 항상 실행될 필요 없음
+- 결과가 성공/실패로 명확
+- 실패 시 재시도 필요
+
+### Job과 CronJob의 관계
+
+- 여기서 자연스럽게 나오는 개념이 CronJob이다.
+  - Job : 한 번 실행
+  - CronJob : 정해진 시간마다 Job을 생성
+- 즉, CronJob --> Job --> Pod 이 순서로 동작한다.
+- CronJob은 직접 일을 하지 않고 Job을 정기적으로 만들어주는 역할만 한다.
+
+### Job을 쓰면 안 되는 경우
+
+다음과 같은 서비스에는 Job을 쓰면 안 된다.
+- 웹 서버
+- API 서버
+- 지속적으로 요청을 받아야 하는 서비스는 Deployment를 사용해야 한다.
+- Job은 반드시 끝이 있는 작업에만 사용해야 한다.
+
+### Job 실습 — completions 기본값(1)
+
+```bash
+[root@k8s-master ~]# vi job-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: centos-job
+spec:
+#  completions: 5
+#  parallelism: 2
+#  activeDeadlineSeconds: 5
+  template:
+    spec:
+      containers:
+      - name: centos-container
+        image: centos:7
+        command: ["bash"]
+        args:
+        - "-c"
+        - "date; echo 'Hello World'; sleep 20; date; echo 'Bye'"
+      restartPolicy: Never
+#      restartPolicy: OnFailure
+#  backoffLimit: 3
+```
+
+- completions : 이 Job이 총 몇 번 성공해야 끝나는가. 기본적인 Job은 completions 1. 여러 번 성공해야 하는 반복 작업도 가능
+- parallelism : 동시에 몇 개의 Pod를 실행할 것인가. 병렬 처리가 필요한 작업에서 사용
+- backoffLimit : 실패를 몇 번까지 허용할 것인가. 무한 재시도를 막기 위한 안전장치
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml
+job.batch/centos-job created
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME               READY   STATUS              RESTARTS   AGE   IP           NODE          NOMINATED NODE   READINESS GATES
+centos-job-vssh5   0/1     Pending             0          0s    <none>       <none>        <none>            <none>
+centos-job-vssh5   0/1     Pending             0          0s    <none>       k8s-worker2   <none>            <none>
+centos-job-vssh5   0/1     ContainerCreating   0          0s    <none>       k8s-worker2   <none>            <none>
+centos-job-vssh5   1/1     Running             0          1s    10.244.2.5   k8s-worker2   <none>            <none>
+centos-job-vssh5   0/1     Completed           0          21s   10.244.2.5   k8s-worker2   <none>            <none>
+centos-job-vssh5   0/1     Completed           0          22s   10.244.2.5   k8s-worker2   <none>            <none>
+centos-job-vssh5   0/1     Completed           0          23s   10.244.2.5   k8s-worker2   <none>            <none>
+
+[root@k8s-master ~]# kubectl  logs  job/centos-job
+Thu Aug 20 01:45:00 UTC 2026
+Hello World
+Bye
+```
+
+### Job 재실행 — sleep 시간 늘려서 pod 강제 삭제 반응 확인
+
+```bash
+[root@k8s-master ~]# vi job-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: centos-job
+spec:
+#  completions: 5
+#  parallelism: 2
+#  activeDeadlineSeconds: 5
+  template:
+    spec:
+      containers:
+      - name: centos-container
+        image: centos:7
+        command: ["bash"]
+        args:
+        - "-c"
+        - "date; echo 'Hello World'; sleep 60; date; echo 'Bye'"		# 60초로 수정
+      restartPolicy: Never
+#      restartPolicy: OnFailure
+#  backoffLimit: 3
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml
+job.batch/centos-job created
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME               READY   STATUS              RESTARTS   AGE   IP           NODE          NOMINATED NODE   READINESS GATES
+centos-job-ttw2p   0/1     Pending             0          0s    <none>       <none>        <none>            <none>
+centos-job-ttw2p   0/1     Pending             0          0s    <none>       k8s-worker2   <none>            <none>
+centos-job-ttw2p   0/1     ContainerCreating   0          0s    <none>       k8s-worker2   <none>            <none>
+centos-job-ttw2p   1/1     Running             0          1s    10.244.2.5   k8s-worker2   <none>            <none>
+
+[root@k8s-master ~]# kubectl   delete   pods  centos-job-ttw2p
+pod "centos-job-ttw2p" deleted from default namespace
+
+NAME               READY   STATUS              RESTARTS   AGE   IP           NODE          NOMINATED NODE   READINESS GATES
+centos-job-ttw2p   0/1     Pending             0          0s    <none>       <none>        <none>            <none>
+centos-job-ttw2p   0/1     Pending             0          0s    <none>       k8s-worker2   <none>            <none>
+centos-job-ttw2p   0/1     ContainerCreating   0          0s    <none>       k8s-worker2   <none>            <none>
+centos-job-ttw2p   1/1     Running             0          1s    10.244.2.5   k8s-worker2   <none>            <none>
+
+centos-job-ttw2p   1/1     Terminating         0          17s   10.244.2.7   k8s-worker2   <none>            <none>
+centos-job-ttw2p   1/1     Terminating         0          17s   10.244.2.7   k8s-worker2   <none>            <none>
+centos-job-ttw2p   1/1     Terminating         0          18s   10.244.2.7   k8s-worker2   <none>            <none>
+centos-job-x8jxz   0/1     Pending             0          0s    <none>       <none>        <none>            <none>
+centos-job-x8jxz   0/1     Pending             0          0s    <none>       k8s-worker1   <none>            <none>
+centos-job-x8jxz   0/1     ContainerCreating   0          0s    <none>       k8s-worker1   <none>            <none>
+centos-job-x8jxz   1/1     Running             0          1s    10.244.1.4   k8s-worker1   <none>            <none>
+centos-job-x8jxz   0/1     Completed           0          60s   10.244.1.4   k8s-worker1   <none>            <none>
+centos-job-x8jxz   0/1     Completed           0          61s   10.244.1.4   k8s-worker1   <none>            <none>
+centos-job-x8jxz   0/1     Completed           0          62s   10.244.1.4   k8s-worker1   <none>            <none>
+
+[root@k8s-master ~]# kubectl  get  pods
+NAME               READY   STATUS      RESTARTS   AGE
+centos-job-x8jxz   0/1     Completed   0          6m20s
+
+[root@k8s-master ~]# kubectl  get  job
+NAME         STATUS     COMPLETIONS   DURATION   AGE
+centos-job   Complete   1/1           89s        7m10s
+```
+
+- Complete : job이 정상적으로 작업을 완료한 상태
+- 1/1 : 목표 작업 1개 완료 작업 1개
+- DURATION : job이 생성되어 작업을 완료하는데 걸린 시간
+
+```bash
+[root@k8s-master ~]# kubectl  delete  pods centos-job-x8jxz
+pod "centos-job-x8jxz" deleted from default namespace
+
+[root@k8s-master ~]# kubectl  get  pods
+No resources found in default namespace.
+```
+
+- Job은 성공 횟수(= completions)만 채우면 역할이 끝난다.
+- Job의 completions의 default값은 1이기 때문에 성공 Pod 1개가 exit 0으로 끝난다.
+- Job 상태가 Complete(1/1) 되고 그 순간부터 Job 컨트롤러는 더 만들 이유가 없다고 판단한다.
+
+```bash
+	# pod만 삭제시 job controller는 그대로 동작한다.
+[root@k8s-master ~]# kubectl  get  job
+NAME         STATUS     COMPLETIONS   DURATION   AGE
+centos-job   Complete   1/1           89s        12m
+
+[root@k8s-master ~]# kubectl  delete jobs.batch centos-job
+job.batch "centos-job" deleted from default namespace
+```
+
+### Job 실습 — completions: 3
+
+```bash
+[root@k8s-master ~]# vi job-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: centos-job
+spec:
+  completions: 3			# 주석 삭제 후 3으로 수정
+#  parallelism: 2
+#  activeDeadlineSeconds: 5
+  template:
+    spec:
+      containers:
+      - name: centos-container
+        image: centos:7
+        command: ["bash"]
+        args:
+        - "-c"
+        - "date; echo 'Hello World'; sleep 20; date; echo 'Bye'"
+#      restartPolicy: Never		# 주석 처리
+      restartPolicy: OnFailure		# 주석 삭제
+  backoffLimit: 3			# 주석 삭제
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml  --dry-run=client
+job.batch/centos-job created (dry run)
+```
+
+- completions: 5 (default = 1) : job 전체 기준으로 성공한 pod 수가 5개가 되면 job의 상태를 complete로 전환
+- parallelism: 2 (default = 1) : job을 동시에 실행할 pod의 개수
+- restartPolicy: Never : 컨테이너가 작업 실패시 pod안에서 컨테이너를 재시작하지 않는다. 필요시 Job Controller가 pod를 다시 생성해서 실행
+- restartPolicy: OnFailure : 컨테이너가 작업 실패시 pod안에서 컨테이너를 재시작. Pod는 그대로 유지
+- backoffLimit: 3 (default = 6) : Job이 작업을 실패시 재시도 횟수를 작성
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml
+job.batch/centos-job created
+
+	# 해당 작업을 성공한 pod가 3개이면 작업 성공으로 판단
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME               READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+centos-job-v649p   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-v649p   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-v649p   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-v649p   1/1     Running             0          1s    10.244.2.9    k8s-worker2   <none>            <none>
+centos-job-v649p   0/1     Completed           0          20s   10.244.2.9    k8s-worker2   <none>            <none>
+centos-job-v649p   0/1     Completed           0          21s   10.244.2.9    k8s-worker2   <none>            <none>
+
+centos-job-5vvlh   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-5vvlh   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-v649p   0/1     Completed           0          22s   10.244.2.9    k8s-worker2   <none>            <none>
+centos-job-5vvlh   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-5vvlh   1/1     Running             0          1s    10.244.2.10   k8s-worker2   <none>            <none>
+centos-job-5vvlh   0/1     Completed           0          21s   10.244.2.10   k8s-worker2   <none>            <none>
+centos-job-5vvlh   0/1     Completed           0          23s   10.244.2.10   k8s-worker2   <none>            <none>
+
+centos-job-djh5p   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-djh5p   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-5vvlh   0/1     Completed           0          24s   10.244.2.10   k8s-worker2   <none>            <none>
+centos-job-djh5p   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-djh5p   1/1     Running             0          1s    10.244.2.11   k8s-worker2   <none>            <none>
+centos-job-djh5p   0/1     Completed           0          21s   10.244.2.11   k8s-worker2   <none>            <none>
+centos-job-djh5p   0/1     Completed           0          22s   10.244.2.11   k8s-worker2   <none>            <none>
+centos-job-djh5p   0/1     Completed           0          23s   10.244.2.11   k8s-worker2   <none>            <none>
+
+	# Job Controller 삭제
+[root@k8s-master ~]# kubectl  delete jobs.batch centos-job
+job.batch "centos-job" deleted from default namespace
+```
+
+### Job 실패 시나리오 — 명령어 오타 (bashz)
+
+```bash
+[root@k8s-master ~]# vi job-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: centos-job
+spec:
+  completions: 3			# 주석 삭제 후 3으로 수정
+#  parallelism: 2
+#  activeDeadlineSeconds: 5
+  template:
+    spec:
+      containers:
+      - name: centos-container
+        image: centos:7
+        command: ["bashz"]		#  <--- bashc 강제 명령어 오타
+        args:
+        - "-c"
+        - "date; echo 'Hello World'; sleep 20; date; echo 'Bye'"
+#      restartPolicy: Never
+      restartPolicy: OnFailure		#  <--- Test (작업 실패시 컨테이너 재시작)
+  backoffLimit: 3			#  <--- Test (3번 연속 실패시 작업 실패로 간주)
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml  --dry-run=client
+job.batch/centos-job created (dry run)
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME               READY   STATUS              RESTARTS      AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+centos-job-msqkl   0/1     Pending             0             0s    <none>        <none>        <none>            <none>
+centos-job-msqkl   0/1     Pending             0             0s    <none>        k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     ContainerCreating   0             0s    <none>        k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     RunContainerError   0             1s    10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     RunContainerError   1 (1s ago)    2s    10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     CrashLoopBackOff    1 (13s ago)   14s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     RunContainerError   2 (0s ago)    14s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     CrashLoopBackOff    2 (22s ago)   36s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     RunContainerError   3 (0s ago)    36s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     Terminating         3 (1s ago)    37s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     Terminating         3 (1s ago)    37s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     Terminating         3             37s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     StartError          3             37s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     StartError          3             38s   10.244.2.16   k8s-worker2   <none>            <none>
+centos-job-msqkl   0/1     StartError          3             38s   10.244.2.16   k8s-worker2   <none>            <none>
+
+[root@k8s-master ~]# kubectl  get  job  centos-job
+NAME         STATUS   COMPLETIONS   DURATION   AGE
+centos-job   Failed   0/3           5m3s       5m3s
+
+[root@k8s-master ~]# kubectl describe  jobs.batch  centos-job
+Name:             centos-job
+Namespace:        default
+Selector:         batch.kubernetes.io/controller-uid=31513b28-7dfa-4cb1-aae7-26f5ce3aa214
+Labels:           batch.kubernetes.io/controller-uid=31513b28-7dfa-4cb1-aae7-26f5ce3aa214
+                  batch.kubernetes.io/job-name=centos-job
+                  controller-uid=31513b28-7dfa-4cb1-aae7-26f5ce3aa214
+                  job-name=centos-job
+Annotations:      <none>
+Parallelism:      1
+Completions:      3
+Completion Mode:  NonIndexed
+Suspend:          false
+Backoff Limit:    3
+Start Time:       Thu, 20 Aug 2026 12:04:00 +0900
+Pods Statuses:    0 Active (0 Ready) / 0 Succeeded / 1 Failed
+Pod Template:
+  Labels: batch.kubernetes.io/controller-uid=31513b28-7dfa-4cb1-aae7-26f5ce3aa214
+          batch.kubernetes.io/job-name=centos-job
+          controller-uid=31513b28-7dfa-4cb1-aae7-26f5ce3aa214
+          job-name=centos-job
+  Containers:
+   centos-container:
+    Image:      centos:7
+    Port:       <none>
+    Host Port:  <none>
+    Command:
+      bashz
+    Args:
+      -c
+      date; echo 'Hello World'; sleep 20; echo 'Bye'
+    Environment: <none>
+    Mounts:      <none>
+  Volumes:       <none>
+  Node-Selectors: <none>
+  Tolerations:    <none>
+Events:
+  Type     Reason                Age    From             Message
+  ----     ------                ----   ----             -------
+  Normal   SuccessfulCreate      6m23s  job-controller   Created pod: centos-job-msqkl
+  Normal   SuccessfulDelete      5m46s  job-controller   Deleted pod: centos-job-msqkl
+  Warning  BackoffLimitExceeded  5m45s  job-controller   Job has reached the specified ba
+```
+
+- BackoffLimitExceeded : BackoffLimit에 의해 Job이 Failed됨을 의미 (실패 한도 초과)
+
+### Job 실습 — completions: 5, parallelism: 2
+
+```bash
+[root@k8s-master ~]# vi job-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: centos-job
+spec:
+  completions: 5			# 3에서 5로 수정
+  parallelism: 2			# 주석 제거
+#  activeDeadlineSeconds: 5
+  template:
+    spec:
+      containers:
+      - name: centos-container
+        image: centos:7
+        command: ["bash"]
+        args:
+        - "-c"
+        - "date; echo 'Hello World'; sleep 20; date; echo 'Bye'"
+#      restartPolicy: Never
+      restartPolicy: OnFailure
+  backoffLimit: 3
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml
+job.batch/centos-job created
+```
+
+- completions: 5 # 5번 작업을 성공해야 completed가 된다.
+- parallelism: 2 # 한번에 2개의 pod를 사용하여 작업 수행
+
+```bash
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME               READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+centos-job-2rjjn   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-2rjjn   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-t2b4t   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-t2b4t   0/1     Pending             0          0s    <none>        k8s-worker1   <none>            <none>
+centos-job-2rjjn   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-t2b4t   0/1     ContainerCreating   0          0s    <none>        k8s-worker1   <none>            <none>
+centos-job-2rjjn   1/1     Running             0          1s    10.244.2.12   k8s-worker2   <none>            <none>
+centos-job-t2b4t   1/1     Running             0          1s    10.244.1.5    k8s-worker1   <none>            <none>
+centos-job-t2b4t   0/1     Completed           0          20s   10.244.1.5    k8s-worker1   <none>            <none>
+centos-job-2rjjn   0/1     Completed           0          21s   10.244.2.12   k8s-worker2   <none>            <none>
+centos-job-t2b4t   0/1     Completed           0          21s   10.244.1.5    k8s-worker1   <none>            <none>
+centos-job-2rjjn   0/1     Completed           0          22s   10.244.2.12   k8s-worker2   <none>            <none>
+
+centos-job-cgtjt   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-wmnrd   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-cgtjt   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-wmnrd   0/1     Pending             0          0s    <none>        k8s-worker1   <none>            <none>
+centos-job-2rjjn   0/1     Completed           0          22s   10.244.2.12   k8s-worker2   <none>            <none>
+centos-job-cgtjt   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-t2b4t   0/1     Completed           0          22s   10.244.1.5    k8s-worker1   <none>            <none>
+centos-job-wmnrd   0/1     ContainerCreating   0          0s    <none>        k8s-worker1   <none>            <none>
+centos-job-wmnrd   1/1     Running             0          1s    10.244.1.6    k8s-worker1   <none>            <none>
+centos-job-cgtjt   1/1     Running             0          2s    10.244.2.13   k8s-worker2   <none>            <none>
+centos-job-wmnrd   0/1     Completed           0          21s   10.244.1.6    k8s-worker1   <none>            <none>
+centos-job-cgtjt   0/1     Completed           0          22s   10.244.2.13   k8s-worker2   <none>            <none>
+centos-job-wmnrd   0/1     Completed           0          23s   10.244.1.6    k8s-worker1   <none>            <none>
+centos-job-cgtjt   0/1     Completed           0          23s   10.244.2.13   k8s-worker2   <none>            <none>
+
+centos-job-w766f   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-w766f   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-cgtjt   0/1     Completed           0          23s   10.244.2.13   k8s-worker2   <none>            <none>
+centos-job-wmnrd   0/1     Completed           0          23s   10.244.1.6    k8s-worker1   <none>            <none>
+centos-job-w766f   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-w766f   1/1     Running             0          2s    10.244.2.14   k8s-worker2   <none>            <none>
+centos-job-w766f   0/1     Completed           0          22s   10.244.2.14   k8s-worker2   <none>            <none>
+centos-job-w766f   0/1     Completed           0          23s   10.244.2.14   k8s-worker2   <none>            <none>
+centos-job-w766f   0/1     Completed           0          24s   10.244.2.14   k8s-worker2   <none>            <none>
+
+[root@k8s-master ~]# kubectl  delete jobs.batch centos-job
+job.batch "centos-job" deleted from default namespace
+```
+
+### Job 실습 — activeDeadlineSeconds
+
+```bash
+[root@k8s-master ~]# vi job-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: centos-job
+spec:
+#  completions: 5			# 주석 처리
+#  parallelism: 2			# 주석 처리
+  activeDeadlineSeconds: 10		# 주석 삭제
+  template:
+    spec:
+      containers:
+      - name: centos-container
+        image: centos:7
+        command: ["bash"]
+        args:
+        - "-c"
+        - "date; echo 'Hello World'; sleep 20; echo 'Bye'"
+#      restartPolicy: Never
+      restartPolicy: OnFailure
+  backoffLimit: 3
+```
+
+- activeDeadlineSeconds: 10 : Job이 실행되는 최대시간을 초단위로 제한하는 옵션. job이 실행된 후 10초가 지나면 실행중인 pod들을 강제 종료
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-exam.yaml
+job.batch/centos-job created
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME               READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+centos-job-d8q4z   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+centos-job-d8q4z   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-d8q4z   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+centos-job-d8q4z   1/1     Running             0          1s    10.244.2.15   k8s-worker2   <none>            <none>
+centos-job-d8q4z   1/1     Terminating         0          10s   10.244.2.15   k8s-worker2   <none>            <none>
+centos-job-d8q4z   1/1     Terminating         0          10s   10.244.2.15   k8s-worker2   <none>            <none>
+centos-job-d8q4z   1/1     Terminating         0          10s   10.244.2.15   k8s-worker2   <none>            <none>
+```
+
+---
+
+## CronJob
+
+- 실무에서 배치 작업은 대부분 정기적으로 실행된다.
+  - 매일 새벽 2시 DB 백업
+  - 10분마다 로그 정리
+  - 매주 통계 집계
+  - 매일 캐시 초기화
+
+- 이 작업들의 공통적인 특징은 다음과 같다.
+  - 항상 실행 중일 필요가 없다.
+  - 사용자의 요청을 기다리는 서버 프로그램이 아니다.
+  - 정해진 시간에 실행된다.
+  - 작업을 수행하고 종료된다.
+
+- 리눅스에서는 이러한 정기적인 작업을 cron으로 처리한다.
+- 쿠버네티스에서는 cron과 같은 역할을 하는 전용 리소스가 CronJob이다.
+- CronJob은 지정된 일정(Schedule)에 따라 Job을 자동으로 생성하는 컨트롤러다.
+- 중요한 점은 CronJob이 실제 작업을 직접 수행하는 것이 아니라는 것이다.
+
+CronJob은
+- 백업 작업을 직접 수행하지 않는다.
+- 스크립트를 직접 실행하지 않는다.
+- 컨테이너를 직접 실행하지 않는다.
+- Pod를 직접 관리하여 작업을 수행하는 역할도 하지 않는다.
+
+- CronJob이 하는 일은 딱 하나다.
+  - 지금 시간이 됐으니까 Job 하나 만들어야겠다.
+
+- 실제 작업은 항상 Job이 수행한다. 그래서 실행 구조는 항상 다음과 같다.
+- 정해진 시간이 됨 --> Job 생성 --> Job이 Pod 생성 --> Pod에서 컨테이너 실행 --> 작업 수행 --> 작업 종료 --> Job 완료
+- 따라서 CronJob은 "언제 실행할 것인가"를 관리하고, Job은 "무슨 작업을 수행할 것인가"를 관리한다.
+
+실행 구조는 다음과 같다.
+1) CronJob --> 2) 정해진 시간이 됨 --> 3) Job 생성 --> 4) Pod 생성 --> 5) Container 실행 --> 6) 작업 수행 --> 7) Container 종료 --> 8) Pod 완료 --> 9) Job 완료
+
+### CronJob의 전체 동작 흐름 (매일 새벽 2시에 백업하는 CronJob)
+
+1단계 : 관리자가 CronJob을 생성한다.
+2단계 : 쿠버네티스는 이 CronJob을 기억하고 대기한다. (아직 아무 작업도 실행하지 않는다)
+3단계 : 시간이 새벽 2시가 된다.
+4단계 : CronJob Controller가 판단한다. (실행 시간이 됐다.)
+5단계 : CronJob Controller가 새 Job 하나를 생성한다.
+6단계 : Job Controller가 Pod를 생성한다.
+7단계 : Pod 안 컨테이너에서 백업 스크립트가 실행된다.
+8단계 : 작업이 끝나면 exit 0(성공) 또는 exit 1(실패)
+9단계 : Job은 성공 또는 실패 상태로 남는다.
+
+- 다음 날 새벽 2시가 되면 또 다른 새로운 Job이 생성된다.
+  - CronJob은 매번 같은 Job을 재사용하지 않는다.
+  - 항상 새로운 Job을 생성한다.
+
+CronJob과 Job의 차이
+- Job : 지금 당장 한 번 실행
+- CronJob : 이 Job을 언제 실행할지 예약
+
+- Job은 실행 담당
+- CronJob은 시간 담당
+- 배치 작업 로직은 Job에 있고, 정기 실행은 CronJob이 관리한다.
+
+### CronJob 스케줄 문법 (cron 표현식)
+
+- CronJob은 리눅스 cron과 완전히 같은 형식을 쓴다.
+
+Cronjob Schedule: `"30 2 1 * *"`
+- Minutes (from 0 to 59)
+- Hours (from 0 to 23)
+- Day of the month (from 1 to 31)
+- Month (from 1 to 12)
+- Day of the week (from 0 to 6)
+
+기본 형식 : 분 시 일 월 요일
+
+- `0 2 * * *` : 매일 새벽 2시
+- `*/5 * * * *` : 5분마다
+- `0 0 * * 0` : 매주 일요일 0시
+
+- 쿠버네티스 CronJob은 서버 시간 기준이므로 타임존 설정이 매우 중요하다.
+
+### CronJob 주요 옵션 개념 설명
+
+(1) schedule : 언제 실행할지 결정. 예) `schedule: "*/5 * * * *"` : 5분마다 Job 생성
+
+(2) jobTemplate : CronJob이 만들 Job의 템플릿. CronJob 안에는 Job 정의가 들어 있다
+
+(3) successfulJobsHistoryLimit : 예) `successfulJobsHistoryLimit: 3` : 성공한 Job을 최대 3개까지 보관
+
+(4) failedJobsHistoryLimit : 예) `failedJobsHistoryLimit: 2` : 실패한 Job을 최대 2개까지 보관
+
+- 이 옵션이 없으면 Job이 계속 쌓여서 관리가 어려워질 수 있다
+
+Job과 CronJob 문법 비교
+
+```yaml
+# apiVersion: batch/v1              |  apiVersion: batch/v1beta1
+# kind: Job                         |  kind: CronJob
+metadata:                           |  metadata:
+  name: centos-job                  |    name: cronjob-definition
+spec:                                |  spec:
+                                     |    schedule: "0 3 1 * *"
+                                     |    jobTemplate:
+                                     |      spec:
+  template:                         |        template:
+    spec:                           |          spec:
+      containers:                   |            containers:
+      - name: hello-busybox         |            - name: hello-busybox
+        image: busybox               |              image: busybox
+        args:                        |              args:
+        - /bin/sh                   |              - /bin/sh
+        - "-c"                      |              - -c
+        - "echo Hello; sleep 5; echo Bye"  |        - "echo Hello; sleep 5; echo Bye"
+      restartPolicy: Never          |            restartPolicy: Never
+```
+
+### CronJob 실습 — concurrencyPolicy: Forbid
+
+```bash
+[root@k8s-master ~]# vi cronjob-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-exam
+
+spec:
+  schedule: "* * * * *"
+  startingDeadlineSeconds: 500
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: hello-busybox
+            image: busybox
+            args:
+            - /bin/sh
+            - -c
+            - date; echo Hello; sleep 10; echo Bye; date
+          restartPolicy: Never
+```
+
+- concurrencyPolicy: Allow
+  - default로 적용
+  - 이전 Job이 아직 실행 중이어도 스케줄 시간이 되면 새 Job을 또 생성
+  - 동시에 여러 Job 실행 가능
+  - 로그 수집, 통계 집계, 단순 스크립트, 서로 영향을 주지 않는 배치
+
+동작 개념
+```
+03:00 Job A 시작 (아직 실행 중)
+03:01 Job B 시작 (아직 실행 중)
+03:02 Job C 시작
+```
+
+- concurrencyPolicy: Forbid
+  - 이전 Job이 아직 실행 중이면 다음 스케줄의 Job은 아예 실행하지 않음
+  - 항상 1개 Job만 실행 (중복 실행 완전 차단)
+  - 데이터 무결성 보장에 유리, 파일 이동/삭제, 상태 변경 작업
+
+동작 개념
+```
+03:00 Job A 시작 (실행 중)
+03:01 스케줄 도착 : 실행 안 함
+03:02 스케줄 도착 : 실행 안 함
+03:05 Job A 종료
+03:06 다음 스케줄 : Job B 시작
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  cronjob-exam.yaml
+cronjob.batch/cronjob-exam created (dry run)
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                          READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+cronjob-exam-29786643-xnhrp   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+cronjob-exam-29786643-xnhrp   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786643-xnhrp   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786643-xnhrp   1/1     Running             0          3s    10.244.2.17   k8s-worker2   <none>            <none>
+cronjob-exam-29786643-xnhrp   0/1     Completed           0          13s   10.244.2.17   k8s-worker2   <none>            <none>
+cronjob-exam-29786643-xnhrp   0/1     Completed           0          14s   10.244.2.17   k8s-worker2   <none>            <none>
+cronjob-exam-29786643-xnhrp   0/1     Completed           0          15s   10.244.2.17   k8s-worker2   <none>            <none>
+cronjob-exam-29786644-g5dp8   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+cronjob-exam-29786644-g5dp8   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786644-g5dp8   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786644-g5dp8   1/1     Running             0          3s    10.244.2.18   k8s-worker2   <none>            <none>
+cronjob-exam-29786644-g5dp8   0/1     Completed           0          13s   10.244.2.18   k8s-worker2   <none>            <none>
+cronjob-exam-29786644-g5dp8   0/1     Completed           0          14s   10.244.2.18   k8s-worker2   <none>            <none>
+cronjob-exam-29786644-g5dp8   0/1     Completed           0          15s   10.244.2.18   k8s-worker2   <none>            <none>
+		~~~~~~~~~~~~~~ 중간 생략 ~~~~~~~~~~~~~~
+
+[root@k8s-master ~]# kubectl  get  pods
+NAME                          READY   STATUS      RESTARTS   AGE
+cronjob-exam-29786646-qfskv   0/1     Completed   0          3m3s
+cronjob-exam-29786647-sd54w   0/1     Completed   0          2m3s
+cronjob-exam-29786648-zv5w6   0/1     Completed   0          63s
+cronjob-exam-29786649-zhkv4   1/1     Running     0          3s
+
+[root@k8s-master ~]# kubectl  get  cronjobs.batch
+NAME           SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob-exam   * * * * *     <none>     False     0        37s             8m25s
+
+	# 성공적으로 완료된 Job을 최대 3개까지 보관한다
+[root@k8s-master ~]# kubectl  get  jobs.batch
+NAME                    STATUS     COMPLETIONS   DURATION   AGE
+cronjob-exam-29786648   Complete   1/1           15s        2m44s
+cronjob-exam-29786649   Complete   1/1           15s        104s
+cronjob-exam-29786650   Complete   1/1           15s        44s
+
+[root@k8s-master ~]# kubectl get pods
+NAME                          READY   STATUS      RESTARTS   AGE
+cronjob-exam-29786655-7kxj9   0/1     Completed   0          2m22s
+cronjob-exam-29786656-74nxc   0/1     Completed   0          82s
+cronjob-exam-29786657-8pzhx   0/1     Completed   0          22s
+
+[root@k8s-master ~]# kubectl  logs cronjob-exam-29786655-7kxj9
+Thu Aug 20 04:15:02 UTC 2026
+Hello
+Bye
+Thu Aug 20 04:15:12 UTC 2026
+
+[root@k8s-master ~]# kubectl  delete  cronjobs cronjob-exam
+cronjob.batch "cronjob-exam" deleted from default namespace
+```
+
+### "concurrencyPolicy: Forbid" 옵션으로 CronJob 확인
+
+- concurrencyPolicy: Forbid
+  - 이전 Job이 아직 실행 중이면 다음 스케줄의 Job은 실행하지 않음
+  - 항상 1개 Job만 실행 (중복 실행 완전 차단)
+  - 데이터 무결성 보장에 유리, 파일 이동/삭제, 상태 변경 작업
+
+동작 개념
+```
+03:00 Job A 시작 (실행 중)
+03:01 스케줄 도착 : 실행 안 함
+03:02 스케줄 도착 : 실행 안 함
+03:05 Job A 종료
+03:06 다음 스케줄 : Job B 시작
+```
+
+```bash
+[root@k8s-master ~]# vi cronjob-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-exam
+
+spec:
+  schedule: "* * * * *"
+  startingDeadlineSeconds: 500
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: hello-busybox
+            image: busybox
+            args:
+            - /bin/sh
+            - -c
+            - date; echo Hello; sleep 100; echo Bye; date
+          restartPolicy: Never
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  cronjob-exam.yaml
+cronjob.batch/cronjob-exam created
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                          READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+cronjob-exam-29786736-z84jv   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   1/1     Running             0          2s    10.244.2.31   k8s-worker2   <none>            <none>
+
+	# 아직 Pod가 실행중이므로 상태가 Running으로 확인
+[root@k8s-master ~]# kubectl  get  pods
+NAME                          READY   STATUS    RESTARTS   AGE
+cronjob-exam-29786736-z84jv   1/1     Running   0          31s
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                          READY   STATUS              RESTARTS   AGE    IP            NODE          NOMINATED NODE   READINESS GATES
+cronjob-exam-29786736-z84jv   0/1     Pending             0          0s     <none>        <none>        <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     Pending             0          0s     <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     ContainerCreating   0          0s     <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   1/1     Running             0          2s     10.244.2.31   k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     Completed           0          102s   10.244.2.31   k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     Completed           0          103s   10.244.2.31   k8s-worker2   <none>            <none>
+cronjob-exam-29786736-z84jv   0/1     Completed           0          104s   10.244.2.31   k8s-worker2   <none>            <none>
+
+	# 작업이 완료되었기때문에 Completed 상태가 된다.
+[root@k8s-master ~]# kubectl  get  pods
+NAME                          READY   STATUS      RESTARTS   AGE
+cronjob-exam-29786736-z84jv   0/1     Completed   0          2m41s
+cronjob-exam-29786737-gr978   1/1     Running     0          57s
+
+[root@k8s-master ~]# kubectl  logs  cronjob-exam-29786736-z84jv
+Thu Aug 20 05:36:02 UTC 2026
+Hello
+Bye
+Thu Aug 20 05:37:42 UTC 2026
+
+[root@k8s-master ~]# kubectl  logs  cronjob-exam-29786737-gr978
+Thu Aug 20 05:37:46 UTC 2026
+Hello
+Bye
+Thu Aug 20 05:39:26 UTC 2026
+```
+
+### "concurrencyPolicy: Allow" 옵션으로 CronJob 확인
+
+- concurrencyPolicy: Allow
+  - default로 적용
+  - 이전 Job이 아직 실행 중이어도 스케줄 시간이 되면 새 Job을 또 생성
+  - 동시에 여러 Job 실행 가능
+  - 로그 수집, 통계 집계, 단순 스크립트, 서로 영향을 주지 않는 배치
+
+동작 개념
+```
+03:00 Job A 시작 (아직 실행 중)
+03:01 Job B 시작 (아직 실행 중)
+03:02 Job C 시작
+```
+
+```bash
+[root@k8s-master ~]# vi cronjob-exam.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-exam
+
+spec:
+  schedule: "* * * * *"
+  startingDeadlineSeconds: 500
+#  concurrencyPolicy: Forbid		# 주석 처리
+  concurrencyPolicy: Allow		# 추가 설정
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: hello-busybox
+            image: busybox
+            args:
+            - /bin/sh
+            - -c
+            - date; echo Hello; sleep 100; echo Bye; date
+          restartPolicy: Never
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  cronjob-exam.yaml  --dry-run=client
+cronjob.batch/cronjob-exam created (dry run)
+
+[root@k8s-master ~]# kubectl  apply  -f  cronjob-exam.yaml
+cronjob.batch/cronjob-exam created
+
+	# Allow이기 때문에 첫 번째 Job이 실행중인데도 두 번째 Job도 생성된다.
+[root@k8s-master ~]# kubectl get pods
+NAME                          READY   STATUS    RESTARTS   AGE
+cronjob-exam-29786750-xjmxr   1/1     Running   0          64s	# 첫 번째 Job (Job 실행중)
+cronjob-exam-29786751-btsg6   1/1     Running   0          4s	# 두 번째 Job
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                          READY   STATUS              RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+cronjob-exam-29786750-xjmxr   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+cronjob-exam-29786750-xjmxr   0/1     Pending             0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786750-xjmxr   0/1     ContainerCreating   0          0s    <none>        k8s-worker2   <none>            <none>
+cronjob-exam-29786750-xjmxr   1/1     Running             0          2s    10.244.2.37   k8s-worker2   <none>            <none>
+cronjob-exam-29786751-btsg6   0/1     Pending             0          0s    <none>        <none>        <none>            <none>
+cronjob-exam-29786751-btsg6   0/1     Pending             0          0s    <none>        k8s-worker1   <none>            <none>
+cronjob-exam-29786751-btsg6   0/1     ContainerCreating   0          0s    <none>        k8s-worker1   <none>            <none>
+cronjob-exam-29786751-btsg6   1/1     Running             0          2s    10.244.1.7    k8s-worker1   <none>            <none>
+```
+
+- 첫번째 작업이 Running 중인데도 새로운 파드(ContainerCreating)가 생성된다.
+
+### EX) 내부 서비스 HTTP 헬스 체크를 CronJob으로 자동화하고 실패 Job을 근거로 장애 징후를 판단
+
+- CronJob이 만든 Job이 성공/실패로 명확히 갈리는 흐름을 만든다
+- 서비스가 정상일 때는 성공, 비정상일 때는 실패가 나는 것을 직접 만든다
+
+**Deployment, Service 생성**
+
+```bash
+[root@k8s-master ~]# vi job-deploy-nginx.yaml
+```
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hc-nginx-ctr
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hc-nginx
+  template:
+    metadata:
+      labels:
+        app: hc-nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.31
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hc-nginx-svc
+spec:
+  selector:
+    app: hc-nginx		# app: hc-nginx  label을 갖은 Pod를 하나의 Service로 묶어서 단일 진입점을 제공한다.
+  ports:
+  - port: 80
+    targetPort: 80
+```
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  job-deploy-nginx.yaml
+deployment.apps/hc-nginx-ctr created
+service/hc-nginx-svc created
+
+[root@k8s-master ~]# kubectl  get  pods
+NAME                              READY   STATUS    RESTARTS   AGE
+hc-nginx-ctr-7699b6f665-9fj9p     1/1     Running   0          8m28s
+hc-nginx-ctr-7699b6f665-n4z9z     1/1     Running   0          8m28s
+hc-nginx-ctr-7699b6f665-shqws     1/1     Running   0          8m28s
+```
+
+```bash
+[root@k8s-master ~]# vi cron-http-check.yaml
+```
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-http-check
+spec:
+  schedule: "* * * * *"
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          containers:
+          - name: http-check
+            image: curlimages/curl:8.5.0
+            command:
+            - sh
+            - -c
+            - |
+              curl -sSf http://hc-nginx-svc.default.svc.cluster.local >/dev/null
+          restartPolicy: Never
+```
+
+- -s(silent) : 출력과 진행 표시를 숨김. 정상일 때 아무 로그도 안 남김
+- -S (show-error) : -s와 같이 쓸 때 실패 에러 메시지만 출력
+- -f (fail) : HTTP 응답 코드가 4xx / 5xx면 실패 처리. exit code를 0이 아닌 값으로 반환
+- `>/dev/null` : 정상 응답 바디(HTML 등)를 버림. 상태만 체크
+
+```bash
+[root@k8s-master ~]# kubectl  apply  -f  cron-http-check.yaml
+cronjob.batch/cron-http-check created
+
+	# http server로부터 200OK 정보를 받기때문에 Completed로 확인
+[root@k8s-master ~]# kubectl  get  pods
+NAME                              READY   STATUS      RESTARTS   AGE
+cron-http-check-29786775-h27fw    0/1     Completed   0          95s
+cron-http-check-29786776-gl8m7    0/1     Completed   0          35s
+hc-nginx-ctr-7699b6f665-9fj9p     1/1     Running     0          13m
+hc-nginx-ctr-7699b6f665-n4z9z     1/1     Running     0          13m
+hc-nginx-ctr-7699b6f665-shqws     1/1     Running     0          13m
+
+	# 강제로 Fail 발생
+[root@k8s-master ~]# kubectl  scale  deployment hc-nginx-ctr  --replicas=0
+
+[root@k8s-master ~]# kubectl  get  pods  -o  wide  --watch
+NAME                              READY   STATUS              RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+cron-http-check-29786777-kn7k9    0/1     Completed           0          2m24s   10.244.1.14   k8s-worker1   <none>            <none>
+cron-http-check-29786778-4zwlw    0/1     Completed           0          84s     10.244.1.15   k8s-worker1   <none>            <none>
+cron-http-check-29786779-jgzfz    0/1     Completed           0          24s     10.244.1.16   k8s-worker1   <none>            <none>
+cron-http-check-29786780-6m5s2    0/1     Pending             0          0s      <none>        <none>        <none>            <none>
+cron-http-check-29786780-6m5s2    0/1     Pending             0          0s      <none>        k8s-worker2   <none>            <none>
+cron-http-check-29786780-6m5s2    0/1     ContainerCreating   0          0s      <none>        k8s-worker2   <none>            <none>
+cron-http-check-29786780-6m5s2    0/1     Error               0          7s      10.244.2.44   k8s-worker2   <none>            <none>
+cron-http-check-29786780-6m5s2    0/1     Error               0          8s      10.244.2.44   k8s-worker2   <none>            <none>
+cron-http-check-29786780-6m5s2    0/1     Error               0          9s      10.244.2.44   k8s-worker2   <none>            <none>
+
+[root@k8s-master ~]# kubectl  get  pods
+NAME                              READY   STATUS      RESTARTS   AGE
+cron-http-check-29786777-kn7k9    0/1     Completed   0          4m
+cron-http-check-29786778-4zwlw    0/1     Completed   0          3m
+cron-http-check-29786779-jgzfz    0/1     Completed   0          2m
+cron-http-check-29786780-6m5s2    0/1     Error       0          60s
+```
+
+- 서비스(hc-nginx-ctr)를 replicas=0으로 줄여 백엔드가 없어지자, curl 헬스체크가 실패(Error)로 바뀐다. CronJob이 만든 Job의 성공/실패 이력만 보고도 서비스 장애 시점을 판단할 수 있다.
