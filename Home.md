@@ -188,6 +188,7 @@ docker compose down
 | [K8s-04-Architecture.md](K8s-04-Architecture) | Control Plane·Worker Node 컴포넌트, 동작 흐름, Namespace, ResourceQuota, LimitRange |
 | [K8s-05-Pod-Concepts.md](K8s-05-Pod-Concepts) | Pod 개념, Single/Multi Container, 생명주기, livenessProbe 3종 |
 | [K8s-06-Controller.md](K8s-06-Controller) | RC·RS·Deployment·DaemonSet·StatefulSet·Job·CronJob |
+| [K8s-08-Ingress.md](K8s-08-Ingress) | Ingress · Ingress Controller · host/path 라우팅 · ingress-nginx |
 | [K8s-07-Service.md](K8s-07-Service) | ClusterIP·NodePort·LoadBalancer·ExternalName·Headless Service |
 | [K8s-09-Label.md](K8s-09-Label) | Label·Label Selector·Node Label·nodeSelector |
 
