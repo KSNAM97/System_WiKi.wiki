@@ -2,33 +2,14 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [노드 확인](#노드-확인)
-3. [Kubernetes Pod 개념](#kubernetes-pod-개념)
-4. [Pod 생성](#pod-생성)
-5. [Deployment로 Pod 관리](#deployment로-pod-관리)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 빠른 테스트 컨테이너 실행 | `kubectl run` 으로 즉시 Pod 생성 |
-| 클러스터 노드 상태 확인 | `kubectl get nodes -o wide` |
-| Pod IP/배치 노드 확인 | `kubectl get pods -o wide` |
-| Pod 상세 이벤트 조회 | `kubectl describe pods <이름>` |
-| 복수 Pod 운영/자동복구 | `kubectl create deployment --replicas=N` |
-| replicas 수 동적 변경 | `kubectl edit deployments.apps` |
-
-**실무 시나리오**
-- 개발 환경에서 nginx Pod를 `kubectl run`으로 빠르게 띄운 뒤 curl로 응답 확인한다.
-- 운영 환경에서는 Deployment를 사용해 Pod 3~5개를 관리하며, Pod 하나가 죽으면 자동 재생성된다.
-- `kubectl edit`으로 replicas를 3→5로 올려 즉각 스케일 아웃한다.
-
----
+1. [노드 확인](#노드-확인)
+2. [Kubernetes Pod 개념](#kubernetes-pod-개념)
+3. [Pod 생성](#pod-생성)
+4. [Deployment로 Pod 관리](#deployment로-pod-관리)
 
 ## 노드 확인
 
-Pod를 생성하기 전에 클러스터를 구성하는 **노드(Node)**의 상태를 먼저 확인한다. `kubectl` 명령으로 노드 목록과 상세 정보를 조회할 수 있다.
+Pod를 생성하기 전에 클러스터를 구성하는 **노드(Node)**의 상태를 먼저 확인한다. Pod는 `kubectl run`으로 즉시 만들어 간단히 확인할 수도 있고, 여러 개를 안정적으로 운영하며 장애 시 자동으로 복구되도록 Deployment로 관리할 수도 있다. `kubectl` 명령으로 노드 목록과 상세 정보를 조회할 수 있다.
 
 ```bash
 [root@k8s-master ~]# kubectl  api-resources	# 축약 명령어 확인

@@ -6,24 +6,9 @@
 2. [데이터베이스는 왜 필요한가?](#데이터베이스는-왜-필요한가)
 3. [MariaDB 설치](#mariadb-설치)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 설명 |
-|------|------|
-| 데이터 vs 정보 구분 | 원시 사실(data)을 가공해 의미 있는 정보(information) 생성 |
-| DBMS 선택 | MariaDB: MySQL 호환, 오픈소스, 리눅스 서버에서 가장 널리 사용 |
-| MariaDB 설치 | `dnf install mariadb-server` 후 서비스 활성화 |
-| 초기 보안 설정 | `mysql_secure_installation`으로 root 암호 설정 |
-| 서비스 관리 | `systemctl start/enable mariadb` |
-
-**실무 시나리오**
-- 웹 서버(Apache/Nginx) + MariaDB + PHP/Python 연동 (LAMP/LEMP 스택)
-- 사용자 인증, 게시판, 상품 데이터 등 영속성 데이터 저장
-- 정기 백업: `mysqldump` 명령으로 DB 덤프 파일 생성
-
 ## 데이터와 정보
 
-**데이터(Data)**와 **정보(Information)**는 비슷해 보이지만 전혀 다른 개념이다.
+**데이터(Data)**와 **정보(Information)**는 비슷해 보이지만 전혀 다른 개념이다. 이 둘을 구분하는 것은 데이터베이스가 왜 필요한지, 그리고 MariaDB 같은 DBMS를 설치해 데이터를 체계적으로 저장·관리해야 하는 이유를 이해하는 출발점이 된다.
 
 **데이터(Data)**
 - 데이터는 가공되지 않은 사실(raw facts)이다.

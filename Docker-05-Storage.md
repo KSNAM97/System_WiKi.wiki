@@ -9,26 +9,9 @@
 5. [텍스트 파일 작성 + Nginx autoindex 설정](#텍스트-파일-작성--nginx-autoindex-설정)
 6. [2대의 Web 서버가 1대의 DB를 공유하는 실습](#2대의-web-서버가-1대의-db를-공유하는-실습)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| DB 데이터 영구 보존 | `-v /dbdata:/var/lib/mysql` 바인드 마운트 |
-| 웹 로그 호스트 저장 | `-v /web_log:/var/log/nginx` 바인드 마운트 |
-| 읽기 전용 웹 서비스 | `-v /webdata:/usr/share/nginx/html:ro` |
-| 개발자만 수정, 서버는 읽기만 | writer 컨테이너 + web 컨테이너 역할 분리 |
-| 멀티 컨테이너 DB 공유 | 웹 서버 2대가 DB 컨테이너 1대 공유 |
-| Nginx 디렉터리 목록 제공 | autoindex 설정으로 파일 목록 웹 출력 |
-
-**핵심 시나리오**
-- 컨테이너 Write Layer는 휘발성이므로 중요 데이터는 반드시 Volume 또는 Bind Mount로 분리한다.
-- `writer` 컨테이너는 쓰기 권한, `web` 컨테이너는 읽기 전용(`ro`)으로 역할을 분리하는 패턴이 실무 표준이다.
-
----
-
 ## Docker Container Storage 개요
 
-- 도커 컨테이너는 이미지 + **쓰기 계층(write layer)**으로 구성된다.
+- 도커 컨테이너는 이미지 + **쓰기 계층(write layer)**으로 구성되며, 이 쓰기 계층은 휘발성이므로 DB 데이터나 웹 로그처럼 영구히 보존해야 하는 데이터는 Volume이나 Bind Mount(`-v /dbdata:/var/lib/mysql` 등)로 분리해 컨테이너 밖에 저장해야 한다.
 - 이미지는 읽기 전용이며, 컨테이너는 이 이미지 위에 얇은 쓰기 가능한 레이어(Write Layer)가 추가된다.
   - Docker Image = 읽기 전용(Read-only)
   - Container = Image + 쓰기 가능 레이어(Write Layer)

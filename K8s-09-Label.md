@@ -2,84 +2,51 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [Label이란?](#label이란)
-3. [Label의 기본 구조](#label의-기본-구조)
-4. [Label과 Name의 차이](#label과-name의-차이)
-5. [Label 확인하기](#label-확인하기)
-6. [특정 Label을 가진 오브젝트 조회](#특정-label을-가진-오브젝트-조회)
-7. [여러 Label을 이용한 조회](#여러-label을-이용한-조회)
-8. [Label 추가, 변경, 삭제](#label-추가-변경-삭제)
-9. [Label Selector](#label-selector)
-10. [Service에서 Label 사용](#service에서-label-사용)
-11. [Deployment에서 Label 사용](#deployment에서-label-사용)
-12. [Label과 Annotation의 차이](#label과-annotation의-차이)
-13. [실습: 10개의 Pod 생성](#실습-10개의-pod-생성)
-14. [Label 확인 실습](#label-확인-실습)
-15. [AND 조건 실습](#and-조건-실습)
-16. [번외 OR 검색](#번외-or-검색)
-17. [Label 변경 실습](#label-변경-실습)
-18. [Label 삭제 실습](#label-삭제-실습)
-19. [Label Selector와 Service 실습](#label-selector와-service-실습)
-20. [Node Label이란?](#node-label이란)
-21. [Node Label을 사용하는 이유](#node-label을-사용하는-이유)
-22. [Node Label의 기본 구조](#node-label의-기본-구조)
-23. [특정 Label을 가진 Node 조회](#특정-label을-가진-node-조회)
-24. [Node Label의 가장 중요한 목적](#node-label의-가장-중요한-목적)
-25. [Node Label과 Pod Label의 차이](#node-label과-pod-label의-차이)
-26. [Node Label과 nodeSelector](#node-label과-nodeselector)
-27. [Node Label을 이용한 배치 과정](#node-label을-이용한-배치-과정)
-28. [Node Label 변경](#node-label-변경)
-29. [Node Label 삭제](#node-label-삭제)
-30. [여러 Node Label 사용](#여러-node-label-사용)
-31. [Node Label의 대표적인 활용 예](#node-label의-대표적인-활용-예)
-32. [Node Label 실습](#node-label-실습)
-33. [Worker Node에 Label 추가](#worker-node에-label-추가)
-34. [Label을 이용하여 Node 선택](#label을-이용하여-node-선택)
-35. [Node에 두 번째 Label 추가](#node에-두-번째-label-추가)
-36. [여러 Label을 이용해 Node 선택](#여러-label을-이용해-node-선택)
-37. [Node Label을 사용하여 Pod를 특정 Node에 배치](#node-label을-사용하여-pod를-특정-node에-배치)
-38. [HDD Node에 Pod 배치](#hdd-node에-pod-배치)
-39. [Node Label 변경 실습](#node-label-변경-실습)
-40. [문제 상황 해결](#문제-상황-해결)
-
----
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 기능 | 언제 쓰는가 | 실무 활용 예시 |
-|------|------------|---------------|
-| **Label** | 오브젝트를 그룹화하고 식별해야 할 때 | `app=web`, `env=prod`, `tier=frontend` 등으로 Pod를 분류. Service나 Deployment가 관리 대상 Pod를 찾을 때 기준이 됨 |
-| **Label Selector** | 특정 조건의 오브젝트만 골라 조회·연결해야 할 때 | Service의 `selector: app: web` → app=web인 Pod에만 트래픽 전달. `kubectl get pod -l env=prod`로 운영 환경 Pod만 빠르게 조회 |
-| **Node Label** | Node의 하드웨어 특성이나 용도를 구분해야 할 때 | `disktype=ssd`, `gpu=true`, `zone=seoul`, `role=db` 등으로 Node를 분류. 어떤 Node에 어떤 워크로드를 올릴지 기준을 만듦 |
-| **nodeSelector** | 특정 Node에만 Pod를 배치해야 할 때 | AI 학습 Pod → `gpu: "true"` Node에만 배치. DB Pod → `disktype=ssd` Node에만 배치. 일반 웹 Pod → 범용 Node에 배치 |
-
-### 구체적인 실무 시나리오
-
-**Label + Service — 트래픽 라우팅**
-- 여러 개의 웹 Pod에 `app=web` Label을 붙이고, Service의 `selector: app: web`으로 연결
-- Pod가 추가되거나 재시작되어도 Label만 일치하면 자동으로 트래픽 대상에 포함됨
-
-**Label + Deployment/ReplicaSet — Pod 관리**
-- Deployment는 `matchLabels: app: web`으로 자신이 생성한 Pod를 추적
-- Pod가 삭제되면 Label이 일치하는 새 Pod를 자동 생성해 replica 수를 유지
-
-**Label Selector — 운영 관리**
-- `kubectl get pod -l env=prod` : 운영 환경 Pod만 일괄 확인
-- `kubectl delete pod -l app=api,env=dev` : 개발 환경 API Pod만 선택 삭제
-- `kubectl get pod -l 'app in (web,api)'` : OR 조건으로 여러 앱 Pod 한 번에 조회
-
-**Node Label + nodeSelector — 워크로드 분리**
-- GPU 서버에 `gpu=true` Label → AI/ML 학습 Pod에 `nodeSelector: gpu: "true"` 지정
-- SSD 서버에 `disktype=ssd` Label → DB, 캐시 등 I/O 집약적 Pod를 SSD Node로 유도
-- 리전/가용영역 구분: `zone=seoul-a`, `zone=seoul-b` → 가용성 분산 배치에 활용
-- 역할 구분: `role=web`, `role=db` → 웹 서버와 DB 서버를 서로 다른 Node 그룹에 격리
+1. [Label이란?](#label이란)
+2. [Label의 기본 구조](#label의-기본-구조)
+3. [Label과 Name의 차이](#label과-name의-차이)
+4. [Label 확인하기](#label-확인하기)
+5. [특정 Label을 가진 오브젝트 조회](#특정-label을-가진-오브젝트-조회)
+6. [여러 Label을 이용한 조회](#여러-label을-이용한-조회)
+7. [Label 추가, 변경, 삭제](#label-추가-변경-삭제)
+8. [Label Selector](#label-selector)
+9. [Service에서 Label 사용](#service에서-label-사용)
+10. [Deployment에서 Label 사용](#deployment에서-label-사용)
+11. [Label과 Annotation의 차이](#label과-annotation의-차이)
+12. [실습: 10개의 Pod 생성](#실습-10개의-pod-생성)
+13. [Label 확인 실습](#label-확인-실습)
+14. [AND 조건 실습](#and-조건-실습)
+15. [번외 OR 검색](#번외-or-검색)
+16. [Label 변경 실습](#label-변경-실습)
+17. [Label 삭제 실습](#label-삭제-실습)
+18. [Label Selector와 Service 실습](#label-selector와-service-실습)
+19. [Node Label이란?](#node-label이란)
+20. [Node Label을 사용하는 이유](#node-label을-사용하는-이유)
+21. [Node Label의 기본 구조](#node-label의-기본-구조)
+22. [특정 Label을 가진 Node 조회](#특정-label을-가진-node-조회)
+23. [Node Label의 가장 중요한 목적](#node-label의-가장-중요한-목적)
+24. [Node Label과 Pod Label의 차이](#node-label과-pod-label의-차이)
+25. [Node Label과 nodeSelector](#node-label과-nodeselector)
+26. [Node Label을 이용한 배치 과정](#node-label을-이용한-배치-과정)
+27. [Node Label 변경](#node-label-변경)
+28. [Node Label 삭제](#node-label-삭제)
+29. [여러 Node Label 사용](#여러-node-label-사용)
+30. [Node Label의 대표적인 활용 예](#node-label의-대표적인-활용-예)
+31. [Node Label 실습](#node-label-실습)
+32. [Worker Node에 Label 추가](#worker-node에-label-추가)
+33. [Label을 이용하여 Node 선택](#label을-이용하여-node-선택)
+34. [Node에 두 번째 Label 추가](#node에-두-번째-label-추가)
+35. [여러 Label을 이용해 Node 선택](#여러-label을-이용해-node-선택)
+36. [Node Label을 사용하여 Pod를 특정 Node에 배치](#node-label을-사용하여-pod를-특정-node에-배치)
+37. [HDD Node에 Pod 배치](#hdd-node에-pod-배치)
+38. [Node Label 변경 실습](#node-label-변경-실습)
+39. [문제 상황 해결](#문제-상황-해결)
 
 ---
 
 ## Label이란?
 
-**Label**은 쿠버네티스의 오브젝트(Pod, Service, Deployment 등)를 분류하고 식별하기 위한 가장 기본적인 메타데이터 개념이다.
+**Label**은 쿠버네티스의 오브젝트(Pod, Service, Deployment 등)를 분류하고 식별하기 위한 가장 기본적인 메타데이터 개념이며, Service나 Deployment가 관리할 Pod를 찾거나 nodeSelector로 Pod를 특정 Node에 배치할 때 이 Label을 기준으로 삼는다.
 
 - **Label**은 쿠버네티스의 오브젝트(Pod, Service, Deployment 등)에 키(Key)와 값(Value) 형태의 정보를 붙이는 기능이다.
 - Label 형식 : Key = Value

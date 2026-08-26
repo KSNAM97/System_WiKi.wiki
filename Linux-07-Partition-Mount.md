@@ -2,34 +2,17 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [Disk Type](#disk-type)
-3. [Partition](#partition)
-4. [File System](#file-system)
-5. [Partition 구성 (fdisk 실습)](#partition-구성-fdisk-실습)
-6. [File System 구성 (mkfs)](#file-system-구성-mkfs)
-7. [Mount](#mount)
-8. [Automount](#automount-7-2)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 사용 기술 | 효과 |
-|------|-----------|------|
-| 새 HDD 추가 후 사용 | fdisk → mkfs → mount | 디스크를 논리 공간으로 분리해 사용 |
-| 사용자 홈 디렉터리를 별도 디스크에 배치 | Partition + mount | OS 디스크와 사용자 데이터 분리 |
-| 서버 재부팅 후에도 마운트 유지 | /etc/fstab (automount) | 운영 중단 없이 스토리지 자동 연결 |
-| 파티션 유형 선택 (Primary/Extended/Logical) | fdisk | 최대 4개 Primary 파티션 제한 극복 |
-| 파일시스템 포맷 (xfs/ext4) | mkfs | 용도에 맞는 파일시스템 선택 |
-| 디스크 장치명 확인 | lsblk, fdisk -l, blkid | 장치-파티션-UUID 관계 파악 |
-
-**주요 실무 시나리오**
-- 운영 서버에 데이터 디스크 추가 → fdisk로 파티션 → mkfs로 포맷 → 마운트 포인트 생성 → mount → /etc/fstab 등록
-- 사용자 계정별 별도 디스크 할당 → 파티션 생성 후 `/home/<user>` 에 mount
-- 시스템 재부팅 자동 복구 → /etc/fstab에 UUID 기반으로 등록 (권장 방식)
-
----
+1. [Disk Type](#disk-type)
+2. [Partition](#partition)
+3. [File System](#file-system)
+4. [Partition 구성 (fdisk 실습)](#partition-구성-fdisk-실습)
+5. [File System 구성 (mkfs)](#file-system-구성-mkfs)
+6. [Mount](#mount)
+7. [Automount](#automount-7-2)
 
 ## Disk Type
+
+새 디스크를 추가해 사용하거나 서버 재부팅 후에도 스토리지를 자동으로 연결해 두려면 디스크 종류를 이해하고 파티션과 마운트 과정을 거쳐야 한다.
 
 ### IDE (Integrated Drive Electronics)
 

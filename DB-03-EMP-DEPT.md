@@ -10,26 +10,9 @@
 6. [GROUP BY 개념](#group-by-개념)
 7. [HAVING](#having)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 설명 |
-|------|------|
-| SQL 학습용 표준 예제 테이블 | Oracle 전통 emp/dept 구조를 MariaDB에서 실습 |
-| JOIN 연습 | emp(직원) ↔ dept(부서) 관계로 INNER JOIN 학습 |
-| 집계 함수 실습 | 부서별 평균 급여, 최대 급여 등 GROUP BY + 집계 |
-| 서브쿼리 연습 | 평균 이상 급여 직원 조회 등 중첩 SELECT |
-| 제약조건 실습 | PRIMARY KEY, FOREIGN KEY, NOT NULL 적용 |
-
-**실무 시나리오**
-- 신입 DBA/개발자 SQL 온보딩 교육 자료
-- 조인, 서브쿼리, 집계 쿼리 패턴을 안전하게 실습
-- 실제 업무 데이터 구조(직원-부서)와 유사한 현실적 예제
-
----
-
 ## 테이블 스키마 (CREATE TABLE)
 
-**EMP**(사원)와 **DEPT**(부서) 두 테이블을 생성하고 기본 샘플 데이터를 적재하는 스크립트이다. **PRIMARY KEY**와 **FOREIGN KEY** 제약을 통해 두 테이블 간의 관계를 정의한다.
+**EMP**(사원)와 **DEPT**(부서) 두 테이블을 생성하고 기본 샘플 데이터를 적재하는 스크립트이다. Oracle에서 전통적으로 쓰이던 emp/dept 구조를 그대로 옮겨온 것으로, JOIN·집계 함수·서브쿼리 같은 SQL 문법을 실습하는 표준 예제로 널리 쓰인다. **PRIMARY KEY**와 **FOREIGN KEY** 제약을 통해 두 테이블 간의 관계를 정의한다.
 
 ```sql
 CREATE TABLE dept (

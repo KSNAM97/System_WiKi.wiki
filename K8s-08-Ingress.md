@@ -13,29 +13,9 @@
 9. [Canary Deployment](#canary-deployment)
 10. [Canary Deployment 실습](#canary-deployment-실습)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | NodePort / LoadBalancer만 사용 | Ingress 사용 |
-|------|-------------------------------|--------------|
-| 서비스가 1~2개뿐일 때 | 충분함 | 굳이 필요 없음 |
-| 서비스가 여러 개(web/api/admin 등) | 포트 번호를 사용자가 직접 기억해야 함 | 하나의 주소(도메인)로 통합, `/api`, `/admin` 등 경로로 분기 |
-| URL 경로 기반 라우팅이 필요할 때 | 불가능 (포트 단위로만 분리) | `path`, `pathType`으로 세밀하게 라우팅 가능 |
-| HTTPS 인증서 관리 | 서비스마다 각각 관리해야 함 | Ingress(Controller)에서 중앙 집중 관리 |
-| 외부 노출 지점 | 서비스마다 포트가 노출되어 관리 포인트가 늘어남 | 단일 진입점(Single Entry Point)으로 통합, 내부 서비스는 외부에 직접 노출되지 않음 |
-| 마이크로서비스(MSA) 구조 | 서비스별 NodePort 관리 부담 | `example.com/auth`, `example.com/users`, `example.com/orders` 처럼 도메인 하나로 여러 백엔드 서비스 라우팅 |
-| 신규 버전 점진적 배포 | Rolling Update만 가능(전체 교체) | Ingress 뒤 Service label selector를 이용한 Canary Deployment로 일부 트래픽만 신규 버전에 분산 가능 |
-| 운영/실무 환경 | 임시/개발 환경에 적합 | 운영 환경에서는 거의 필수 구조 |
-
-**핵심 요약**
-- Ingress는 "설정서"(라우팅 규칙 정의)이고, Ingress Controller는 "실제 일하는 로드밸런서"다.
-- Ingress는 Pod를 직접 모른다 — 반드시 Service(ClusterIP)까지만 연결하고, 실제 Pod 분산은 Service가 담당한다.
-- 실무에서는 페이지 단위가 아니라 업무 책임(도메인) 단위로 서비스를 나눈다 (auth/user/product/order/payment 등).
-
----
-
 ## Ingress
 
-**Ingress**는 외부에서 들어오는 HTTP/HTTPS 요청을 받아서, 규칙에 따라 내부의 여러 Service로 연결해주는 라우팅 규칙 집합이다.
+**Ingress**는 외부에서 들어오는 HTTP/HTTPS 요청을 받아서, 규칙에 따라 내부의 여러 Service로 연결해주는 라우팅 규칙 집합이다. 서비스가 하나둘뿐이라면 NodePort나 LoadBalancer만으로도 충분하지만, 서비스가 여러 개로 늘어나 경로 기반 라우팅이나 HTTPS 인증서의 중앙 관리, 단일 진입점 구성이 필요해지면 Ingress를 사용한다.
 
 Ingress 자체는 규칙 정의이고 실제로 트래픽을 처리하는 주체는 **Ingress Controller**다.
 즉, Ingress는 설정서이고 Ingress Controller는 실제 일하는 로드밸런서라고 생각하면 된다.

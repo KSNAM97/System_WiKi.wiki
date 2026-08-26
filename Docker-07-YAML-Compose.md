@@ -18,31 +18,12 @@
    7. [step2: MySQL + phpMyAdmin 2-container](#step2-mysql--phpmyadmin-2-container)
    8. [step3-1: Web Server 2대 + Reverse Proxy](#step3-1-web-server-2대--reverse-proxy)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 다중 컨테이너 한 번에 실행 | `docker compose up -d` |
-| 서비스 의존성 관리 | `depends_on` 으로 DB 먼저 실행 후 웹 실행 |
-| 환경변수 관리 | `environment:` 섹션에 DB 패스워드 등 설정 |
-| 빌드 + 실행 통합 | `build:` + `image:` 함께 사용 |
-| 리버스 프록시 구성 | nginx proxy → app1, app2 라우팅 |
-| 로드밸런싱 | `upstream backend` + round-robin |
-| YAML 앵커 재사용 | `&name`, `*name`, `<<: *name` |
-
-**핵심 시나리오**
-- `docker-compose.yaml`에 서비스 정의 → `compose up`으로 전체 스택 실행
-- 앵커(`&`)/별칭(`*`)으로 반복 설정을 DRY하게 관리
-- 리버스 프록시 nginx가 app1/app2 앞단에서 라우팅 또는 로드밸런싱
-
----
-
 # YAML 문법
 
 ## YAML의 문법
 
 - **YAML** = YAML Ain't Markup Language
-- 사람 눈에 읽기 쉽게 만든 데이터 표현 형식(데이터를 적는 규칙)이다.
+- 사람 눈에 읽기 쉽게 만든 데이터 표현 형식(데이터를 적는 규칙)이며, Docker Compose에서는 이 YAML 문법으로 여러 컨테이너의 구성을 하나의 파일에 정의해 `docker compose up` 한 번으로 전체 스택을 실행하는 데 쓰인다.
 
 어디에 쓰이는가
 - Docker Compose : `docker-compose.yml`

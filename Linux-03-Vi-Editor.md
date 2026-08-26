@@ -2,35 +2,19 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [VI (Visual Editor) Editor 개요](#vi-visual-editor-editor-개요)
-3. [VI 3가지 Mode (모드)](#vi-3가지-mode-모드)
-4. [VI 실행 형식](#vi-실행-형식)
-5. [명령 Mode 단축키](#명령-mode-단축키)
-6. [입력 Mode 전환 키](#입력-mode-전환-키)
-7. [실행 Mode 명령어](#실행-mode-명령어)
-8. [.swp (Swap File)](#swp-swap-file)
-9. [VI Editor Shell Command (실행 Mode에서 쉘 명령어)](#vi-editor-shell-command-실행-mode에서-쉘-명령어)
-10. [VI 편집기 치환 (Substitute)](#vi-편집기-치환-substitute)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 서버 설정 파일 편집 | `/etc/ssh/sshd_config`, nmconnection 파일 직접 수정 |
-| GUI 없는 환경 | CLI만 있는 서버에서 유일한 편집기 |
-| 원격 접속 | SSH 세션에서 파일 편집 |
-| 스크립트 수정 | 쉘 스크립트, 설정 파일 빠른 편집 |
-| 대용량 파일 치환 | 수천 줄 파일에서 일괄 문자열 치환 |
-
-**시나리오**
-- 서버 관리자는 VI 편집기 없이는 리눅스 서버를 운영할 수 없다. IP 설정 변경, sshd 설정 수정, 쉘 스크립트 작성 모두 VI로 수행한다.
-
----
+1. [VI (Visual Editor) Editor 개요](#vi-visual-editor-editor-개요)
+2. [VI 3가지 Mode (모드)](#vi-3가지-mode-모드)
+3. [VI 실행 형식](#vi-실행-형식)
+4. [명령 Mode 단축키](#명령-mode-단축키)
+5. [입력 Mode 전환 키](#입력-mode-전환-키)
+6. [실행 Mode 명령어](#실행-mode-명령어)
+7. [.swp (Swap File)](#swp-swap-file)
+8. [VI Editor Shell Command (실행 Mode에서 쉘 명령어)](#vi-editor-shell-command-실행-mode에서-쉘-명령어)
+9. [VI 편집기 치환 (Substitute)](#vi-편집기-치환-substitute)
 
 ## VI (Visual Editor) Editor 개요
 
-- VI는 Linux, Unix 계열에서 가장 많이 사용되는 텍스트 편집기
+- VI는 Linux, Unix 계열에서 가장 많이 사용되는 텍스트 편집기이며, GUI가 없는 서버 환경에서 설정 파일이나 쉘 스크립트를 직접 편집할 때 널리 쓰인다.
 - 줄 단위가 아닌 화면 단위로 편집하는 Visual Editor(화면 기반 편집기) 라는 의미에서 VI라고 부른다.
 - 대부분의 리눅스 서버에는 기본적으로 vi가 설치되어 있으며, GUI가 없는 환경에서도 파일 편집이 가능하다.
 

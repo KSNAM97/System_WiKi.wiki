@@ -2,47 +2,24 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [파드 3개 요청시 쿠버네티스 동작 순서](#파드-3개-요청시-쿠버네티스-동작-순서)
-3. [Kubernetes Controller](#kubernetes-controller-1)
-4. [ReplicationController (RC)](#replicationcontroller-rc)
-5. [ReplicaSet](#replicaset)
-6. [ReplicaSet (selector or)](#replicaset-selector-or)
-7. [실습 B — selector 사고 재현과 복구](#실습-b--selector-사고-재현과-복구)
-8. [Deployment](#deployment)
-9. [Rolling Update](#rolling-update)
-10. [Rolling Update & Rollback (실습)](#rolling-update--rollback-실습)
-11. [DaemonSet](#daemonset)
-12. [StatefulSet](#statefulset)
-13. [쿠버네티스는 desired state를 관리한다 (Job 도입부 실습)](#쿠버네티스는-desired-state를-관리한다-job-도입부-실습)
-14. [Job Controller](#job-controller)
-15. [CronJob](#cronjob)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 사용 컨트롤러 | 이유 |
-|---|---|---|
-| 웹/API 서버를 무중단으로 배포·업데이트해야 할 때 | Deployment | Rolling Update로 서비스 중단 없이 새 버전 교체, 문제 시 즉시 Rollback |
-| 장애 노드/Pod 발생 시 자동 복구가 필요할 때 | ReplicaSet (Deployment 내부) | replicas 개수를 항상 유지, Pod가 죽으면 자동 재생성 |
-| 특정 시간대 트래픽 증가/감소에 맞춰 Pod 수를 조절할 때 | ReplicaSet / Deployment (scale) | `kubectl scale`으로 즉시 Pod 개수 확장/축소 |
-| 모든 노드에 로그 수집기·모니터링 에이전트를 반드시 하나씩 띄워야 할 때 | DaemonSet | 노드마다 1개씩 자동 배치, 노드 추가/삭제에 자동 반응 |
-| DB, 메시지 큐처럼 각 인스턴스가 고유 이름과 전용 디스크를 가져야 할 때 | StatefulSet | 고정된 Pod 이름(mysql-0, mysql-1…), Pod별 전용 PVC, 순서 보장 |
-| DB 마이그레이션, 배치 정산처럼 한 번 실행하고 끝내야 하는 작업 | Job | 성공(exit 0) 시 종료, 실패 시 재시도, 계속 떠있지 않음 |
-| 매일 새벽 백업, 주기적 헬스체크처럼 정해진 시간마다 실행해야 하는 작업 | CronJob | cron 표현식으로 스케줄 관리, 시간이 되면 Job을 자동 생성 |
-| RC/RS의 라벨 필터가 다른 용도의 Pod까지 잘못 묶어버릴 위험이 있을 때 | ReplicaSet + matchExpressions | In/NotIn/Exists/DoesNotExist로 라벨 조건을 정교하게 설계 |
-
-**실무 시나리오 예시**
-- **웹 서버 무중단 배포**: `deploy-nginx` Deployment에 `kubectl set image`로 이미지를 바꾸면 maxSurge/maxUnavailable 설정에 따라 Pod가 하나씩 교체되며 서비스는 계속 트래픽을 받는다. 문제가 생기면 `kubectl rollout undo`로 즉시 이전 버전으로 되돌린다.
-- **장애 노드 발생 시 자동 복구**: ReplicationController/ReplicaSet이 selector에 매치되는 Pod 개수를 계속 감시하다가, 노드 장애로 Pod가 사라지면 즉시 새 Pod를 만들어 replicas를 다시 채운다.
-- **트래픽 몰리는 시간대 스케일링**: `kubectl scale rc/rs/deployment --replicas=N` 명령 또는 `kubectl edit`으로 replicas 값을 늘리거나 줄여 순간적인 트래픽 변화에 대응한다.
-- **노드 공통 기능 배포**: 로그 수집 에이전트, 모니터링 에이전트를 DaemonSet으로 배포하면 워커 노드가 추가될 때마다 자동으로 해당 노드에도 에이전트 Pod가 생성된다.
-- **정기 배치/헬스체크 자동화**: CronJob으로 `curl`을 이용한 서비스 상태 체크를 1분마다 실행하고, 실패한 Job 이력을 근거로 장애 징후를 판단한다.
-
----
+1. [파드 3개 요청시 쿠버네티스 동작 순서](#파드-3개-요청시-쿠버네티스-동작-순서)
+2. [Kubernetes Controller](#kubernetes-controller-1)
+3. [ReplicationController (RC)](#replicationcontroller-rc)
+4. [ReplicaSet](#replicaset)
+5. [ReplicaSet (selector or)](#replicaset-selector-or)
+6. [실습 B — selector 사고 재현과 복구](#실습-b--selector-사고-재현과-복구)
+7. [Deployment](#deployment)
+8. [Rolling Update](#rolling-update)
+9. [Rolling Update & Rollback (실습)](#rolling-update--rollback-실습)
+10. [DaemonSet](#daemonset)
+11. [StatefulSet](#statefulset)
+12. [쿠버네티스는 desired state를 관리한다 (Job 도입부 실습)](#쿠버네티스는-desired-state를-관리한다-job-도입부-실습)
+13. [Job Controller](#job-controller)
+14. [CronJob](#cronjob)
 
 ## 파드 3개 요청시 쿠버네티스 동작 순서
 
-상황: 사용자가 파드 3개를 유지해라라고 요청 (Deployment / ReplicaSet 생성)
+상황: 사용자가 파드 3개를 유지해라라고 요청 (Deployment / ReplicaSet 생성). 쿠버네티스에는 이렇게 원하는 상태를 계속 유지하도록 감시·복구하는 여러 컨트롤러가 있으며, Deployment는 무중단 배포와 Rollback을, DaemonSet은 모든 노드에 하나씩 배치되는 것을, StatefulSet은 고유 이름과 전용 디스크가 필요한 인스턴스를, Job과 CronJob은 한 번 또는 주기적으로 실행되고 끝나는 작업을 각각 담당한다.
 
 ### 1단계. API Server
 

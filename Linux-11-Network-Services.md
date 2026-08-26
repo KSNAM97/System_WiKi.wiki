@@ -2,36 +2,16 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가-—-실무-활용-개요)
-2. [DHCP Server (10-5)](#dhcp-server-10-5)
-3. [DNS Caching Server (10-6)](#dns-caching-server-10-6)
-4. [Master DNS Server (10-7)](#master-dns-server-10-7)
-5. [Master DNS Server 옵션 (10-8)](#master-dns-server-옵션-10-8)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 사용 기술 | 포트 | 효과 |
-|------|-----------|------|------|
-| 클라이언트에 IP 자동 할당 | DHCP Server | UDP 67/68 | IP 수동 설정 없이 자동 네트워크 구성 |
-| 도메인 이름 → IP 변환 (캐시) | DNS Caching Server | UDP/TCP 53 | 상위 DNS 조회 결과 캐시로 응답 속도 향상 |
-| 자체 도메인 관리 (권위 DNS) | Master DNS Server | UDP/TCP 53 | 사내 도메인/호스트명 직접 관리 |
-| 정방향 조회 (이름 → IP) | DNS A 레코드 | - | hostname을 IP로 변환 |
-| 역방향 조회 (IP → 이름) | DNS PTR 레코드 | - | IP를 hostname으로 변환 |
-| DNS 이중화 | Slave DNS | UDP/TCP 53 | Master DNS 장애 시 Slave가 응답 |
-
-**주요 실무 시나리오**
-- 사내 네트워크: DHCP Server로 PC/서버에 IP 자동 배포
-- 소규모 IDC: DNS Caching Server로 인터넷 DNS 응답 가속
-- 기업 내부 DNS: Master DNS Server로 사내 도메인 (예: server.company.local) 관리
-- 장애 대비: Slave DNS 구성으로 Master 장애 시 서비스 연속성 확보
-
-- --
+1. [DHCP Server (10-5)](#dhcp-server-10-5)
+2. [DNS Caching Server (10-6)](#dns-caching-server-10-6)
+3. [Master DNS Server (10-7)](#master-dns-server-10-7)
+4. [Master DNS Server 옵션 (10-8)](#master-dns-server-옵션-10-8)
 
 ## DHCP Server (10-5)
 
 ### DHCP (Dynamic Host Configuration Protocol)
 
-- PC , Server등의 통신장비가 Internet망을 통신하기위해서는 IP 주소 , Subnetmask , Gateway IP 주소 , DNS server주소등이 필요하다.
+- PC , Server등의 통신장비가 Internet망을 통신하기위해서는 IP 주소 , Subnetmask , Gateway IP 주소 , DNS server주소등이 필요하며, 사내 네트워크에서는 DHCP로 이 정보를 자동 배포하고 DNS 서버로 도메인 이름과 IP 주소를 관리하는 경우가 많다.
 
 - DHCP는 Client에게 네트워크 통신에 필요한 정보를 자동으로 할당하는 Protocol이다.
 

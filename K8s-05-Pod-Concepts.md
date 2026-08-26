@@ -25,26 +25,9 @@
 21. [Infra Container (pause)](#infra-container-pause)
 22. [Static Pod란 무엇인가](#static-pod란-무엇인가)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 컨테이너 실행 단위 이해 | Pod = 쿠버네티스 최소 실행 단위 파악 |
-| 멀티 컨테이너 구성 | 웹서버 + 로그수집기를 같은 Pod에 묶어 관리 |
-| 자동 복구 구성 | livenessProbe로 죽은 컨테이너 자동 재시작 |
-| 배포 전 초기화 | Init Container로 DB 연결 대기, 파일 준비 |
-| 컴포넌트 기동 보장 | Static Pod로 kube-apiserver 등 핵심 컴포넌트 직접 실행 |
-
-**실무 시나리오**
-- livenessProbe(httpGet/tcpSocket/exec)를 설정해 응답 없는 컨테이너를 자동 재시작함으로써 무중단 서비스를 유지한다.
-- Init Container로 설정 파일 생성, DB 준비 확인, 공용 파일 생성 등 선행 작업을 처리한 뒤 메인 컨테이너를 실행한다.
-- Static Pod로 /etc/kubernetes/manifests에 YAML을 두면 kubelet이 API Server 없이도 Pod를 자동으로 생성/관리한다.
-
----
-
 ## Pod란 무엇인가
 
-**Pod**는 쿠버네티스에서 **컨테이너**를 실행하는 가장 작은 단위이다.
+**Pod**는 쿠버네티스에서 **컨테이너**를 실행하는 가장 작은 단위이며, 웹서버와 로그수집기처럼 여러 컨테이너를 하나로 묶거나 livenessProbe로 죽은 컨테이너를 자동 재시작하는 등 컨테이너 실행과 관련된 여러 기능이 이 Pod 단위를 중심으로 이루어진다.
 
 쿠버네티스에서는 컨테이너(Docker 컨테이너)를 혼자서 바로 실행하지 않는다.
 반드시 Pod라는 그릇 안에 담아서 실행한다.

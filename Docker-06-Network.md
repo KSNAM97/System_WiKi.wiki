@@ -8,26 +8,9 @@
 4. [컨테이너 포트 외부로 노출하기](#컨테이너-포트-외부로-노출하기)
 5. [user-defined bridge network](#user-defined-bridge-network)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 컨테이너 외부 노출 | `-p 80:80` 포트 포워딩 |
-| 랜덤 포트 자동 배정 | `-p 80` 또는 `-P` (EXPOSE 기반) |
-| 컨테이너끼리 이름으로 통신 | user-defined bridge 생성 + `--network mynet` |
-| 역방향 프록시·멀티 서버 구성 | `docker network create` + 서비스명 DNS 통신 |
-| 특정 네트워크에 컨테이너 추가 | `docker network connect webnet web1` |
-| 네트워크 구조 확인 | `brctl show`, `docker network inspect` |
-
-**핵심 시나리오**
-- 기본 docker0 bridge는 컨테이너 이름 DNS를 지원하지 않는다. user-defined bridge를 만들어야 서비스 이름으로 통신할 수 있다.
-- 외부에서 접속하려면 반드시 `-p`로 포트 바인딩해야 한다. 포트 없이 실행하면 외부 접근 불가이다.
-
----
-
 ## Container Network Model
 
-- 도커는 컨테이너를 생성할 때 네트워크를 자동으로 구성하며, 컨테이너 간 통신은 가상의 네트워크 구조를 통해 이뤄진다.
+- 도커는 컨테이너를 생성할 때 네트워크를 자동으로 구성하며, 컨테이너 간 통신은 가상의 네트워크 구조를 통해 이뤄진다. 외부에서 컨테이너에 접근하려면 `-p`로 포트를 바인딩해야 하고, 컨테이너끼리 이름으로 통신하려면 기본 docker0 bridge 대신 user-defined bridge 네트워크를 만들어 연결해야 한다.
 
 ```bash
 [guest@Server-A web]$ ip addr

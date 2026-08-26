@@ -2,43 +2,25 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [쿠버네티스 설치 도구 개요](#쿠버네티스-설치-도구-개요)
-3. [쿠버네티스 클러스터 구성](#쿠버네티스-클러스터-구성)
-4. [0단계. 노드 기본 설정 (마스터, 워커 모두 실행)](#0단계-노드-기본-설정-마스터-워커-모두-실행)
-5. [Docker 설치 (선택적 참고)](#docker-설치-선택적-참고)
-6. [Kubernetes 설치 (Rocky Linux 9 kubeadm)](#kubernetes-설치-rocky-linux-9-kubeadm)
-7. [STEP 1. 모든 노드 공통 사전 준비 (마스터, 워커 모두 실행)](#step-1-모든-노드-공통-사전-준비-마스터-워커-모두-실행)
-8. [STEP 2. containerd 설치 (모든 노드)](#step-2-containerd-설치-모든-노드)
-9. [STEP 3. kubeadm / kubelet / kubectl 설치](#step-3-kubeadm--kubelet--kubectl-설치)
-10. [STEP 4. 마스터 노드 초기화 (마스터만)](#step-4-마스터-노드-초기화-마스터만)
-11. [STEP 5. kubectl 설정 (마스터만)](#step-5-kubectl-설정-마스터만)
-12. [STEP 6. CNI(Flannel) 설치 (컨트롤 플레인만)](#step-6-cniflannel-설치-컨트롤-플레인만)
-13. [STEP 7. 워커 노드 조인](#step-7-워커-노드-조인)
-14. [kubectl bash completion 설정](#kubectl-bash-completion-설정)
-15. [kubectl](#kubectl)
-16. [기타 유용한 명령](#기타-유용한-명령)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 온프레미스 학습/테스트 클러스터 구축 | kubeadm으로 직접 설치, 구조 이해 가능 |
-| 기업 대규모 자동화 배포 | kubespray로 HA 클러스터 자동 구성 |
-| Pod 간 네트워크 연결 필요 | CNI 플러그인(Flannel, Calico 등) 설치 |
-| 컨테이너 런타임 교체/설정 | containerd 설치 및 config.toml 설정 |
-| 클러스터 명령 제어 | kubectl + kubeconfig 설정 |
-
-**실무 시나리오**
-- Rocky Linux 9 VM 3대(마스터 1 + 워커 2)로 kubeadm 기반 클러스터를 직접 구축한다.
-- 모든 노드에 containerd를 설치하고, 마스터에서 `kubeadm init` 후 Flannel CNI를 설치한다.
-- 워커 노드는 `kubeadm join` 명령으로 클러스터에 등록한다.
-
----
+1. [쿠버네티스 설치 도구 개요](#쿠버네티스-설치-도구-개요)
+2. [쿠버네티스 클러스터 구성](#쿠버네티스-클러스터-구성)
+3. [0단계. 노드 기본 설정 (마스터, 워커 모두 실행)](#0단계-노드-기본-설정-마스터-워커-모두-실행)
+4. [Docker 설치 (선택적 참고)](#docker-설치-선택적-참고)
+5. [Kubernetes 설치 (Rocky Linux 9 kubeadm)](#kubernetes-설치-rocky-linux-9-kubeadm)
+6. [STEP 1. 모든 노드 공통 사전 준비 (마스터, 워커 모두 실행)](#step-1-모든-노드-공통-사전-준비-마스터-워커-모두-실행)
+7. [STEP 2. containerd 설치 (모든 노드)](#step-2-containerd-설치-모든-노드)
+8. [STEP 3. kubeadm / kubelet / kubectl 설치](#step-3-kubeadm--kubelet--kubectl-설치)
+9. [STEP 4. 마스터 노드 초기화 (마스터만)](#step-4-마스터-노드-초기화-마스터만)
+10. [STEP 5. kubectl 설정 (마스터만)](#step-5-kubectl-설정-마스터만)
+11. [STEP 6. CNI(Flannel) 설치 (컨트롤 플레인만)](#step-6-cniflannel-설치-컨트롤-플레인만)
+12. [STEP 7. 워커 노드 조인](#step-7-워커-노드-조인)
+13. [kubectl bash completion 설정](#kubectl-bash-completion-설정)
+14. [kubectl](#kubectl)
+15. [기타 유용한 명령](#기타-유용한-명령)
 
 ## 쿠버네티스 설치 도구 개요
 
-쿠버네티스 클러스터를 직접 구성할 때 사용하는 대표 도구인 **kubeadm**과 **kubespray**, 그리고 Pod 네트워크를 담당하는 **CNI**를 정리한다.
+쿠버네티스 클러스터는 학습이나 소규모 환경에서는 kubeadm으로 각 구성 요소를 직접 설치하며 구조를 이해하는 방식으로, 기업의 대규모 환경에서는 kubespray로 HA 클러스터를 자동화 구성하는 방식으로 설치한다. 쿠버네티스 클러스터를 직접 구성할 때 사용하는 대표 도구인 **kubeadm**과 **kubespray**, 그리고 Pod 네트워크를 담당하는 **CNI**를 정리한다.
 
 -쿠버네티스 클러스터를 직접 구성하는 도구 정리
 

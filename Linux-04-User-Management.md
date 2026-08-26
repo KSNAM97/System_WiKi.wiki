@@ -2,38 +2,19 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
-2. [Linux 계정 개요](#linux-계정-개요)
-3. [사용자 계정 관련 파일](#사용자-계정-관련-파일)
-4. [사용자 계정 생성 (useradd)](#사용자-계정-생성-useradd)
-5. [사용자 계정 수정 (usermod)](#사용자-계정-수정-usermod)
-6. [사용자 계정 삭제 (userdel)](#사용자-계정-삭제-userdel)
-7. [사용자 계정 Password 관리 (passwd)](#사용자-계정-password-관리-passwd)
-8. [su 명령어 (사용자 계정 전환)](#su-명령어-사용자-계정-전환)
-9. [그룹 관리 (groupadd / groupmod / groupdel)](#그룹-관리-groupadd--groupmod--groupdel)
-10. [SUDO (Substitute User and Do)](#sudo-substitute-user-and-do)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 명령어 | 상황 | 활용 |
-|--------|------|------|
-| `useradd` | 신규 사용자 생성 | 개발자, 운영자 계정 생성 |
-| `usermod` | 계정 속성 변경 | 홈 디렉터리 이동, 쉘 변경 |
-| `userdel` | 계정 삭제 | 퇴직자 계정 제거 |
-| `passwd` | 비밀번호 관리 | 초기 비밀번호 설정, 잠금/해제 |
-| `groupadd/groupdel` | 그룹 관리 | 부서별 그룹 생성 |
-| `usermod -aG` | 그룹 추가 소속 | 계정을 여러 그룹에 소속 |
-| `sudo` | 권한 위임 | 일반 계정에 관리자 명령 허용 |
-
-**시나리오**
-- 신입 직원 입사 시: useradd로 계정 생성 → passwd로 초기 비밀번호 설정 → 부서 그룹에 추가
-- 퇴직 시: passwd -l로 잠금 → userdel -r로 계정 및 홈 디렉터리 삭제
-
----
+1. [Linux 계정 개요](#linux-계정-개요)
+2. [사용자 계정 관련 파일](#사용자-계정-관련-파일)
+3. [사용자 계정 생성 (useradd)](#사용자-계정-생성-useradd)
+4. [사용자 계정 수정 (usermod)](#사용자-계정-수정-usermod)
+5. [사용자 계정 삭제 (userdel)](#사용자-계정-삭제-userdel)
+6. [사용자 계정 Password 관리 (passwd)](#사용자-계정-password-관리-passwd)
+7. [su 명령어 (사용자 계정 전환)](#su-명령어-사용자-계정-전환)
+8. [그룹 관리 (groupadd / groupmod / groupdel)](#그룹-관리-groupadd--groupmod--groupdel)
+9. [SUDO (Substitute User and Do)](#sudo-substitute-user-and-do)
 
 ## Linux 계정 개요
 
-- Linux는 관리자 계정인 root 계정과 일반 사용자 계정으로 나누어 관리한다.
+- Linux는 관리자 계정인 root 계정과 일반 사용자 계정으로 나누어 관리하며, 신입 직원의 계정 생성부터 퇴직자의 계정 삭제까지 계정과 그룹을 관리하는 명령어들이 실무에서 꾸준히 쓰인다.
 - 사용자 계정은 다시 login이 가능한 사용자 계정과 login없이 시스템에 의해서 만들어지는 시스템 사용자 계정으로 나누어 관리한다.
 - root 계정은 시스템의 모든 권한을 갖는 사용자이므로 '권한이 있는 사용자 (Privilege User)' 또는 '슈퍼 유져 (Super User)'라고 한다.
 - 일반 사용자 계정은 시스템의 권한이 없거나 또는 제한적이기때문에 '권한이 없는 사용자 (Unprivilege User)' 또는 "Normal User"라고 한다.

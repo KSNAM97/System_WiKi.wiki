@@ -11,26 +11,9 @@
 7. [Dockerfile를 사용하여 환경변수 설정 및 패키지 설치](#dockerfile를-사용하여-환경변수-설정-및-패키지-설치)
 8. [패키지 포함 이미지 내부 검증](#패키지-포함-이미지-내부-검증)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 활용 |
-|------|------|
-| 컨테이너 생성·시작 분리 | `docker create` + `docker start`로 단계 분리 |
-| 실행 중 컨테이너 내부 접속 | `docker exec -it` 으로 bash 셸 진입 |
-| 컨테이너 프로세스 확인 | `docker top`으로 PID·CPU·CMD 확인 |
-| 로그 실시간 확인 | `docker logs -f` |
-| 패키지 포함 커스텀 이미지 | Dockerfile에 `RUN apt-get install`로 환경 고정 |
-| 한글 깨짐 방지 | Dockerfile에 `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8` |
-
-**핵심 시나리오**
-- 컨테이너 내부에서 직접 패키지를 설치하면 재생성 시 초기화되므로 Dockerfile로 환경을 고정해야 한다.
-- `docker exec`로 접속해 확인 후, 동일 환경이 필요하면 Dockerfile에 반영한다.
-
----
-
 ## Container Lifecycle
 
-- **컨테이너 라이프사이클**이란 도커 이미지로부터 컨테이너가 생성되고 실행되고 종료되기까지의 전체 흐름을 의미한다.
+- **컨테이너 라이프사이클**이란 도커 이미지로부터 컨테이너가 생성되고 실행되고 종료되기까지의 전체 흐름을 의미하며, `docker create`/`docker start`로 생성과 실행 단계를 나누거나 `docker exec`로 실행 중인 컨테이너 내부에 접속하는 등 각 단계마다 별도의 명령으로 다룰 수 있다.
 - 즉, 컨테이너가 생성되고, 실행되고, 사라지는 과정이다.
 
 **1단계 이미지 준비 단계 (Image Pull / Local Image)**

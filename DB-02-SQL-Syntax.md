@@ -14,27 +14,9 @@
 10. [테이블 생성 시 옵션(제약조건, Constraints)](#테이블-생성-시-옵션제약조건-constraints)
 11. [실습: member 테이블로 배우는 ALTER / INSERT / SELECT / UPDATE / DELETE](#실습-member-테이블로-배우는-alter--insert--select--update--delete)
 
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 분류 | 주요 명령 | 활용 상황 |
-|------|-----------|-----------|
-| DDL (정의) | CREATE, ALTER, DROP, TRUNCATE | 테이블/인덱스 생성·수정·삭제 |
-| DML (조작) | SELECT, INSERT, UPDATE, DELETE | 데이터 조회·삽입·수정·삭제 |
-| DCL (제어) | GRANT, REVOKE | 사용자 권한 부여·회수 |
-| TCL (트랜잭션) | COMMIT, ROLLBACK | 데이터 일관성 보장 |
-
-**실무 시나리오**
-- 새 프로젝트 시작: CREATE TABLE로 스키마 설계
-- 데이터 조회: SELECT + WHERE + ORDER BY + LIMIT 조합
-- 운영 중 수정: ALTER TABLE ADD COLUMN (서비스 무중단 고려)
-- 권한 관리: 개발자 계정에 특정 DB만 SELECT 권한 부여
-- 배포 스크립트: INSERT/UPDATE 후 COMMIT으로 원자적 반영
-
----
-
 ## SQL 문법 종류
 
-**SQL** 문법은 크게 3가지 종류로 나눌 수 있다.
+**SQL** 문법은 크게 3가지 종류로 나눌 수 있다. 테이블을 만들고 구조를 바꾸는 작업, 데이터를 조회·삽입·수정·삭제하는 작업, 사용자 권한을 부여하거나 회수하는 작업처럼 목적에 따라 사용하는 명령의 종류가 달라진다.
 
 - 데이터 정의 언어(Data Define Language, **DDL**)
 - 데이터 조작 언어(Data Manipulation Language, **DML**)

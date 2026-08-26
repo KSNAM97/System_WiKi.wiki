@@ -2,36 +2,15 @@
 
 ## 목차
 
-1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가-—-실무-활용-개요)
-2. [NFS (Network File System) — 이론 + 실습 (9-1)](#nfs-network-file-system-—-이론-+-실습-9-1)
-3. [NFS 연습 문제 (9-2)](#nfs-연습-문제-9-2)
-4. [Samba Server (9-3)](#samba-server-9-3)
-
-## 언제/왜 쓰는가 — 실무 활용 개요
-
-| 상황 | 사용 기술 | 효과 |
-|------|-----------|------|
-| Linux ↔ Linux 파일 공유 | NFS | 네트워크를 통해 원격 디렉터리를 로컬처럼 사용 |
-| 클라이언트 디스크 공간 부족 | NFS 마운트 | 서버 디스크를 클라이언트가 빌려 사용 |
-| 여러 서버가 동일 소스 공유 | NFS (다중 클라이언트) | 단일 디렉터리를 동시에 여러 서버가 사용 |
-| Linux ↔ Windows 파일 공유 | Samba (SMB) | Windows 탐색기에서 Linux 공유 폴더 접근 |
-| Linux에서 Windows 공유 폴더 마운트 | CIFS mount | Linux에서 Windows 드라이브를 로컬처럼 사용 |
-| 공유 디렉터리 접근 제어 | /etc/exports (NFS), smb.conf (Samba) | 특정 IP/사용자/그룹만 접근 허용 |
-
-**주요 실무 시나리오**
-- NFS: 개발 서버 여러 대에 소스코드 디렉터리 공유
-- NFS: 백업 서버 디렉터리를 클라이언트가 자동 마운트
-- Samba: Linux 서버 파일을 Windows 클라이언트가 탐색기로 접근
-- Samba: Linux에서 Windows 공유 폴더를 CIFS로 마운트하여 파일 복사
-- /etc/fstab 자동 마운트: 서버 재부팅 후에도 NFS/Samba 마운트 유지
-
-- --
+1. [NFS (Network File System) — 이론 + 실습 (9-1)](#nfs-network-file-system-—-이론-+-실습-9-1)
+2. [NFS 연습 문제 (9-2)](#nfs-연습-문제-9-2)
+3. [Samba Server (9-3)](#samba-server-9-3)
 
 ## NFS (Network File System) — 이론 + 실습 (9-1)
 
 ### NFS (Network File System)
 
-- TCP/IP 네트워크를 통해 다른 컴퓨터의 파일 시스템 일부를 원격으로 마운트(mount)하여 로컬 디렉터리처럼 사용할 수 있게 해주는 기술
+- TCP/IP 네트워크를 통해 다른 컴퓨터의 파일 시스템 일부를 원격으로 마운트(mount)하여 로컬 디렉터리처럼 사용할 수 있게 해주는 기술로, Linux 간 파일 공유(NFS)뿐 아니라 Linux와 Windows 간 파일 공유(Samba)에도 널리 쓰인다.
 
 - 개념
   - 서버(Server)의 디스크 일부(특정 디렉터리)를 클라이언트(Client)가 네트워크를 통해 마치 자신의 디렉터리처럼 접근할 수 있다.
