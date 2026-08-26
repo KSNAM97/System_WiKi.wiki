@@ -34,6 +34,21 @@ Rocky Linux 9 기반 리눅스 시스템 관리 핵심 정리
 | [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10) | Rocky Linux 9 vs 10 비교 (아키텍처, 소프트웨어, 지원기간) |
 | [Linux-Practice.md](Linux-Practice) | 파티션+사용자 통합 문제, LVM 연습, NFS 설정 실습 |
 
+### Rocky Linux 9 vs Rocky Linux 10
+
+주요 차이점 요약:
+
+| 항목 | Rocky 9 | Rocky 10 |
+|------|---------|---------|
+| 커널 | 5.14 | 6.12 |
+| 아키텍처 | x86-64-v2 이상 | x86-64-v3 이상 (v2 지원 중단) |
+| Python | 3.9 | 3.12 |
+| 데스크톱 | X.Org/Wayland | Wayland 전용 |
+| DHCP 서버 | ISC DHCP | Kea DHCP |
+| EOL | 2032-05-31 | 2035-05-31 |
+
+자세한 비교: [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10)
+
 ---
 
 ## Shell Script
@@ -156,25 +171,6 @@ docker compose ps
 docker compose logs -f
 docker compose down
 ```
-
----
-
-## Rocky Linux 9 vs Rocky Linux 10
-
-주요 차이점 요약:
-
-| 항목 | Rocky 9 | Rocky 10 |
-|------|---------|---------|
-| 커널 | 5.14 | 6.12 |
-| 아키텍처 | x86-64-v2 이상 | x86-64-v3 이상 (v2 지원 중단) |
-| Python | 3.9 | 3.12 |
-| 데스크톱 | X.Org/Wayland | Wayland 전용 |
-| DHCP 서버 | ISC DHCP | Kea DHCP |
-| EOL | 2032-05-31 | 2035-05-31 |
-
-자세한 비교: [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10)
-
----
 
 ## Kubernetes
 
