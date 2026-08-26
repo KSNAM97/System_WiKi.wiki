@@ -19,20 +19,20 @@ Rocky Linux 9 기반 리눅스 시스템 관리 핵심 정리
 
 | 파일 | 내용 |
 |------|------|
-| [00-overview.md](linux/00-overview.md) | 리눅스 개요, GNU, 가상머신, 커널, 쉘, 배포판, 디렉터리 구조 |
-| [01-getting-started.md](linux/01-getting-started.md) | IP 설정, SELinux, SSH 초기 설정, 종료/재부팅, 호스트명 변경 |
-| [02-basic-commands.md](linux/02-basic-commands.md) | cd, ls, cp, mv, grep, rm, mkdir, 와일드카드 |
-| [03-vi-editor.md](linux/03-vi-editor.md) | Vi/Vim 편집기 - 명령/입력/라인 모드, 검색, 치환 |
-| [04-user-management.md](linux/04-user-management.md) | useradd, usermod, userdel, passwd, groupadd, su |
-| [05-permissions.md](linux/05-permissions.md) | chmod, chown, umask, Set-UID, Sticky Bit, Set-GID |
-| [06-compression.md](linux/06-compression.md) | gzip, bzip2, xz, tar (묶기+압축) |
-| [07-partition-mount.md](linux/07-partition-mount.md) | fdisk, mkfs, mount, /etc/fstab (자동 마운트) |
-| [08-storage.md](linux/08-storage.md) | RAID (Linear/0/1/5), mdadm, LVM (PV/VG/LV), Disk Quota |
-| [09-network-filesystems.md](linux/09-network-filesystems.md) | NFS 서버/클라이언트, Samba (SMB) |
-| [10-remote-access.md](linux/10-remote-access.md) | SSH, SCP, SFTP, vsFTP 서버 |
-| [11-network-services.md](linux/11-network-services.md) | DHCP (dhcpd, DORA), DNS (BIND, named.conf, 존 파일) |
-| [rocky9-vs-rocky10.md](linux/rocky9-vs-rocky10.md) | Rocky Linux 9 vs 10 비교 (아키텍처, 소프트웨어, 지원기간) |
-| [practice/exercises.md](linux/practice/exercises.md) | 파티션+사용자 통합 문제, LVM 연습, NFS 설정 실습 |
+| [Linux-00-Overview.md](Linux-00-Overview) | 리눅스 개요, GNU, 가상머신, 커널, 쉘, 배포판, 디렉터리 구조 |
+| [Linux-01-Getting-Started.md](Linux-01-Getting-Started) | IP 설정, SELinux, SSH 초기 설정, 종료/재부팅, 호스트명 변경 |
+| [Linux-02-Basic-Commands.md](Linux-02-Basic-Commands) | cd, ls, cp, mv, grep, rm, mkdir, 와일드카드 |
+| [Linux-03-Vi-Editor.md](Linux-03-Vi-Editor) | Vi/Vim 편집기 - 명령/입력/라인 모드, 검색, 치환 |
+| [Linux-04-User-Management.md](Linux-04-User-Management) | useradd, usermod, userdel, passwd, groupadd, su |
+| [Linux-05-Permissions.md](Linux-05-Permissions) | chmod, chown, umask, Set-UID, Sticky Bit, Set-GID |
+| [Linux-06-Compression.md](Linux-06-Compression) | gzip, bzip2, xz, tar (묶기+압축) |
+| [Linux-07-Partition-Mount.md](Linux-07-Partition-Mount) | fdisk, mkfs, mount, /etc/fstab (자동 마운트) |
+| [Linux-08-Storage-RAID-LVM.md](Linux-08-Storage-RAID-LVM) | RAID (Linear/0/1/5), mdadm, LVM (PV/VG/LV), Disk Quota |
+| [Linux-09-Network-Filesystems.md](Linux-09-Network-Filesystems) | NFS 서버/클라이언트, Samba (SMB) |
+| [Linux-10-Remote-Access.md](Linux-10-Remote-Access) | SSH, SCP, SFTP, vsFTP 서버 |
+| [Linux-11-Network-Services.md](Linux-11-Network-Services) | DHCP (dhcpd, DORA), DNS (BIND, named.conf, 존 파일) |
+| [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10) | Rocky Linux 9 vs 10 비교 (아키텍처, 소프트웨어, 지원기간) |
+| [Linux-Practice.md](Linux-Practice) | 파티션+사용자 통합 문제, LVM 연습, NFS 설정 실습 |
 
 ---
 
@@ -42,12 +42,12 @@ Bash 쉘 스크립트 핵심 문법 정리
 
 | 파일 | 내용 |
 |------|------|
-| [01-variables-env.md](shell-script/01-variables-env.md) | 변수 선언/참조, 환경변수 (PATH, HOME, USER, SHELL, PS1), date 형식 |
-| [02-metacharacters.md](shell-script/02-metacharacters.md) | 글롭 (*, ?, []), 중괄호 확장 {a,b}, 명령치환 $(), 산술 $(()) |
-| [03-conditions.md](shell-script/03-conditions.md) | exit 코드, test/[], if-then-fi, if-elif-else, case, read |
-| [04-loops.md](shell-script/04-loops.md) | for, while, until, break, continue, 실용 반복문 스크립트 |
-| [05-cron.md](shell-script/05-cron.md) | crontab 형식 (분 시 일 월 요일), crond, @reboot, anacron |
-| [06-arrays-parameters.md](shell-script/06-arrays-parameters.md) | 배열 생성/접근/수정/삭제, 위치 매개변수 ($0, $1, $#, $@) |
+| [Shell-01-Variables.md](Shell-01-Variables) | 변수 선언/참조, 환경변수 (PATH, HOME, USER, SHELL, PS1), date 형식 |
+| [Shell-02-Metacharacters.md](Shell-02-Metacharacters) | 글롭 (*, ?, []), 중괄호 확장 {a,b}, 명령치환 $(), 산술 $(()) |
+| [Shell-03-Conditions.md](Shell-03-Conditions) | exit 코드, test/[], if-then-fi, if-elif-else, case, read |
+| [Shell-04-Loops.md](Shell-04-Loops) | for, while, until, break, continue, 실용 반복문 스크립트 |
+| [Shell-05-Cron.md](Shell-05-Cron) | crontab 형식 (분 시 일 월 요일), crond, @reboot, anacron |
+| [Shell-06-Arrays-Parameters.md](Shell-06-Arrays-Parameters) | 배열 생성/접근/수정/삭제, 위치 매개변수 ($0, $1, $#, $@) |
 
 ### 빠른 참조
 
@@ -75,10 +75,10 @@ MariaDB/MySQL 데이터베이스 학습 자료
 
 | 파일 | 내용 |
 |------|------|
-| [01-setup.md](database/01-setup.md) | MariaDB 설치, 보안 설정, 계정/권한, 방화벽, Workbench |
-| [02-sql-syntax.md](database/02-sql-syntax.md) | DDL (CREATE/ALTER/DROP), DML (SELECT/INSERT/UPDATE/DELETE), DCL, 데이터 타입, 제약조건 |
-| [03-emp-dept.md](database/03-emp-dept.md) | emp/dept 스키마, SELECT/WHERE/ORDER BY/LIKE/GROUP BY/HAVING/INNER JOIN 실습 |
-| [practice/exercises.md](database/practice/exercises.md) | 종합 실습 문제 (집계, JOIN, 서브쿼리) |
+| [DB-01-Setup.md](DB-01-Setup) | MariaDB 설치, 보안 설정, 계정/권한, 방화벽, Workbench |
+| [DB-02-SQL-Syntax.md](DB-02-SQL-Syntax) | DDL (CREATE/ALTER/DROP), DML (SELECT/INSERT/UPDATE/DELETE), DCL, 데이터 타입, 제약조건 |
+| [DB-03-EMP-DEPT.md](DB-03-EMP-DEPT) | emp/dept 스키마, SELECT/WHERE/ORDER BY/LIKE/GROUP BY/HAVING/INNER JOIN 실습 |
+| [DB-Practice.md](DB-Practice) | 종합 실습 문제 (집계, JOIN, 서브쿼리) |
 
 ### 빠른 참조
 
@@ -109,7 +109,7 @@ HTML 기초부터 폼까지
 
 | 파일 | 내용 |
 |------|------|
-| [01-basics.md](html/01-basics.md) | HTML 구조, 태그 형식, 텍스트 태그, 블록/인라인, div/span, img, a, input, form |
+| [HTML-Basics.md](HTML-Basics) | HTML 구조, 태그 형식, 텍스트 태그, 블록/인라인, div/span, img, a, input, form |
 
 ### HTML 기본 구조
 
@@ -135,13 +135,13 @@ HTML 기초부터 폼까지
 
 | 파일 | 내용 |
 |------|------|
-| [01-overview.md](docker/01-overview.md) | Docker 개요, VM vs Container, Image 레이어, 커널 격리(Namespace/cgroups), MSA |
-| [02-container.md](docker/02-container.md) | Dockerfile 문법, 이미지 빌드/태그/Registry, 실습 예제 |
-| [03-using-containers.md](docker/03-using-containers.md) | 컨테이너 생명주기, exec/attach, 로그, 파일 복사 |
-| [04-resource-limits.md](docker/04-resource-limits.md) | 메모리(-m, --memory-swap), CPU(--cpus, --cpuset-cpus), docker stats/events |
-| [05-storage.md](docker/05-storage.md) | overlay2, 익명 볼륨, Named Volume, Bind Mount, :ro |
-| [06-network.md](docker/06-network.md) | docker0, veth pair, 포트 포워딩(-p/-P), 사용자 정의 네트워크, DNS |
-| [07-yaml-compose.md](docker/07-yaml-compose.md) | YAML 문법, Docker Compose, depends_on, healthcheck, Reverse Proxy |
+| [Docker-01-Overview.md](Docker-01-Overview) | Docker 개요, VM vs Container, Image 레이어, 커널 격리(Namespace/cgroups), MSA |
+| [Docker-02-Container.md](Docker-02-Container) | Dockerfile 문법, 이미지 빌드/태그/Registry, 실습 예제 |
+| [Docker-03-Using-Containers.md](Docker-03-Using-Containers) | 컨테이너 생명주기, exec/attach, 로그, 파일 복사 |
+| [Docker-04-Resource-Limits.md](Docker-04-Resource-Limits) | 메모리(-m, --memory-swap), CPU(--cpus, --cpuset-cpus), docker stats/events |
+| [Docker-05-Storage.md](Docker-05-Storage) | overlay2, 익명 볼륨, Named Volume, Bind Mount, :ro |
+| [Docker-06-Network.md](Docker-06-Network) | docker0, veth pair, 포트 포워딩(-p/-P), 사용자 정의 네트워크, DNS |
+| [Docker-07-YAML-Compose.md](Docker-07-YAML-Compose) | YAML 문법, Docker Compose, depends_on, healthcheck, Reverse Proxy |
 
 ### 빠른 참조
 
@@ -172,7 +172,7 @@ docker compose down
 | DHCP 서버 | ISC DHCP | Kea DHCP |
 | EOL | 2032-05-31 | 2035-05-31 |
 
-자세한 비교: [linux/rocky9-vs-rocky10.md](linux/rocky9-vs-rocky10.md)
+자세한 비교: [Linux-Rocky9-vs-Rocky10.md](Linux-Rocky9-vs-Rocky10)
 
 ---
 
