@@ -1,5 +1,23 @@
 # Docker 07 — YAML 문법 & Docker Compose
 
+## 목차
+
+1. [YAML 문법](#yaml-문법)
+   1. [YAML의 문법](#yaml의-문법)
+   2. [YAML에서 쓰이는 데이터 타입](#yaml에서-쓰이는-데이터-타입)
+   3. [줄바꿈과 여러 줄 문자열 쓰기](#줄바꿈과-여러-줄-문자열-쓰기)
+   4. [주석(comment)](#주석comment)
+   5. [앵커(&)와 별칭(*)](#앵커와-별칭)
+2. [Docker Compose](#docker-compose)
+   1. [Docker Compose 개요](#docker-compose-개요)
+   2. [step1: nginx 단일 컨테이너](#step1-nginx-단일-컨테이너)
+   3. [step1: httpd 단일 컨테이너](#step1-httpd-단일-컨테이너)
+   4. [step1: MySQL Pull](#step1-mysql-pull)
+   5. [step1: nginx with Dockerfile + build](#step1-nginx-with-dockerfile--build)
+   6. [step2: nginx 2개 컨테이너](#step2-nginx-2개-컨테이너)
+   7. [step2: MySQL + phpMyAdmin 2-container](#step2-mysql--phpmyadmin-2-container)
+   8. [step3-1: Web Server 2대 + Reverse Proxy](#step3-1-web-server-2대--reverse-proxy)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -23,7 +41,7 @@
 
 ## YAML의 문법
 
-- YAML = YAML Ain't Markup Language
+- **YAML** = YAML Ain't Markup Language
 - 사람 눈에 읽기 쉽게 만든 데이터 표현 형식(데이터를 적는 규칙)이다.
 
 어디에 쓰이는가
@@ -57,6 +75,8 @@ server:
 - 기본 형태는 "키: 값"의 형태이다.
 - key를 사용해서 value를 호출한다.
 - YAML의 핵심 구조(key: value)는 Python의 dict, Java의 Map과 거의 동일하다.
+
+**정리**: 들여쓰기 기반 구조, 공백 전용 들여쓰기, key: value 형식이라는 YAML의 3대 규칙을 살펴봤다. 이어서 YAML이 다루는 구체적인 데이터 타입들을 살펴본다.
 
 ---
 
@@ -160,6 +180,8 @@ fruits:
 - 그 값은 리스트이고 리스트 안에 apple, banana, orange라는 3개의 요소가 있다.
 - 한 줄에 쓰는 방법 : `fruits: [apple, banana, orange]`
 
+**정리**: 스칼라, 맵, 리스트라는 YAML의 3가지 기본 데이터 타입을 살펴봤다. 다음으로는 여러 줄 문자열을 다루는 리터럴/접힌 스타일 문법을 살펴본다.
+
 ---
 
 ## 줄바꿈과 여러 줄 문자열 쓰기
@@ -205,6 +227,8 @@ message: >
 ```
 이런 식으로 중간 줄바꿈이 공백으로 바뀐다.
 
+**정리**: 줄바꿈을 그대로 유지하는 리터럴 스타일(`|`)과 공백으로 합쳐지는 접힌 스타일(`>`)의 차이를 살펴봤다. 다음은 YAML의 주석 문법이다.
+
 ---
 
 ## 주석(comment)
@@ -218,6 +242,8 @@ server:
   host: localhost    # 개발 환경에서는 localhost 사용
   port: 8080         # 기본 포트
 ```
+
+**정리**: `#`으로 시작하는 YAML 주석 문법을 살펴봤다. 이어서 반복되는 설정을 재사용하는 앵커와 별칭 문법을 살펴본다.
 
 ---
 
@@ -302,13 +328,15 @@ app2:
     APP_NAME: app2
 ```
 
+**정리**: `&`(앵커), `*`(별칭), `<<: *name`(병합)을 이용해 반복되는 YAML 설정을 재사용하는 방법을 두 가지 예제로 살펴봤다. 이제 이러한 YAML 문법을 기반으로 여러 컨테이너를 정의하고 관리하는 Docker Compose를 살펴본다.
+
 ---
 
 # Docker Compose
 
 ## Docker Compose 개요
 
-- Docker Compose는 여러 개의 컨테이너를 한 파일(`docker-compose.yaml`)로 정의하고 한 번에 실행·중지·관리하는 도구이다.
+- **Docker Compose**는 여러 개의 컨테이너를 한 파일(`docker-compose.yaml`)로 정의하고 한 번에 실행·중지·관리하는 도구이다.
 - `docker run` 명령을 여러 번 실행하는 대신 하나의 YAML 파일로 전체 스택을 정의한다.
 
 ### 주요 옵션 (docker-compose.yaml)
@@ -345,6 +373,8 @@ app2:
 ```bash
 sudo dnf install -y docker-compose-plugin
 ```
+
+**정리**: Docker Compose의 주요 옵션(services, build, ports, volumes 등)과 명령어(up, down, ps, logs 등)를 정리했다. 이어서 단일 컨테이너부터 단계별로 Compose 실습을 진행한다.
 
 ---
 
@@ -510,6 +540,8 @@ step1-build-nginx   step1-custom-nginx:latest  "/docker-entrypoint.…"   web   
 
 [guest@Server-A step1-nginx-build]$ docker  compose  down
 ```
+
+**정리**: nginx, httpd, MySQL(pull 이미지) 단일 컨테이너 실행과, Dockerfile을 빌드해서 실행하는 방식까지 step1 실습을 마쳤다. 이어서 여러 컨테이너를 함께 정의하는 step2 실습(nginx 2개, MySQL+phpMyAdmin)을 진행한다.
 
 ---
 
@@ -705,13 +737,15 @@ mysql> select * from test_table;
  ✔ Network mysql-pma_default Removed   0.1s
 ```
 
+**정리**: `depends_on`으로 DB가 먼저 뜬 뒤 phpMyAdmin이 연결되는 2-container 구성과 `docker compose config`로 최종 설정을 확인하는 방법을 실습했다. 마지막으로 리버스 프록시와 로드밸런싱까지 포함한 3-container 구성을 실습한다.
+
 ---
 
 ## step3-1: Web Server 2대 + Reverse Proxy
 
 ### Reverse Proxy 개념
 
-- 리버스 프록시는 클라이언트(사용자) 대신 서버(Nginx)가 백엔드 서버로 요청을 대신 보내주는 구조이다.
+- **리버스 프록시**는 클라이언트(사용자) 대신 서버(Nginx)가 백엔드 서버로 요청을 대신 보내주는 구조이다.
 - 사용자 → Proxy Nginx → Nginx(app1)/Nginx(app2) 구조
 - 여기서 사용자는 app1, app2의 IP, 포트, 위치를 전혀 모른다. (모든 요청은 Proxy Nginx에서 처리)
 
@@ -956,7 +990,7 @@ guest@Server-B:~$ curl http://localhost/app2/
 - app1으로 접속시 = `http://192.168.10.100/app1/`
 - app2으로 접속시 = `http://192.168.10.100/app2/`
 - 각각의 web server로 접속시 uri를 서로 다르게 작성하게 되면 proxy 서버를 사용하는 의미가 없다.
-- proxy 서버 구성시 라운드 로빈 방식을 사용하게 되면 proxy 서버가 각각의 서버로 번갈아 가면서 연결한다.
+- proxy 서버 구성시 **라운드 로빈** 방식을 사용하게 되면 proxy 서버가 각각의 서버로 번갈아 가면서 연결한다.
 
 ```bash
 [root@rocky step3-1]# sudo vi /compose-lab/step3-1/proxy/nginx.conf

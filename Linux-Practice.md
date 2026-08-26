@@ -2,6 +2,12 @@
 
 > 파티션, 사용자 계정, LVM, NFS 통합 실습 문제
 
+## 목차
+
+1. [파티션 & 사용자 계정 통합 문제](#파티션--사용자-계정-통합-문제)
+2. [LVM 연습 문제](#lvm-연습-문제)
+3. [NFS 설정 문제](#nfs-설정-문제)
+
 ## 파티션 & 사용자 계정 통합 문제
 
 ### 문제 1: 파티션 생성 및 사용자 홈 디렉터리 설정
@@ -63,6 +69,8 @@ mount /dev/vg_raid/lv_data /data
 echo "/dev/vg_raid/lv_data  /data  xfs  defaults  0  0" >> /etc/fstab
 ```
 
+**정리**: 파티션 생성부터 사용자 홈 디렉터리 배정, **RAID 1 + LVM** 구성까지 스토리지·계정 관리 전 과정을 한 흐름으로 연습하는 문제이다.
+
 ---
 
 ## LVM 연습 문제
@@ -114,6 +122,8 @@ echo "/dev/vg_test/lv_log  /var/log/app ext4 defaults 0 0" >> /etc/fstab
 lvextend -L +2G /dev/vg_test/lv_app
 resize2fs /dev/vg_test/lv_app
 ```
+
+**정리**: **PV → VG → LV** 순서로 논리 볼륨을 구성하고 파일시스템 생성, 마운트, `fstab` 등록, 이후 **lvextend**를 통한 확장까지 LVM의 전체 라이프사이클을 다룬다.
 
 ---
 
@@ -170,3 +180,5 @@ echo "192.168.10.100:/share/nfs  /mnt/nfs  nfs  defaults  0  0" >> /etc/fstab
 touch /mnt/nfs/test.txt
 ls /mnt/nfs
 ```
+
+**정리**: 서버에서 `/etc/exports`와 **nfs-server** 서비스, 방화벽을 설정하고 클라이언트에서 `showmount`로 확인 후 마운트·`fstab` 등록까지, NFS 서버/클라이언트 양쪽 설정을 모두 실습한다.

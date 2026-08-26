@@ -1,5 +1,18 @@
 # Linux-04 사용자 및 그룹 관리
 
+## 목차
+
+1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
+2. [Linux 계정 개요](#linux-계정-개요)
+3. [사용자 계정 관련 파일](#사용자-계정-관련-파일)
+4. [사용자 계정 생성 (useradd)](#사용자-계정-생성-useradd)
+5. [사용자 계정 수정 (usermod)](#사용자-계정-수정-usermod)
+6. [사용자 계정 삭제 (userdel)](#사용자-계정-삭제-userdel)
+7. [사용자 계정 Password 관리 (passwd)](#사용자-계정-password-관리-passwd)
+8. [su 명령어 (사용자 계정 전환)](#su-명령어-사용자-계정-전환)
+9. [그룹 관리 (groupadd / groupmod / groupdel)](#그룹-관리-groupadd--groupmod--groupdel)
+10. [SUDO (Substitute User and Do)](#sudo-substitute-user-and-do)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 명령어 | 상황 | 활용 |
@@ -28,6 +41,8 @@
 - UID값이 '0'인 계정이 관리자 계정으로 동작한다.
 - RedHat 계열 (RHEL 7 이상, Rocky Linux, AlmaLinux): 시스템 계정 UID 0~999, 일반 사용자 UID 1000~
 - 하나의 계정은 반드시 하나 이상의 Group에 소속되어야 한다.
+
+**정리**: Linux는 UID 0인 **root** 계정과 그 외 일반 사용자 계정으로 구분되며, RedHat 계열은 시스템 계정(0~999)과 일반 사용자(1000~)로 UID 범위를 나눈다.
 
 ---
 
@@ -62,6 +77,8 @@ guest:x:1000:1000:guest:/home/guest:/bin/bash
 [root@Server-A ~]# ls -la /etc/skel    # skel 디렉터리 확인
 [root@Server-A ~]# ls -l  /var/spool/mail    # 메일 계정 확인
 ```
+
+**정리**: **/etc/passwd**, **/etc/shadow**, **/etc/group**은 각각 계정 정보, 암호화된 비밀번호, 그룹 정보를 담고 있으며, `/etc/skel`은 신규 계정 생성 시 기본으로 복사되는 템플릿 디렉터리이다.
 
 ---
 
@@ -294,6 +311,8 @@ SKEL=/etc/skel-sales
 CREATE_MAIL_SPOOL=yes
 ```
 
+**정리**: **useradd**는 `-c`(comment), `-s`(shell), `-d`(홈 경로), `-k`/`-m`(skel 지정), `-D`(기본값 변경) 등의 옵션으로 계정 생성 방식을 세밀하게 제어할 수 있다.
+
 ---
 
 ## 사용자 계정 수정 (usermod)
@@ -343,6 +362,8 @@ drwx------ 14 user1 user1 4096  7월  7 17:11 user1    # 실제 디렉터리도 
 usermod: The previous home directory (/home/user2) does not exist or is inaccessible. Move cannot be completed.
 ```
 
+**정리**: **usermod**의 `-d`는 `/etc/passwd`의 경로만 바꾸고, `-md`는 실제 홈 디렉터리까지 함께 이동하지만 기존 경로가 실제로 존재해야 사용할 수 있다.
+
 ---
 
 ## 사용자 계정 삭제 (userdel)
@@ -362,6 +383,8 @@ usermod: The previous home directory (/home/user2) does not exist or is inaccess
 # -r 옵션: 계정에 관련된 모든 파일 및 디렉터리를 삭제 (홈 디렉터리 안의 데이터가 삭제되므로 사용 시 주의)
 [root@Server-A ~]# userdel  -r  user6
 ```
+
+**정리**: **userdel**은 기본적으로 계정 정보만 삭제하고 홈 디렉터리/메일은 남기므로, 관련 파일까지 한 번에 정리하려면 `-r` 옵션을 사용해야 한다.
 
 ---
 
@@ -407,6 +430,8 @@ passwd: 성공
 guest NP 2026-07-08 0 99999 7 -1 (비밀번호를 입력해 주세요.)
 ```
 
+**정리**: **passwd**의 `-S`(상태 확인), `-l`(잠금), `-u`(잠금 해제), `-d`(비밀번호 삭제) 옵션으로 계정의 로그인 가능 여부와 비밀번호 상태를 관리할 수 있다.
+
 ---
 
 ## su 명령어 (사용자 계정 전환)
@@ -445,6 +470,8 @@ login as: root
 root@192.168.10.100's password:
 Access denied    # root 계정 접속 차단됨
 ```
+
+**정리**: `su`는 작업 위치를 유지한 채 계정만 전환하고 `su -`는 완전한 root 로그인 환경을 제공하며, 보안을 위해 `sshd_config`의 `PermitRootLogin no` 설정으로 root 직접 SSH 접속을 차단하는 것이 권장된다.
 
 ---
 
@@ -554,6 +581,8 @@ uid=1025(userD3) gid=1028(userD3) groups=1028(userD3),1023(GroupB),1029(GroupD)
 사용자 subroot을(를) 그룹 wheel에서 제거하는 중
 ```
 
+**정리**: **groupadd**/**groupdel**로 그룹을 관리하고, **usermod**의 `-g`(기본 그룹 변경)와 `-aG`(보조 그룹 추가)를 구분해서 사용하는 것이 계정을 여러 그룹에 소속시키는 핵심이다.
+
 ---
 
 ## SUDO (Substitute User and Do)
@@ -637,3 +666,5 @@ login as: sol
 sol@192.168.10.100's password:
 [root@Server-A ~]#    # root 프롬프트로 로그인됨
 ```
+
+**정리**: **sudo**는 `wheel` 그룹 소속 또는 `/etc/sudoers` 직접 등록을 통해 일반 계정에 임시로 root 권한을 위임하며, 시스템은 계정 이름이 아니라 UID 값(0 = root)으로 관리자 권한을 판단한다.

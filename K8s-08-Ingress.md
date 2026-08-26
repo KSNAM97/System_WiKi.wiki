@@ -1,5 +1,18 @@
 # K8s-08. Ingress (경로 기반 라우팅 · Ingress Controller · Canary Deployment)
 
+## 목차
+
+1. [Ingress](#ingress)
+2. [Ingress와 Ingress Controller의 관계](#ingress와-ingress-controller의-관계)
+3. [Ingress 동작과정 (예시)](#ingress-동작과정-예시)
+4. [ingress-nginx 설치](#ingress-nginx-설치)
+5. [soldeskweb 데모 실습 (webserver-demo)](#soldeskweb-데모-실습-webserver-demo)
+6. [강좌 페이지 만들기](#강좌-페이지-만들기)
+7. [로그인 / 회원가입 페이지 (auth)](#로그인--회원가입-페이지-auth)
+8. [정규표현식 기반 Ingress (ingress-html.yaml)](#정규표현식-기반-ingress-ingress-htmlyaml)
+9. [Canary Deployment](#canary-deployment)
+10. [Canary Deployment 실습](#canary-deployment-실습)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | NodePort / LoadBalancer만 사용 | Ingress 사용 |
@@ -22,9 +35,9 @@
 
 ## Ingress
 
-Ingress는 외부에서 들어오는 HTTP/HTTPS 요청을 받아서, 규칙에 따라 내부의 여러 Service로 연결해주는 라우팅 규칙 집합이다.
+**Ingress**는 외부에서 들어오는 HTTP/HTTPS 요청을 받아서, 규칙에 따라 내부의 여러 Service로 연결해주는 라우팅 규칙 집합이다.
 
-Ingress 자체는 규칙 정의이고 실제로 트래픽을 처리하는 주체는 Ingress Controller다.
+Ingress 자체는 규칙 정의이고 실제로 트래픽을 처리하는 주체는 **Ingress Controller**다.
 즉, Ingress는 설정서이고 Ingress Controller는 실제 일하는 로드밸런서라고 생각하면 된다.
 
 ### 처음에 왜 NodePort만으로는 부족한가
@@ -50,13 +63,15 @@ admin 서비스 : NodePort 30003
 
 이 문제를 해결하기 위해 등장한 개념이 Ingress다.
 
+**정리**: NodePort만으로는 포트 관리, URL 기반 분기, HTTPS 인증서 관리가 어려워지므로, 이를 해결하기 위해 Ingress가 등장했다.
+
 ---
 
 ## Ingress와 Ingress Controller의 관계
 
 ### Ingress
 
-- Ingress는 쿠버네티스 리소스다.
+- **Ingress**는 쿠버네티스 리소스다.
 - 어떤 도메인으로 들어오면 어떤 Service로 보낼지, 어떤 경로로 들어오면 어떤 Service로 보낼지를 정의만 한다.
 - 외부에서 들어오는 HTTP/HTTPS 요청을 어떤 Service로 전달할지에 대한 라우팅 규칙을 정의한다.
 - Ingress는 주로 도메인(Host)과 경로(Path)를 기준으로 라우팅 규칙을 설정한다.
@@ -82,7 +97,7 @@ Ingress는 라우팅 규칙을 정의할 뿐 실제 HTTP/HTTPS 트래픽을 처�
 
 ### Ingress Controller
 
-Ingress Controller는 Ingress에 정의된 규칙을 실제로 실행하여 트래픽을 처리하는 프로그램이다.
+**Ingress Controller**는 Ingress에 정의된 규칙을 실제로 실행하여 트래픽을 처리하는 프로그램이다.
 
 ```
 Ingress            --> 어디로 보낼지 적어놓은 규칙
@@ -101,7 +116,7 @@ Ingress Controller의 역할은 다음과 같다.
 
 ### Ingress가 해결해주는 문제
 
-**포트가 아닌 URL 기반 접근**
+**포트가 아닌 URL 기반 접근** — **경로 기반 라우팅**의 핵심
 
 - 사용자는 포트 번호를 몰라도 된다.
 - `http://example.com`       --> web 서비스
@@ -115,7 +130,7 @@ Ingress Controller의 역할은 다음과 같다.
 - 외부 트래픽은 무조건 Ingress로 들어온다.
 - 내부 서비스는 외부에 직접 노출되지 않는다.
 
-**HTTPS 처리 중앙화**
+**HTTPS 처리 중앙화** (**TLS** 인증서 중앙 관리)
 
 - 모든 서비스에 공통 HTTPS 적용
 - 인증서 관리 위치를 한 곳으로 통합
@@ -162,7 +177,7 @@ Ingress Controller의 역할은 다음과 같다.
 - 경로(path): `/api`
 
 Ingress는 이 두 가지를 보고 판단한다.
-Ingress는 같은 웹 주소로 들어온 요청을 주소 뒤의 경로에 따라 서로 다른 Service로 보내는 규칙이다.
+Ingress는 같은 웹 주소로 들어온 요청을 주소 뒤의 경로에 따라 서로 다른 Service로 보내는 규칙이다. 도메인(host) 기준으로 나누면 **호스트 기반 라우팅**, 경로(path) 기준으로 나누면 **경로 기반 라우팅**이다.
 
 ### Ingress 기본 예제 (경로 기반)
 
@@ -219,6 +234,8 @@ Ingress는 이 외의 일은 하지 않는다.
 - Service: 요청을 받아 Pod 중 하나로 전달
 
 Ingress는 앞에서 길을 고르는 역할이고 Service는 뒤에서 나눠 주는 역할이다.
+
+**정리**: Ingress는 도메인(host)과 경로(path)를 기준으로 어떤 Service로 보낼지만 결정하고, 실제 Pod 분산은 Service가 담당한다는 역할 분리가 이번 절의 핵심이다.
 
 ---
 
@@ -342,9 +359,13 @@ example.com/payments/* ---> payment-service(ClusterIP)
 
 Ingress는 Pod로 직접 보내지 않고, 반드시 Service(ClusterIP)로 보낸다.
 
+**정리**: 실무에서는 도메인/서비스 단위(auth/user/product/order/payment)로 구조를 나누고, Ingress가 단일 진입점에서 host/path 규칙에 따라 각 Service(ClusterIP)로 트래픽을 분기하며, Service가 다시 여러 Pod로 로드밸런싱한다.
+
 ---
 
 ## ingress-nginx 설치
+
+Ingress 리소스가 실제로 동작하려면 클러스터에 **Ingress Controller**를 먼저 설치해야 한다. 여기서는 대표적인 구현체인 `ingress-nginx`를 설치한다.
 
 참고 사이트:
 - https://kubernetes.io/
@@ -358,9 +379,13 @@ kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/cont
 curl  -O  https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/baremetal/deploy.yaml
 ```
 
+**정리**: ingress-nginx 설치가 끝나면 이후부터는 Ingress 리소스를 실제로 apply했을 때 트래픽이 처리된다. 아래부터는 이를 이용한 실습이다.
+
 ---
 
 ## soldeskweb 데모 실습 (webserver-demo)
+
+앞서 설명한 개념을 실제 클러스터에서 확인하기 위해, 메인 페이지/커리큘럼 페이지를 각각 별도 Deployment/Service로 구성하고 Ingress로 경로 기반 라우팅을 연결하는 실습을 진행한다.
 
 ### 파일 전송 및 압축 해제
 
@@ -674,6 +699,8 @@ spec:
                   number: 80              	# Service의 80번 포트로 전달
 ```
 
+이 예제의 `pathType: Prefix`는 앞서 설명한 **경로 기반 라우팅**을 그대로 구현한 것이다.
+
 ### Deployment, Service 생성
 
 ```
@@ -824,6 +851,8 @@ spec:
                 port:
                   number: 80
 ```
+
+**정리**: 메인 페이지(sol-home-service)와 커리큘럼 페이지(curriculum-service)를 각각 별도 Deployment/Service로 만들고, 하나의 Ingress에서 `/`와 `/curriculum` 경로로 분기했다. 다음 절부터는 강좌/로그인 페이지를 같은 방식으로 추가한다.
 
 ---
 
@@ -1231,6 +1260,8 @@ REVISION  CHANGE-CAUSE
 1         	  <none>
 2              rev2: sol-collection:1.0 -> sol-collection:1.1
 ```
+
+**정리**: 새 서비스(class-service)를 추가할 때는 이미지 빌드 → Deployment/Service 생성 → Ingress에 경로 추가 → 기존 페이지에서 이동 링크 추가 → **롤링 업데이트**로 반영하는 흐름을 따른다. 로그인/회원가입 페이지도 동일한 흐름으로 추가한다.
 
 ---
 
@@ -1658,6 +1689,8 @@ spec:
 https://192.168.10.100:30366/login/login.html
 ```
 
+**정리**: 로그인/회원가입 페이지도 강좌 페이지와 동일한 패턴(이미지 빌드 → Deployment/Service → Ingress 경로 추가)으로 추가했다. 다만 `pathType: Prefix` 방식은 실제 파일명까지 URL에 그대로 붙어야 하는 한계가 있어, 다음 절에서는 이를 정규표현식 방식으로 개선한다.
+
 ---
 
 ## 정규표현식 기반 Ingress (ingress-html.yaml)
@@ -1998,11 +2031,13 @@ ingress.networking.k8s.io/sol-ingress-html created
 https://192.168.10.100:30366/
 ```
 
+**정리**: 정규표현식(`use-regex`)과 `rewrite-target`을 이용하면 하위 경로를 그대로 백엔드에 전달할 수 있어, `/login`, `/class`, `/curriculum` 등 여러 서비스를 하나의 Ingress로 깔끔하게 묶을 수 있다. 이제부터는 배포 전략인 Canary Deployment를 다룬다.
+
 ---
 
 ## Canary Deployment
 
-Canary Deployment(카나리 배포)는 새로운 버전을 전체 사용자에게 한 번에 적용하지 않고, 일부 Pod 또는 일부 사용자에게만 먼저 적용하여 안정성을 확인한 뒤 점진적으로 확대하는 배포 방식이다.
+**Canary Deployment**(카나리 배포)는 새로운 버전을 전체 사용자에게 한 번에 적용하지 않고, 일부 Pod 또는 일부 사용자에게만 먼저 적용하여 안정성을 확인한 뒤 점진적으로 확대하는 배포 방식이다.
 
 1. 기존 버전 전체 운영
 2. 신규 버전 소수만 배포
@@ -2129,6 +2164,8 @@ version은 확인하지 않기 때문에 v1과 v2 모두 Service에 포함된다
 | 트래픽 검증 | 주 목적이 아님 | 핵심 목적 |
 | 장애 영향 최소화 | 가능 | 더욱 세밀하게 가능 |
 | 신규 버전 테스트 | 제한적 | 실제 트래픽으로 검증 가능 |
+
+**정리**: Canary Deployment는 같은 `app` 라벨을 공유하는 서로 다른 버전의 Deployment(v1/v2)를 두고, Service의 selector가 version을 구분하지 않게 하여 일부 트래픽만 신규 버전으로 흘려보내는 방식이다. 아래에서는 이를 직접 구성해본다.
 
 ---
 

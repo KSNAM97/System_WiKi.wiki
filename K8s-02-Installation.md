@@ -1,5 +1,24 @@
 # K8s-02 쿠버네티스 설치
 
+## 목차
+
+1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
+2. [쿠버네티스 설치 도구 개요](#쿠버네티스-설치-도구-개요)
+3. [쿠버네티스 클러스터 구성](#쿠버네티스-클러스터-구성)
+4. [0단계. 노드 기본 설정 (마스터, 워커 모두 실행)](#0단계-노드-기본-설정-마스터-워커-모두-실행)
+5. [Docker 설치 (선택적 참고)](#docker-설치-선택적-참고)
+6. [Kubernetes 설치 (Rocky Linux 9 kubeadm)](#kubernetes-설치-rocky-linux-9-kubeadm)
+7. [STEP 1. 모든 노드 공통 사전 준비 (마스터, 워커 모두 실행)](#step-1-모든-노드-공통-사전-준비-마스터-워커-모두-실행)
+8. [STEP 2. containerd 설치 (모든 노드)](#step-2-containerd-설치-모든-노드)
+9. [STEP 3. kubeadm / kubelet / kubectl 설치](#step-3-kubeadm--kubelet--kubectl-설치)
+10. [STEP 4. 마스터 노드 초기화 (마스터만)](#step-4-마스터-노드-초기화-마스터만)
+11. [STEP 5. kubectl 설정 (마스터만)](#step-5-kubectl-설정-마스터만)
+12. [STEP 6. CNI(Flannel) 설치 (컨트롤 플레인만)](#step-6-cniflannel-설치-컨트롤-플레인만)
+13. [STEP 7. 워커 노드 조인](#step-7-워커-노드-조인)
+14. [kubectl bash completion 설정](#kubectl-bash-completion-설정)
+15. [kubectl](#kubectl)
+16. [기타 유용한 명령](#기타-유용한-명령)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -19,9 +38,11 @@
 
 ## 쿠버네티스 설치 도구 개요
 
+쿠버네티스 클러스터를 직접 구성할 때 사용하는 대표 도구인 **kubeadm**과 **kubespray**, 그리고 Pod 네트워크를 담당하는 **CNI**를 정리한다.
+
 -쿠버네티스 클러스터를 직접 구성하는 도구 정리
 
--kubeadm
+-**kubeadm**
  # 쿠버네티스 프로젝트에서 공식으로 제공하는 클러스터 생성, 설치, 관리 도구
  # 최소한의 구성 요소만 설치해 주기 때문에 구조를 이해하면서 직접 클러스터를 구축하고 싶은 학습자에게 적합
  # 마스터 노드 초기화, 워커 노드 조인, 인증서 관리 등 기본 기능 제공
@@ -29,7 +50,7 @@
  # 디버깅과 구조 이해 목적의 실습 환경에서 가장 많이 사용됨
 
 
--kubespray
+-**kubespray**
  # 쿠버네티스 클러스터를 자동으로 배포해 주는 오픈소스 프로젝트
  # 다양한 OS(Ubuntu, CentOS, Rocky 등)를 지원하며, 설치 옵션을 매우 세밀하게 조정할 수 있음
  # 온프레미스 환경에서 상용 수준의 쿠버네티스 클러스터를 구성하거나
@@ -39,7 +60,7 @@
  # 기업 환경에서 자동화된 쿠버네티스 배포 도구로 많이 활용됨
 
 
--CNI(Container Network Interface)
+-**CNI(Container Network Interface)**
  # 컨테이너와 쿠버네티스에서 네트워크를 사용할 수 있도록 만드는 표준 규칙(인터페이스)이다.
  # 쿠버네티스 안의 모든 컨테이너가 서로 통신할 수 있도록 네트워크를 만들어 주는 네트워크 플러그인 규격이다.
  # 쿠버네티스 자체는 네트워크 기능을 직접 제공하지 않는다.
@@ -73,6 +94,8 @@
 -Calico + Flannel 조합
 -Flannel의 단순성 + Calico의 정책 기능을 동시에 사용 가능
 
+**정리**: kubeadm/kubespray로 클러스터를 구성하는 방법과, Pod 네트워크를 담당하는 CNI 플러그인의 종류를 살펴보았다. 다음으로는 클러스터를 이루는 핵심 구성 요소(노드, 클러스터, 파드)를 알아본다.
+
 ---
 
 ## 쿠버네티스 클러스터 구성
@@ -88,8 +111,8 @@
 -노드 = 쿠버네티스 클러스터를 구성하는 각각의 서버, 컨테이너(Pod)를 실행할 수 있는 컴퓨터
 
 -쿠버네티스의 노드는 크게 두 종류로 구분한다.
- # Control Plane Node(Master Node)	: 전체 클러스터를 관리하는 지휘자
- # Worker Node 			: 실제 Pod와 컨테이너를 실행하는 작업 서버
+ # **Control Plane Node(Master Node)**	: 전체 클러스터를 관리하는 지휘자
+ # **Worker Node** 			: 실제 Pod와 컨테이너를 실행하는 작업 서버
 
 
 #### Control Plane Node (Master Node)
@@ -185,6 +208,8 @@
 
 -Worker Node 안에서 Pod가 실행되고 Pod 안에서 Container가 실행된다.
 
+**정리**: 노드, 클러스터, 파드는 쿠버네티스의 가장 기본이 되는 구성 단위다. 이제 실제 실습 환경(Rocky Linux 9, 마스터 1대 + 워커 2대)에서 노드 기본 설정부터 시작한다.
+
 ---
 
 ## 0단계. 노드 기본 설정 (마스터, 워커 모두 실행)
@@ -257,6 +282,8 @@ EOF
 
 # k8s-worker1, k8s-worker2도 동일하게 실행
 ```
+
+**정리**: hostname, /etc/hosts, 방화벽/SELinux 설정까지 모든 노드에 공통으로 적용되는 기본 준비를 마쳤다. 아래 Docker 설치 항목은 참고용이며, 본격적인 쿠버네티스 설치는 이후 STEP 1부터 이어진다.
 
 ---
 
@@ -336,6 +363,8 @@ CONTAINER ID   IMAGE         COMMAND    CREATED         STATUS                  
 [root@localhost ~]# usermod -aG docker guest
 ```
 
+**정리**: Docker 설치는 쿠버네티스 설치에 필수는 아니며 참고용이다. 이제부터는 **kubeadm**을 이용해 Rocky Linux 9 환경에서 실제 쿠버네티스 클러스터를 구축하는 본 과정을 시작한다.
+
 ---
 
 ## Kubernetes 설치 (Rocky Linux 9 kubeadm)
@@ -348,7 +377,7 @@ CONTAINER ID   IMAGE         COMMAND    CREATED         STATUS                  
 
 ### 1-1) hostname 설정
 
--쿠버네티스는 노드를 hostname 기준으로 식별한다
+-쿠버네티스는 노드를 **hostname** 기준으로 식별한다
 -로그, 노드 관리, 장애 분석 시 IP보다 hostname이 훨씬 직관적이다.
 -클러스터에서 이 노드가 마스터인지 워커인지 바로 구분하기 위함이다.
 
@@ -415,7 +444,7 @@ reboot
 
 ### 1-4) Swap 완전 제거 (마스터, 워커 모두 실행)
 
--kubelet은 기본 설정에서 Swap이 활성화되어 있으면 정상적으로 동작하지 않을 수 있으므로 모든 노드에서 Swap을 비활성화 한다.
+-**kubelet**은 기본 설정에서 Swap이 활성화되어 있으면 정상적으로 동작하지 않을 수 있으므로 모든 노드에서 Swap을 비활성화 한다.
 -swapoff -a 명령으로 현재 사용 중인 Swap을 즉시 해제하고, /etc/fstab의 Swap 설정도 제거하여 재부팅 후 다시 활성화되지 않도록 한다.
 -Kubernetes 클러스터를 안정적으로 구성하기 위한 공통 사전 설정 단계이다.
 
@@ -537,13 +566,13 @@ SELINUXTYPE=targeted
 
 -Pod의 네트워크는 CNI 플러그인이 구성, 이때 Bridge를 통과하는 패킷도 Linux의 Netfilter가 검사할 수 있어야 한다.
 
--Netfilter
+-**Netfilter**
  # Linux 커널에서 네트워크 패킷을 검사하고 처리하는 기능
 
--br_netfilter
+-**br_netfilter**
  # Linux Bridge를 통과하는 패킷도 Netfilter가 처리할 수 있도록 해주는 커널 모듈
 
--iptables
+-**iptables**
  # Netfilter에 패킷 처리 규칙을 설정하는 명령어 도구
 
 ```bash
@@ -561,6 +590,8 @@ EOF
 # k8s-worker1, k8s-worker2에서도 동일하게 설정
 ```
 
+**정리**: 모든 노드 공통 사전 준비(hostname, /etc/hosts, 시스템 업데이트, swap 제거, 방화벽/SELinux, 커널 모듈)를 마쳤다. 다음은 컨테이너 런타임인 containerd 설치 단계다.
+
 ---
 
 ## STEP 2. containerd 설치 (모든 노드)
@@ -569,12 +600,12 @@ EOF
 
 -Kubernetes는 Pod 안의 컨테이너를 실제로 실행하기 위해 컨테이너 런타임(Container Runtime)이 필요하다.
 
--Kubernetes 자체가 컨테이너를 직접 생성하거나 실행하는 것은 아니며, kubelet이 CRI(Container Runtime Interface)를 이용하여 컨테이너 런타임과 통신한다.
+-Kubernetes 자체가 컨테이너를 직접 생성하거나 실행하는 것은 아니며, kubelet이 **CRI(Container Runtime Interface)**를 이용하여 컨테이너 런타임과 통신한다.
 
 -CRI는 Kubernetes와 컨테이너 런타임 사이의 표준 통신 인터페이스이다.
  즉, kubelet이 특정 런타임에 직접 종속되지 않고 표준 방식으로 컨테이너 실행을 요청할 수 있게 해준다.
 
--containerd는 Kubernetes에서 많이 사용하는 대표적인 컨테이너 런타임이다.
+-**containerd**는 Kubernetes에서 많이 사용하는 대표적인 컨테이너 런타임이다.
 
 -kubelet은 API Server에서 자신의 Node에 배치된 Pod 정보를 확인한 뒤, CRI를 통해 containerd에 컨테이너 실행을 요청한다.
 
@@ -684,6 +715,8 @@ EOF
 # k8s-worker1, k8s-worker2에서도 동일하게 설정
 ```
 
+**정리**: 모든 노드에 containerd 설치와 CRI/SystemdCgroup 설정까지 완료했다. 다음으로 쿠버네티스 핵심 도구인 kubeadm, kubelet, kubectl을 설치한다.
+
 ---
 
 ## STEP 3. kubeadm / kubelet / kubectl 설치
@@ -699,9 +732,9 @@ dnf install kubeadm / dnf install kubelet / dnf install kubectl을 그대로 실
 이 작업이 바로 Kubernetes repo 추가다.
 
 -kubeadm / kubelet / kubectl
- # kubeadm	: 쿠버네티스 클러스터를 만드는 도구
- # kubelet	: 각 노드에서 항상 실행되는 에이전트
- # kubectl	: 쿠버네티스를 조작하는 명령어
+ # **kubeadm**	: 쿠버네티스 클러스터를 만드는 도구
+ # **kubelet**	: 각 노드에서 항상 실행되는 에이전트
+ # **kubectl**	: 쿠버네티스를 조작하는 명령어
 
 -이 3개는 쿠버네티스 공식 구성 요소이므로 공식 repo에서만 설치하는 게 원칙이다.
 
@@ -728,6 +761,8 @@ EOF
 
 # k8s-worker1, k8s-worker2에서도 동일하게 설정
 ```
+
+**정리**: 모든 노드에 kubeadm, kubelet, kubectl 설치와 kubelet 활성화를 마쳤다. 이제 마스터 노드에서 클러스터를 초기화하는 단계로 넘어간다.
 
 ---
 
@@ -798,11 +833,13 @@ kubeadm join 192.168.10.101:6443 --token cr55qt.19pkewhugq2lg8ew \
         --discovery-token-ca-cert-hash sha256:51e6c74b0fad20caf6701598f99ea268629b77750abd141ce241cc82299b0b00
 ```
 
+**정리**: kubeadm init으로 마스터 노드의 Control Plane 초기화를 완료했다. 다음은 이 마스터에서 kubectl을 사용할 수 있도록 kubeconfig를 설정하는 단계다.
+
 ---
 
 ## STEP 5. kubectl 설정 (마스터만)
 
--kubectl은 쿠버네티스를 직접 조작하는 리모컨이다.
+-**kubectl**은 쿠버네티스를 직접 조작하는 리모컨이다.
 
 -Kubernetes Master(Control Plane)에서 kubeadm init을 완료한 후, kubectl 명령어로 클러스터를 관리하려면 설정 파일을 준비해야 한다.
 
@@ -849,6 +886,8 @@ NAME         STATUS     ROLES          AGE   VERSION
 k8s-master   NotReady   control-plane  18m   v1.30.14
 ```
 
+**정리**: kubeconfig 설정으로 root와 guest 계정 모두 kubectl로 클러스터에 접근할 수 있게 되었다. 노드 상태가 아직 NotReady인 것은 Pod 네트워크(CNI)가 아직 설치되지 않았기 때문이며, 다음 단계에서 이를 해결한다.
+
 ---
 
 ## STEP 6. CNI(Flannel) 설치 (컨트롤 플레인만)
@@ -858,7 +897,7 @@ k8s-master   NotReady   control-plane  18m   v1.30.14
 -Pod끼리 어떻게 연결할지는 각각 알아서 정해라 이게 쿠버네티스 기본 철학이다.
  그래서 필요한 게 CNI다.
 
--CNI = Container Network Interface
+-**CNI = Container Network Interface**
  # Pod 네트워크를 실제로 만들어주는 플러그인
 
 -CNI 종류
@@ -882,6 +921,8 @@ daemonset.apps/kube-flannel-ds created
 NAME         STATUS   ROLES           AGE   VERSION
 k8s-master   Ready    control-plane   21m   v1.35.7
 ```
+
+**정리**: Flannel CNI를 설치하고 나서 마스터 노드가 Ready 상태로 바뀌었다. 이제 워커 노드를 클러스터에 조인시키는 마지막 단계가 남았다.
 
 ---
 
@@ -911,6 +952,8 @@ k8s-worker1   Ready    <none>          86s   v1.35.7
 k8s-worker2   Ready    <none>          33s   v1.35.7
 ```
 
+**정리**: kubeadm join으로 워커 노드 2대를 클러스터에 등록하면서 마스터 1대 + 워커 2대 구성의 쿠버네티스 클러스터 구축이 완료되었다. 이하는 kubectl 사용 편의 설정과 명령어 구조에 대한 참고 내용이다.
+
 ---
 
 ## kubectl bash completion 설정
@@ -926,7 +969,7 @@ echo "source <(kubectl completion bash)" >> ~/.bashrc
 
 ## kubectl
 
--kubectl은 쿠버네티스(Kubernetes) 클러스터를 관리하기 위한 명령어 도구(Command Line Tool)이다.
+-**kubectl**은 쿠버네티스(Kubernetes) 클러스터를 관리하기 위한 명령어 도구(Command Line Tool)이다.
 
 -쉽게 말하면
  # 쿠버네티스에게 명령을 전달하는 리모컨
@@ -960,7 +1003,7 @@ echo "source <(kubectl completion bash)" >> ~/.bashrc
 
 ### kubeconfig
 
--kubectl이 쿠버네티스와 통신하는데 필요한 설정 파일
+-**kubeconfig**는 kubectl이 쿠버네티스와 통신하는데 필요한 설정 파일
 
 -위치
  # 리눅스 root 계정: /root/.kube/config
@@ -1040,6 +1083,8 @@ Flags는 옵션이다.
 
  # -f FILE : YAML 파일을 지정
  # EX) kubectl apply -f web.yaml
+
+**정리**: kubectl 명령은 `[Command] [Type] [Name] [Flags]` 구조로 이루어지며, kubeconfig 파일을 통해 API 서버와 통신한다는 점을 이해하면 이후 다양한 리소스 조작 명령을 응용할 수 있다.
 
 ---
 

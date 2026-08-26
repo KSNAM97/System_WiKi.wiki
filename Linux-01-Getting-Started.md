@@ -1,5 +1,24 @@
 # Linux-01 리눅스 시작
 
+## 목차
+
+1. [리눅스의 개요](#리눅스의-개요)
+2. [GNU 프로젝트 ("GNU"s Not Unix Project)](#gnu-프로젝트-gnus-not-unix-project)
+3. [가상머신과 가상머신 소프트웨어의 개념](#가상머신과-가상머신-소프트웨어의-개념)
+4. [VMware 특징](#vmware-특징)
+5. [커널(Kernel)](#커널kernel)
+6. [쉘(Shell)](#쉘shell)
+7. [Red Hat 계열 리눅스](#red-hat-계열-리눅스)
+8. [가상머신 종류와 VMware 설치](#가상머신-종류와-vmware-설치)
+9. [리눅스 기본 세팅](#리눅스-기본-세팅)
+10. [SSH 권한 허용 변경 (root 계정으로 SSH 접속)](#ssh-권한-허용-변경-root-계정으로-ssh-접속)
+11. [가상 콘솔 접속](#가상-콘솔-접속)
+12. [서버 종료](#서버-종료)
+13. [서버 예약 종료](#서버-예약-종료)
+14. [서버 예약 종료 취소](#서버-예약-종료-취소)
+15. [서버 종료 메세지 전송](#서버-종료-메세지-전송)
+16. [지정된 시간에 서버 종료](#지정된-시간에-서버-종료)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -36,6 +55,8 @@
   - 커널 + GNU 도구 + 추가 유틸리티를 조합하여 다양한 배포판이 만들어짐
   - 예: Red Hat, CentOS, Rocky Linux, Ubuntu, Debian, Fedora, SUSE 등
 
+**정리**: **리눅스**는 1991년 리누스 토르발스가 개발을 시작한 오픈소스 커널이며, GNU 도구와 결합해 오늘날의 다양한 배포판으로 발전했다.
+
 ---
 
 ## GNU 프로젝트 ("GNU"s Not Unix Project)
@@ -70,6 +91,8 @@
   - 자유 소프트웨어는 무료로 배포 가능하지만, 동시에 유료로 판매도 가능
   - 단, 판매자가 소스 코드를 반드시 공개해야 하며, 구매자는 다시 무료로 배포할 수 있다.
   - 이 구조 덕분에 Red Hat 같은 기업도 GNU/Linux를 상용으로 패키징해 서비스 제공 가능
+
+**정리**: **GNU 프로젝트**는 리처드 스톨만이 주도한 자유 소프트웨어 운동이며, **GPL**과 **카피레프트** 원칙으로 소스 공개와 재배포의 자유를 보장한다.
 
 ---
 
@@ -129,6 +152,8 @@
   - 네트워크(브리지, NAT, 호스트온리) 구성
   - 스냅샷, 클론, 일시 정지(Suspend) 기능 제공
 
+**정리**: **가상머신**은 하이퍼바이저를 통해 하나의 호스트 위에서 여러 게스트 OS를 동시에 실행하며, 재부팅이 필요한 멀티부팅과 달리 빠른 전환과 독립적 자원 제어가 가능하다.
+
 ---
 
 ## VMware 특징
@@ -161,6 +186,8 @@
   - 게스트 OS는 호스트 OS에 영향을 거의 받지 않는 독립된 컴퓨터처럼 동작한다.
   - 실수로 게스트 OS를 망가뜨려도 호스트 OS에는 영향이 없다.
   - 실험, 해킹 방어 실습, 서버 설정 실습 등 위험한 작업도 안전하게 진행할 수 있다.
+
+**정리**: VMware는 **스냅숏**, **Suspend**, 독립적인 게스트 환경을 통해 실무와 유사한 실습 환경을 안전하게 구성할 수 있게 해준다.
 
 ---
 
@@ -198,6 +225,8 @@
   - 하지만 사용자가 필요하면 `dnf update` 또는 직접 컴파일을 통해 최신 커널로 업그레이드 가능
   - 단, 기업 환경에서는 안정성과 호환성을 위해 배포판 기본 커널을 유지하는 경우가 많다.
 
+**정리**: **커널**은 프로세스·메모리·파일시스템·입출력을 관리하는 운영체제의 핵심이며, 버전은 `주.부.패치` 체계로 관리되고 배포판마다 기본 탑재 버전이 다르다.
+
 ---
 
 ## 쉘(Shell)
@@ -228,6 +257,8 @@
     2. 커널에게 "이 디렉터리의 파일 목록 읽어라" 요청
     3. 커널이 디스크에서 정보를 읽어 쉘에 전달
     4. 쉘이 화면에 보기 좋은 형태로 출력
+
+**정리**: **쉘**은 사용자와 커널을 잇는 명령어 해석기로, CLI 쉘(bash 등)과 GUI 쉘로 나뉘며 명령 입력 → 커널 요청 → 결과 출력의 흐름으로 동작한다.
 
 ---
 
@@ -301,6 +332,8 @@
 | CentOS Stream | RHEL 베타 단계 | 정식 RHEL 전 단계 | 무료지만 기업용으로 불안정 |
 | Rocky Linux | 무료 RHEL 클론 (현재) | CentOS의 철학 계승, 완전 호환 | 기업용 무료 대안 |
 
+**정리**: Red Hat 계열은 Fedora(실험) → RHEL(상용) → CentOS(종료) → **Rocky Linux**/**AlmaLinux**(현재 무료 대안)로 이어지는 계보를 가진다.
+
 ---
 
 ## 가상머신 종류와 VMware 설치
@@ -334,6 +367,8 @@
 | Audio 장치 | X | X | X | X |
 | USB 장치 | X | X | X | X |
 | Printer 장치 | X | X | X | X |
+
+**정리**: **Pro**와 **Player**의 기능 차이(스냅숏, 가상 네트워크 설정)를 확인하고, Server-A/B/Client/WinClient 4대의 VM 구성 계획표로 실습 환경을 준비한다.
 
 ---
 
@@ -482,7 +517,7 @@ Max kernel policy version:      33
 [root@localhost ~]# gedit /etc/selinux/config
 ```
 
-```
+```bash
 # This file controls the state of SELinux on the system.
 # SELINUX= can take one of these three values:
 #     enforcing - SELinux security policy is enforced.
@@ -526,6 +561,8 @@ Disabled                        <--- SELINUX 해제 확인
 [root@localhost ~]# reboot    : 재부팅
 ```
 
+**정리**: **Server-A**는 `ifconfig`/`ip addr`로 IP를 확인하고, nmconnection 파일 수정으로 고정 IP를 설정한 뒤 grubby 또는 config 파일 편집으로 SELinux를 비활성화한다.
+
 ---
 
 ### Server-B 기본 설정
@@ -552,6 +589,8 @@ Password: admin1234
 Disabled                <--- SELINUX 해제 확인
 ```
 
+**정리**: **Server-B**도 동일하게 SELinux 비활성화 후 패키지 업데이트와 재부팅으로 설정을 완료한다.
+
 ---
 
 ### Client-L 기본 설정
@@ -571,6 +610,8 @@ Disabled                <--- SELINUX 해제 확인
 Disabled                <--- SELINUX 해제 확인
 ```
 
+**정리**: **Client-L**도 grubby 또는 config 편집 방식으로 동일하게 SELinux를 비활성화한다.
+
 ---
 
 ## SSH 권한 허용 변경 (root 계정으로 SSH 접속)
@@ -579,7 +620,7 @@ Disabled                <--- SELINUX 해제 확인
 [root@localhost ~]# gedit /etc/ssh/sshd_config
 ```
 
-```
+```bash
 # Authentication:
 
 #LoginGraceTime 2m
@@ -593,6 +634,8 @@ PermitRootLogin yes    <--- 주석 제거 (root SSH 로그인 허용)
 [root@localhost ~]# systemctl restart sshd
 ```
 
+**정리**: `sshd_config`에서 **PermitRootLogin yes**로 변경하고 `systemctl restart sshd`로 적용하면 root 계정으로 SSH 직접 접속이 가능해진다.
+
 ---
 
 ## 가상 콘솔 접속
@@ -605,6 +648,8 @@ PermitRootLogin yes    <--- 주석 제거 (root SSH 로그인 허용)
   - 텍스트 콘솔(tty2~tty6)로 전환: `Ctrl + Alt + F2` ~ `Ctrl + Alt + F6`
   - 콘솔에선 로그인 프롬프트가 나오며 계정(예: root)과 비밀번호로 로그인
 
+**정리**: **가상 콘솔(tty)**은 `Ctrl+Alt+F2~F6`으로 전환하며, GUI 없이도 별도의 로그인 세션으로 시스템을 점검할 수 있다.
+
 ---
 
 ## 서버 종료
@@ -615,6 +660,8 @@ PermitRootLogin yes    <--- 주석 제거 (root SSH 로그인 허용)
 [root@localhost ~]# halt -p
 ```
 
+**정리**: `shutdown now` 또는 `halt -p`로 서버를 즉시 종료할 수 있다.
+
 ---
 
 ## 서버 예약 종료
@@ -624,11 +671,13 @@ PermitRootLogin yes    <--- 주석 제거 (root SSH 로그인 허용)
 ```
 
 접속한 사용자들에게 메세지 자동 전송:
-```
+```bash
 Broadcast message from root@localhost on pts/1 (Fri 2026-07-03 10:39:32 KST):
 
 The system will power off at Fri 2026-07-03 10:49:32 KST!
 ```
+
+**정리**: `shutdown -P +분` 형태로 지정한 시간 뒤 전원을 끄도록 예약할 수 있으며, 접속 사용자에게 자동으로 안내 메시지가 전송된다.
 
 ---
 
@@ -639,11 +688,13 @@ The system will power off at Fri 2026-07-03 10:49:32 KST!
 ```
 
 접속한 사용자들에게 메세지 자동 전송:
-```
+```bash
 Broadcast message from root@localhost on pts/1 (Fri 2026-07-03 10:40:41 KST):
 
 System shutdown has been cancelled
 ```
+
+**정리**: `shutdown -c`로 예약된 종료를 취소할 수 있으며, 취소 사실도 사용자에게 자동 안내된다.
 
 ---
 
@@ -656,6 +707,8 @@ System shutdown has been cancelled
 Shutdown scheduled for Fri 2026-07-03 11:14:19 KST, use 'shutdown -c' to cancel.
 ```
 
+**정리**: `shutdown -k +분`은 실제 종료 없이 경고 메시지만 전송하는 테스트용 옵션이다.
+
 ---
 
 ## 지정된 시간에 서버 종료
@@ -664,3 +717,5 @@ Shutdown scheduled for Fri 2026-07-03 11:14:19 KST, use 'shutdown -c' to cancel.
 [root@localhost ~]# shutdown -r 23:00
 Reboot scheduled for Fri 2026-07-03 23:00:00 KST, use 'shutdown -c' to cancel.
 ```
+
+**정리**: `shutdown -r HH:MM` 형식으로 특정 시각에 재부팅을 예약할 수 있다.

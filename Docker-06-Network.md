@@ -1,5 +1,13 @@
 # Docker 06 — 컨테이너간 통신 (네트워크)
 
+## 목차
+
+1. [Container Network Model](#container-network-model)
+2. [포트 포워딩(port-forwarding)의 개념](#포트-포워딩port-forwarding의-개념)
+3. [컨테이너 생성 및 네트워크 확인](#컨테이너-생성-및-네트워크-확인)
+4. [컨테이너 포트 외부로 노출하기](#컨테이너-포트-외부로-노출하기)
+5. [user-defined bridge network](#user-defined-bridge-network)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -88,6 +96,8 @@
 - EX) container2 : 172.17.0.3
 - 컨테이너끼리는 `ping 172.17.0.3` 처럼 IP로도 통신 가능하다.
 
+**정리**: docker0 브릿지와 veth pair를 통해 컨테이너가 가상 네트워크에 연결되는 구조를 살펴봤다. 다음으로는 이 내부 네트워크를 외부와 연결하는 포트 포워딩의 개념을 다룬다.
+
 ---
 
 ## 포트 포워딩(port-forwarding)의 개념
@@ -131,6 +141,8 @@ EX)  docker run -d -p 8080:80 nginx
 ```
 
 즉, 포트 바인딩은 컨테이너 서비스를 외부로 공개하는 공식 절차이다.
+
+**정리**: 포트 포워딩은 iptables NAT 규칙을 통해 호스트 포트와 컨테이너 포트를 연결하는 절차이며, 바인딩 없이는 외부 접근이 불가능하다는 점을 확인했다. 이어서 실제로 컨테이너를 생성해 네트워크 상태를 직접 확인해본다.
 
 ---
 
@@ -224,6 +236,8 @@ docker0             8000.cec08f0f2899      no            veth258c9b6
 - **bridge id** : 브릿지를 식별하는 고유 ID. MAC address 기반으로 만들어진 값
 - **STP enabled** : STP(Spanning Tree Protocol) 켜짐 여부. 도커 네트워크에서는 루프 구조가 발생하지 않기 때문에 `no`
 - **interfaces** : 현재 브릿지에 연결된 veth 인터페이스(컨테이너 포트) 목록
+
+**정리**: 두 컨테이너를 생성해 각자의 IP를 확인하고 ICMP로 컨테이너 간 통신을, `brctl show`로 브릿지 구조를 직접 확인했다. 이어서 이러한 컨테이너의 포트를 외부로 노출하는 다양한 방법(`-p`, `-P`)을 실습한다.
 
 ---
 
@@ -319,11 +333,13 @@ http://192.168.10.100:32769
 guest@Server-B:~$ curl  http://192.168.10.100:32769
 ```
 
+**정리**: `-p hostPort:containerPort`, `-p containerPort`(랜덤 배정), `-P`(EXPOSE 기반 자동 매핑) 세 가지 포트 노출 방식을 실습했다. 마지막으로 컨테이너 이름 기반 통신을 지원하는 user-defined bridge network를 살펴본다.
+
 ---
 
 ## user-defined bridge network
 
-- 도커가 기본 제공하는 docker0 말고 사용자가 직접 만드는 별도의 가상 스위치이다.
+- **user-defined bridge network**는 도커가 기본 제공하는 docker0 말고 사용자가 직접 만드는 별도의 가상 스위치이다.
 
 장점
 - **컨테이너끼리 서비스명으로 통신(DNS 지원)** : 기본 bridge는 `app1 → app2` 같은 이름 접근이 안 된다. user-defined bridge는 자동 DNS 제공한다.

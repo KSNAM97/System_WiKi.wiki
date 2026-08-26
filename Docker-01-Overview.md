@@ -1,5 +1,18 @@
 # Docker 01 — 도커, 컨테이너의 이해
 
+## 목차
+
+1. [도커 (Docker)](#도커-docker)
+2. [도커의 컨테이너 개념](#도커의-컨테이너-개념)
+3. [전통적인 서버 관리 방식](#전통적인-서버-관리-방식)
+4. [도커를 사용한 서버 관리 방식](#도커를-사용한-서버-관리-방식)
+5. [Docker 이미지를 만드는 기능 (Build)](#docker-이미지를-만드는-기능-build)
+6. [Docker Image Layer](#docker-image-layer)
+7. [Docker 이미지 생성 방식](#docker-이미지-생성-방식)
+8. [Docker 이미지를 공유하는 기능 (Ship / Share)](#docker-이미지를-공유하는-기능-ship--share)
+9. [Docker 이미지를 동작시키는 기능 (Run)](#docker-이미지를-동작시키는-기능-run)
+10. [Bare Metal vs Virtual Machine vs Container](#bare-metal-vs-virtual-machine-vs-container)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | Docker 활용 |
@@ -19,7 +32,7 @@
 
 ## 도커 (Docker)
 
-- 도커(Docker)는 애플리케이션을 컨테이너(Container)라는 격리된 환경에서 실행할 수 있도록 도와주는 오픈소스 컨테이너 플랫폼이다.
+- **도커(Docker)**는 애플리케이션을 **컨테이너(Container)**라는 격리된 환경에서 실행할 수 있도록 도와주는 오픈소스 컨테이너 플랫폼이다.
 - 2013년에 Solomon Hykes에 의해 공개되었으며 Go 언어로 개발되었다.
 - 도커의 핵심 목적은 애플리케이션과 실행에 필요한 환경을 함께 패키징하여 개발/테스트/운영 환경의 차이를 줄이고 어디서 실행하더라도 동일한 실행 환경을 쉽게 재현할 수 있도록 하는 것이다.
 
@@ -43,11 +56,13 @@
 
 즉, 해상 컨테이너의 핵심은 화물 운송 방식을 표준화하는 것이다.
 
+**정리**: 해상 컨테이너는 화물의 종류와 관계없이 표준 규격 박스로 운송 방식을 통일한 사례이며, 이 비유는 다음 절에서 다룰 도커 컨테이너의 개념을 이해하는 기반이 된다.
+
 ---
 
 ## 도커의 컨테이너 개념
 
-- 도커의 컨테이너 개념도 해상 컨테이너와 비슷하다.
+- 도커의 **컨테이너** 개념도 해상 컨테이너와 비슷하다.
 - 프로그램마다 실행하기 위해 필요한 환경은 서로 다르다.
 
 EX)
@@ -65,11 +80,11 @@ Python Application
 - 설정 파일
 
 - 기존에는 이러한 프로그램 실행 환경을 각각의 서버에 직접 설치하고 설정해야 했다.
-- 도커에서는 애플리케이션과 실행에 필요한 파일들을 이미지(Image)로 패키징하고, 해당 이미지를 이용하여 컨테이너를 생성한다.
+- 도커에서는 애플리케이션과 실행에 필요한 파일들을 **이미지(Image)**로 패키징하고, 해당 이미지를 이용하여 컨테이너를 생성한다.
 
 ### Docker Container
 
-- 컨테이너는 애플리케이션을 실행하기 위한 격리된 실행 환경이다.
+- **컨테이너**는 애플리케이션을 실행하기 위한 격리된 실행 환경이다.
 - 컨테이너에는 애플리케이션 실행에 필요한 다음과 같은 요소가 포함될 수 있다.
   - 프로그램(Application)
   - 언어 실행 환경(Runtime)
@@ -94,6 +109,8 @@ Python Application
 
 - 해상 컨테이너 : 화물 운송 방식의 표준화
 - Docker Container : 애플리케이션 실행 환경의 표준화
+
+**정리**: 도커 컨테이너는 해상 컨테이너와 마찬가지로 "실행 환경의 표준화"라는 개념을 애플리케이션 영역에 적용한 것이며, 이어서 기존 서버 관리 방식과 비교하며 그 필요성을 살펴본다.
 
 ---
 
@@ -139,11 +156,13 @@ Library 버전 차이
 - 개발/테스트/운영 환경의 차이로 오류가 발생할 수 있다.
 - 환경 구성에 많은 시간과 인력이 필요함
 
+**정리**: 전통적인 방식은 서버마다 환경을 반복 구성해야 해서 버전 차이와 오류가 발생하기 쉬웠고, 도커는 이 문제를 이미지 기반 배포로 해결한다.
+
 ---
 
 ## 도커를 사용한 서버 관리 방식
 
-- 도커를 사용하면 애플리케이션과 실행에 필요한 환경을 Docker Image로 만들 수 있다.
+- 도커를 사용하면 애플리케이션과 실행에 필요한 환경을 **Docker Image**로 만들 수 있다.
 - 한 번 만들어진 이미지를 여러 서버에서 동일하게 사용할 수 있기 때문에 환경을 반복해서 구성하는 작업을 크게 줄일 수 있다.
 - 도커의 기본 흐름
   - `Dockerfile → Build → Docker Image → Push → Registry → Pull → Container`
@@ -176,13 +195,15 @@ Container 생성 및 실행
 - CI/CD와 같은 자동화 환경과 연계하기 쉬움
 - Kubernetes와 같은 컨테이너 오케스트레이션 환경에서 이미지를 사용할 수 있다.
 
+**정리**: 도커의 기본 흐름(`Dockerfile → Build → Docker Image → Push → Registry → Pull → Container`)을 이해했다면, 이제 이 흐름의 첫 단계인 이미지를 만드는 기능(Build)을 자세히 살펴본다.
+
 ---
 
 ## Docker 이미지를 만드는 기능 (Build)
 
 ### 1) Docker Image
 
-- Docker Image는 컨테이너를 생성하고 실행하기 위한 읽기 전용(Read Only) 템플릿이다.
+- **Docker Image**는 컨테이너를 생성하고 실행하기 위한 읽기 전용(Read Only) 템플릿이다.
 - 이미지에는 애플리케이션 실행에 필요한 파일과 환경이 포함될 수 있다.
   - 프로그램(Application)
   - 언어 실행 환경(Runtime)
@@ -221,11 +242,13 @@ EX)
 ```
 - 세 개의 Container는 동일한 Image를 기반으로 생성되지만 각각 독립된 실행 환경으로 동작한다.
 
+**정리**: 이미지는 컨테이너를 만들기 위한 읽기 전용 템플릿이고, 컨테이너는 그 이미지를 기반으로 실행되는 실체라는 관계를 이해했다면, 이제 이미지가 내부적으로 어떻게 구성되는지(Layer 구조)를 살펴본다.
+
 ---
 
 ## Docker Image Layer
 
-- Docker Image는 일반적인 하나의 파일처럼 구성되는 것이 아니라 여러 개의 읽기 전용 Layer가 쌓여 만들어진다.
+- Docker Image는 일반적인 하나의 파일처럼 구성되는 것이 아니라 여러 개의 읽기 전용 **Layer**가 쌓여 만들어진다.
 - Dockerfile의 명령에 따라 이미지 Layer가 만들어질 수 있으며 Docker는 이러한 Layer를 이용하여 이미지를 효율적으로 저장하고 관리한다.
 
 EX)
@@ -268,6 +291,8 @@ Layer 방식의 장점
 - 변경되지 않은 Layer는 Build Cache로 재사용 가능
 - 이미지 Build 및 전송을 효율적으로 처리 가능
 
+**정리**: Layer 구조 덕분에 이미지는 효율적으로 저장·재사용될 수 있으며, 다음으로는 이러한 이미지를 실제로 생성하는 방식(수동 vs Dockerfile)을 비교한다.
+
 ---
 
 ## Docker 이미지 생성 방식
@@ -295,7 +320,7 @@ docker commit <컨테이너명> <이미지명>
 
 ### 자동 방식 (Dockerfile) — 권장
 
-- Dockerfile은 Docker Image를 어떻게 만들 것인지 명령어 형태로 작성한 파일이다.
+- **Dockerfile**은 Docker Image를 어떻게 만들 것인지 명령어 형태로 작성한 파일이다.
 
 EX)
 ```dockerfile
@@ -376,13 +401,15 @@ EX)
 
 - 이러한 구조는 각 서비스를 독립적으로 배포하거나 확장하기 쉽다는 장점이 있다.
 
+**정리**: 이미지 생성 방식과 설계 원칙(단일 역할 컨테이너)을 이해했다면, 이제 만들어진 이미지를 다른 서버와 공유하는 기능(Ship / Share)을 살펴본다.
+
 ---
 
 ## Docker 이미지를 공유하는 기능 (Ship / Share)
 
 ### 1) Docker Registry
 
-- Docker Registry는 Docker Image를 저장하고 공유하기 위한 이미지 저장소이다.
+- **Docker Registry**는 Docker Image를 저장하고 공유하기 위한 이미지 저장소이다.
 - 개발 환경에서 생성한 이미지를 Registry에 저장한 후 다른 서버에서 다운로드하여 사용할 수 있다.
 - 대표적인 Public Registry 서비스로 Docker Hub가 있다.
 
@@ -438,6 +465,8 @@ docker push myaccount/myapp:1.0
 
 따라서 Docker Image를 이용하면 개발 서버에서 만든 실행 환경을 Registry를 통해 다른 서버로 전달할 수 있다.
 
+**정리**: Registry를 통해 이미지를 Push/Pull하는 방법을 이해했다면, 마지막으로 이 이미지를 실제로 실행하는 기능(Run)과 컨테이너 격리 원리를 살펴본다.
+
 ---
 
 ## Docker 이미지를 동작시키는 기능 (Run)
@@ -467,7 +496,7 @@ Docker Image → docker run → Docker Container → Application 실행
 
 #### Namespace
 
-- Namespace는 프로세스가 볼 수 있는 시스템 자원을 분리하는 기능이다.
+- **Namespace**는 프로세스가 볼 수 있는 시스템 자원을 분리하는 기능이다.
 - 컨테이너마다 자신만의 독립적인 시스템 환경이 존재하는 것처럼 보이게 한다.
 - Namespace를 이용하여 다음과 같은 요소를 분리할 수 있다.
   - Process ID
@@ -481,7 +510,7 @@ Docker Image → docker run → Docker Container → Application 실행
 
 #### cgroups (Control Groups)
 
-- cgroups는 프로세스가 사용할 수 있는 시스템 자원을 관리하고 제한하는 기능이다.
+- **cgroups**는 프로세스가 사용할 수 있는 시스템 자원을 관리하고 제한하는 기능이다.
 
 EX)
 - CPU
@@ -504,6 +533,8 @@ Container FS : 컨테이너별 파일 시스템 환경 제공
 
 이러한 Linux Kernel 기능들을 기반으로 Container가 독립적인 실행 환경처럼 동작한다.
 
+**정리**: Namespace, cgroups, Container File System은 컨테이너가 격리된 것처럼 보이게 하는 핵심 Linux Kernel 기능이며, 이제 이러한 컨테이너 방식을 Bare Metal, VM과 비교하여 정리한다.
+
 ---
 
 ## Bare Metal vs Virtual Machine vs Container
@@ -515,7 +546,7 @@ Container FS : 컨테이너별 파일 시스템 환경 제공
 
 ### 1) Bare Metal
 
-- Bare Metal은 물리적인 서버 하드웨어에 운영체제를 직접 설치하여 사용하는 방식이다.
+- **Bare Metal**은 물리적인 서버 하드웨어에 운영체제를 직접 설치하여 사용하는 방식이다.
 
 구조
 ```
@@ -535,8 +566,8 @@ Container FS : 컨테이너별 파일 시스템 환경 제공
 
 ### 2) Virtual Machine (VM)
 
-- Virtual Machine은 하나의 물리 서버에서 여러 개의 독립적인 가상 컴퓨터를 실행하는 방식이다.
-- VM 환경에서는 Hypervisor가 물리적인 CPU, Memory, Disk 등의 자원을 가상화하여 각각의 VM에 제공한다.
+- **Virtual Machine**은 하나의 물리 서버에서 여러 개의 독립적인 가상 컴퓨터를 실행하는 방식이다.
+- VM 환경에서는 **Hypervisor**가 물리적인 CPU, Memory, Disk 등의 자원을 가상화하여 각각의 VM에 제공한다.
 
 #### Hypervisor
 

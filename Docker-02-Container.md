@@ -1,5 +1,17 @@
 # 도커 컨테이너
 
+## 목차
+
+1. [컨테이너란(Container)?](#컨테이너란container)
+2. [컨테이너 만들기](#컨테이너-만들기)
+3. [Dockerfile 문법](#dockerfile-문법)
+4. [Docker Image 생성 실습 (Node.js)](#docker-image-생성-실습-nodejs)
+5. [Rocky Linux 기반 Web Server 실습](#rocky-linux-기반-web-server-실습)
+6. [Ubuntu Linux 기반 Web Server 실습](#ubuntu-linux-기반-web-server-실습)
+7. [Dockerfile을 이용한 MySQL Image 생성](#dockerfile을-이용한-mysql-image-생성)
+8. [Image 배포하기](#image-배포하기)
+9. [Docker Registry](#docker-registry)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 왜 컨테이너/Dockerfile을 쓰는가 |
@@ -23,7 +35,7 @@
 
 # 컨테이너란(Container)?
 
--컨테이너는 애플리케이션과 그 실행 환경을 하나로 묶어 배포할 수 있는 단위다.
+-**컨테이너**는 애플리케이션과 그 실행 환경을 하나로 묶어 배포할 수 있는 단위다.
 
 -컨테이너는 애플리케이션이 실행되는 독립된 공간이다.
  하나의 운영체제 위에서 여러 개의 컨테이너를 동시에 실행할 수 있고, 각 컨테이너는 서로 완전히 분리된 환경에서 동작한다.
@@ -53,7 +65,7 @@
 
 ## 이미지(Image)
 
--건물의 설계도. 읽기 전용이다. 설계도를 바꾸지 않는 한 언제 어디서 그 설계대로 똑같이 찍어낼 수 있다.
+-**이미지**는 건물의 설계도. 읽기 전용이다. 설계도를 바꾸지 않는 한 언제 어디서 그 설계대로 똑같이 찍어낼 수 있다.
 
 **무엇을 담나**
 - 실행 파일과 라이브러리
@@ -398,6 +410,8 @@ IMAGE                	ID            	DISK USAGE   	CONTENT SIZE   EXTRA
 hello-world:latest	7f4da0fc94bc       	21.8kB         	9.49kB
 ```
 
+**정리**: 이미지/컨테이너의 개념, 레이어 구조, Docker Hub를 통한 pull/run/rm 실습까지 컨테이너의 기본기를 다뤘다. 이어서 여러 컨테이너로 하나의 서비스를 구성하는 MSA 관점의 "컨테이너 만들기"를 살펴본다.
+
 ---
 
 # 컨테이너 만들기
@@ -480,6 +494,8 @@ hello-world:latest	7f4da0fc94bc       	21.8kB         	9.49kB
 - 지시어는 대/소문자를 구분하지 않지만 관례적으로 명령어는 모두 대문자로 써서 가독성을 높인다.
 
 -Dockerfile 작성 → docker build로 이미지 생성 → docker run으로 컨테이너 실행
+
+**정리**: MSA, Polyglot, Dockerfile의 개념을 정리했다. 다음 절에서는 Dockerfile을 구성하는 각 지시어(FROM, COPY, RUN 등)의 문법을 하나씩 살펴본다.
 
 ---
 
@@ -907,6 +923,8 @@ CMD ["node", "server.js"]
 - `EXPOSE 3000` : 컨테이너가 내부적으로 3000포트를 사용한다는 메타데이터를 문서
 - `CMD ["node", "server.js"]` : 컨테이너가 시작될 때 node server.js를 실행하라는 기본 실행 명령
 
+**정리**: Dockerfile의 주요 지시어(FROM, LABEL, COPY, ADD, RUN, WORKDIR, ENV, VOLUME, USER, EXPOSE, CMD, ENTRYPOINT, HEALTHCHECK)와 실전 예제를 살펴봤다. 이제 실제로 Node.js 애플리케이션을 이미지로 빌드하고 실행하는 전체 실습 과정을 진행한다.
+
 ---
 
 # Docker Image 생성 실습 (Node.js)
@@ -1288,6 +1306,8 @@ Untagged: hellojs:latest
 Deleted: sha256:d4b2aec782102e1d21daff9b137055d1050a215283ac895fc19fb797768d2fe4
 ```
 
+**정리**: Node.js 이미지 빌드부터 컨테이너 실행, 네트워크 요청 흐름(DNAT/SNAT), 삭제까지 전체 흐름을 실습했다. 이어서 Rocky Linux 기반으로 Apache Web Server를 컨테이너화하는 실습을 진행한다.
+
 ---
 
 # Rocky Linux 기반 Web Server 실습
@@ -1429,6 +1449,8 @@ Spring Boot, AWS, Python, 보안, 네트워크 등 다양한 실무 과정을 �
 </body> 
 </html>
 ```
+
+**정리**: Rocky Linux 기반으로 Apache를 컨테이너화하며 PID 1과 포그라운드 실행의 관계, systemd 부재 등 컨테이너 프로세스 모델의 핵심을 실습했다. 이어서 Ubuntu Linux 기반 실습에서는 인코딩(UTF-8) 문제와 ENV 설정을 다룬다.
 
 ---
 
@@ -1704,6 +1726,8 @@ root@76f81b38d8c1:/# vi  /var/www/html/index.html
 </html>
 ```
 
+**정리**: Ubuntu 기반 웹서버 실습을 통해 한글 인코딩 문제와 Dockerfile ENV 설정의 필요성을 확인했다. 이어서 데이터베이스(MySQL) 이미지를 초기화 SQL과 함께 빌드하는 실습을 진행한다.
+
 ---
 
 # Dockerfile을 이용한 MySQL Image 생성
@@ -1922,6 +1946,8 @@ http://192.168.10.100
 http://192.168.10.100:81
 ```
 
+**정리**: init.sql을 이용한 MySQL Image 빌드, 포트 충돌 해결, 컨테이너 접속과 데이터 확인까지의 흐름을 실습했다. 이제 완성된 이미지를 Docker Hub에 배포(login/tag/push)하는 방법을 살펴본다.
+
 ---
 
 # Image 배포하기
@@ -1977,11 +2003,13 @@ b47d50f371f4: Pushed
 v1.0: digest: sha256:a2bd7a0f53a853a74cc25ede1f28f13ac0d5eb484618bde600268f9b8b8723da size: 856
 ```
 
+**정리**: docker login/tag/push를 통해 Docker Hub에 이미지를 배포하는 과정을 실습했다. 마지막으로 Registry의 개념과 Public/Private Registry의 차이, 그리고 사설 Registry 구축 실습을 살펴본다.
+
 ---
 
 # Docker Registry
 
--레지스트리 : 도커 이미지를 보관, 배포하는 서버 프로그램 또는 서비스
+-**레지스트리** : 도커 이미지를 보관, 배포하는 서버 프로그램 또는 서비스
 -리포지토리 : 같은 이름의 이미지가 태그만 달리해 모여 있는 폴더 같은 단위
 -이미지 : 애플리케이션 실행에 필요한 파일계층(레이어) 묶음, 컨테이너의 설계도
 -컨테이너 : 이미지를 실제로 실행한 프로세스.

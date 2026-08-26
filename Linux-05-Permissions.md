@@ -1,5 +1,14 @@
 # Linux 허가권 (Permission) / 소유권 (Ownership)
 
+## 목차
+
+1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
+2. [허가권 (Permission)](#허가권-permission)
+3. [소유권 (Ownership)](#소유권-ownership)
+4. [특수 권한 Umask](#특수-권한-umask)
+5. [특수 권한 (Set-UID / Set-GID / Sticky-bit)](#특수-권한-set-uid--set-gid--sticky-bit)
+6. [Set-GID](#set-gid)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 Linux는 여러 사용자가 동시에 접속해 같은 파일 시스템을 공유하는 멀티유저 OS이다. 허가권(Permission)과 소유권(Ownership)은 이 과정에서 다른 사용자에게 정보가 노출되거나 시스템 파일이 임의로 변경되는 것을 막기 위해 파일/디렉터리 접근을 세밀하게 제어하는 기능이다.
@@ -22,7 +31,7 @@ Linux는 여러 사용자가 동시에 접속해 같은 파일 시스템을 공�
 
 ---
 
-# 허가권 (Permission)
+## 허가권 (Permission)
 
 - 허가권은 특정 파일 또는 디렉터리에 대해 누가 어떤 작업을 할 수 있는지를 결정하는 기능이다.
 - Linux는 허가권을 세 가지 사용자 범위에 대해 각각 부여한다.
@@ -34,7 +43,7 @@ Linux는 여러 사용자가 동시에 접속해 같은 파일 시스템을 공�
   - w (write)
   - x (execute)
 
-## 권한 변경
+### 권한 변경
 
 - 특정 파일, 디렉터리의 권한을 변경하는 기능
 - 형식: `chmod  [권한]  [경로/파일명 또는 디렉터리명]`
@@ -87,7 +96,7 @@ r은 파일 읽기 = 4, w는 파일 쓰기 = 2, x는 파일 실행 = 1로, 3개�
 
 - 특정 디렉터리의 권한을 777로 부여하게되면 공유 폴더의 개념으로 사용이 가능하다.
 
-## root/일반 사용자 기본 권한
+### root/일반 사용자 기본 권한
 
 - root 계정의 기본 권한
   - root는 시스템 전체를 관리하는 계정이므로 보다 안전한 기본 권한이 적용된다.
@@ -127,7 +136,7 @@ drwxr-xr-x 2 root root     6  7월  8 16:56 testD		# 디렉터리 허가권 	: 7
 -rw-r--r-- 1 root root     0  7월  8 16:56 testF		# 파일 허가권 	: 644 (rw- r-- r--)
 ```
 
-## 실습 EX1 ~ EX4
+### 실습 EX1 ~ EX4
 
 ### EX1-1) 아래의 조건에 맞게 설정하시오
 - 'root' 계정을 사용하여 Server-A로 접속
@@ -421,9 +430,11 @@ ls: cannot access '/512/aaa': 허가 거부
 ls: cannot access '/512/bbb': 허가 거부
 ```
 
+**정리**: **허가권**은 Owner/Group/Other 세 범위에 각각 r(4)/w(2)/x(1) 값을 조합해 부여하며, `chmod` 명령으로 숫자 또는 기호 표기를 사용해 변경할 수 있다.
+
 ---
 
-# 소유권 (Ownership)
+## 소유권 (Ownership)
 
 - Linux에서 파일과 디렉터리는 반드시 소유권을 가진다.
 - 소유권은 두 가지로 구성된다.
@@ -434,7 +445,7 @@ ls: cannot access '/512/bbb': 허가 거부
 - 형식: `chown  [UID:GID]  [경로/파일명 또는 디렉터리명]`
 - chown 명령은 소유자, 그룹을 개별 또는 동시에 변경할 수 있다.
 
-## EX1-1) 'root' 계정을 사용하여 아래의 조건에 맞게 설정하시오
+### EX1-1) 'root' 계정을 사용하여 아래의 조건에 맞게 설정하시오
 - root 계정을 사용하여 'auser1' 홈 디렉터리안에 'owner' 디렉터리를 생성하시오
 - '/backup' 디렉터리안의 모든 파일 및 디렉터리를 'owenr' 디렉터리안에 복사해야한다.
 
@@ -457,7 +468,7 @@ drwxr-xr-x 2 root root     6  7월  9 10:12 testD
 -rw-r--r-- 1 root root     0  7월  9 10:12 testF
 ```
 
-## EX1-2) 'auser1' 계정을 사용하여 'owner' 디렉터리를 삭제
+### EX1-2) 'auser1' 계정을 사용하여 'owner' 디렉터리를 삭제
 
 ```
 [auser1@Server-A ~]$ rm -rf ./owner/		# auser1은 owner 디렉터리에 대해서 w권한이 없기때문에 삭제할 수 없다.
@@ -467,7 +478,7 @@ rm: cannot remove './owner/testD': 허가 거부
 rm: cannot remove './owner/testF': 허가 거부
 ```
 
-## EX1-3) '/gitA/auser1/owner' 디렉터리안의 'passwd' 파일의 소유주를 'auser1'으로 변경해야한다.
+### EX1-3) '/gitA/auser1/owner' 디렉터리안의 'passwd' 파일의 소유주를 'auser1'으로 변경해야한다.
 
 ```
 [root@Server-A ~]# ls -l /gitA/auser1/owner/
@@ -505,7 +516,7 @@ drwxr-xr-x 2 root   root    6  7월  9 10:12 testD
 -rw-r--r-- 1 root   root    0  7월  9 10:12 testF
 ```
 
-## EX1-4) '/gitA/auser1/owner' 디렉터리안의 'group' 파일의 소유주를 'auser2'로 변경해야한다.
+### EX1-4) '/gitA/auser1/owner' 디렉터리안의 'group' 파일의 소유주를 'auser2'로 변경해야한다.
 
 ```
 [root@Server-A ~]# chown  auser2  /gitA/auser1/owner/group
@@ -520,7 +531,7 @@ drwxr-xr-x 2 root   root    6  7월  9 10:12 testD
 
 ---
 
-## EX2-1) 아래의 조건에 맞게 설정하시오
+### EX2-1) 아래의 조건에 맞게 설정하시오
 - '/home'디렉터리에 'git' 계정을 생성하시오 (passwod = 1234)
 - '/home'디렉터리에 'global' 계정을 생성하시오 (passwod = 1234)
 - '/home'디렉터리에 'it' 계정을 생성하시오 (passwod = 1234)
@@ -569,7 +580,7 @@ global:x:1304:1304::/home/global:/bin/bash
 it:x:1305:1305::/home/it:/bin/bash
 ```
 
-## EX2-2) 아래의 조건에 맞게 root 계정을 사용해서 설정하시오
+### EX2-2) 아래의 조건에 맞게 root 계정을 사용해서 설정하시오
 - '/home' 디렉터리안에 'imsi' 디렉터리를 생성하시오
 - 'imsi' 디렉터리의 허가권을 777로 변경하시오
 - '/etc/a*' 파일을 'imsi' 디렉터리로 복사하시오
@@ -616,7 +627,7 @@ drwx------. 16 guest   guest     4096  7월  7 10:34 guest
 -rw-r--r-- 1 root root 28974  7월  9 10:48 brltty.conf
 ```
 
-## EX2-3) root 계정을 사용해서 아래의 조건에 맞게 설정하시오
+### EX2-3) root 계정을 사용해서 아래의 조건에 맞게 설정하시오
 - 'imsi' 디렉터리안의 'aliases' 파일의 소유주를 'guest'로 소유 그룹을 'global'로 변경해야한다.
 - 'aliases' 파일의 허가권을 '770'으로 변경해야한다.
 
@@ -640,7 +651,7 @@ drwx------. 16 guest   guest     4096  7월  7 10:34 guest
 -rw-r--r-- 1 root  root   28974  7월  9 10:48 brltty.conf
 ```
 
-## EX2-4) 아래의 조건에 맞게 설정하시오
+### EX2-4) 아래의 조건에 맞게 설정하시오
 - 'guest' 계정 사용자는 '/home/imsi' 디렉터리안의 'aliases' 파일의 내용을 변경할수 있는가?
 - 'global' 계정 사용자는 '/home/imsi' 디렉터리안의 'aliases' 파일의 내용을 변경할수 있는가?
 - 'auser1' 계정 사용자는 '/home/imsi' 디렉터리안의 'aliases' 파일의 내용을 변경할수 있는가?
@@ -668,7 +679,7 @@ drwx------. 16 guest   guest     4096  7월  7 10:34 guest
 "/home/imsi/aliases" [Permission Denied]
 ```
 
-## EX2-5) 아래의 조건에 맞게 설정하시오
+### EX2-5) 아래의 조건에 맞게 설정하시오
 - 2-5.1) 'root' 계정을 사용해서 '/etc/networks/' 파일을 'auser1' 계정의 홈 디렉터리로 복사
 - 2-5.2) 'root' 계정을 사용해서 'networks'의 소유주를 'auser1'으로 소유 그룹을 'gitHQ'로 변경해야 한다.
 - 2-5.3) 'auser1' 계정을 사용해서 'networks' 파일의 소유 그룹을 'gitA'로 변경해야 한다.
@@ -736,7 +747,7 @@ drwxr-xr-x 3 root   root    59  7월  9 10:12 owner
 drwxr-xr-x 3 auser1 gitA   110  7월  8 15:09 skel
 ```
 
-## EX2-6) 아래의 조건에 맞게 설정하시오
+### EX2-6) 아래의 조건에 맞게 설정하시오
 - '/home/imsi' 디렉터리안의 'bashrc' 파일의 소유주는 'guest' , 소유그룹을 'global'로 변경해야한다.
 - '/home/imsi' 디렉터리안의 'adjtime' 파일의 소유주를 'git'로 변경해야한다.
 - '/home/imsi' 디렉터리안의 'aliases' 파일의 소유그룹을 'it'로 변경해야한다.
@@ -766,9 +777,11 @@ drwxr-xr-x 3 auser1 gitA   110  7월  8 15:09 skel
 -rw-r--r-- 1 root  root   28974  7월  9 10:48 brltty.conf
 ```
 
+**정리**: **소유권**은 소유자(Owner)와 소유 그룹(Group)으로 구성되며, `chown [UID]:[GID]`로 둘 중 하나만 또는 둘 다 변경할 수 있고, 일반 사용자가 소유 그룹을 바꾸려면 자신이 파일 소유주이면서 대상 그룹에 속해 있어야 한다.
+
 ---
 
-# 특수 권한 Umask
+## 특수 권한 Umask
 
 - u : user
 - mask : 가리는 값 (권한을 제한하는 값)
@@ -828,7 +841,7 @@ drwxrwxr-x 2 guest guest 4096  4월 20 13:49 ABC		: 디렉터리 = 775
 - 디렉터리의 허가권은 최대값이 777이므로 umask를 적용하게되면 허가권이 755가된다.
 - 파일의 허가권은 최대값이 666이므로 umask를 적용하게되면 허가권이 644가된다.
 
-## umask EX1 ~ EX4
+### umask EX1 ~ EX4
 
 ### EX1) 관리자 권한의 umask값을 0002로 변경시
 - 관리자 권한의 umask값을 0002로 변경 후 디렉터리의 생성시 기본 허가권은?
@@ -959,9 +972,11 @@ drwxr--r-- 2 root root 6  7월  9 12:40 ./0033D  # 디렉터리 허가권	: rwx 
 -rw-r--r-- 1 root root 0  7월  9 12:41 ./0033F  # 디렉터리 허가권	: -wx r-- r-- = 644
 ```
 
+**정리**: **umask**는 디렉터리 최대값 777, 파일 최대값 666에서 값을 차감하여 신규 생성 시의 기본 허가권을 결정하며, 기본값 `0022`는 디렉터리 755/파일 644를 만들어낸다.
+
 ---
 
-# 특수 권한 (Set-UID / Set-GID / Sticky-bit)
+## 특수 권한 (Set-UID / Set-GID / Sticky-bit)
 
 - Linux의 권한 체계는 3계층(소유주, 그룹, 그외 사용자)으로 구성되며 각각의 계층마다 3가지 권한(읽기, 쓰기, 실행)을 부여하는 방식으로 구성된다. 하지만 정해진 시스템으로인해 시스템 운영에서 문제가 발생하는 경우가 존재하기때문에 정해진 체계이외의 특수한 환경에서 사용하도록 만들어진 기능이 특수 권한이다.
 - root의 권한이 필요한 기능이지만 관리자가 비밀번호를 알려줄수 없으며 권한을 부여해서도 안된다. root의 일부 권한을 부여하거나 또는 한시적으로 권한을 부여하는 기능을 특수 권한이라고 한다.
@@ -979,7 +994,7 @@ drwxr--r-- 2 root root 6  7월  9 12:40 ./0033D  # 디렉터리 허가권	: rwx 
 
 - **Sticky-bit (1777)**
 
-## Set-UID 실습
+### Set-UID 실습
 
 ### EX1) 아래의 조건에 맞게 설정하시오
 - '/backup' 디렉터리내의 모든 파일을 삭제하시오
@@ -1071,7 +1086,7 @@ passwd: 모든 인증 토큰이 성공적으로 업데이트 되었습니다.
 
 ---
 
-## Sticky-bit
+### Sticky-bit
 
 - 리눅스에서 특정 디렉터리를 여러 사용자가 함께 사용하는 "공유 디렉터리"로 설정할 때, 보통 허가권을 777로 설정한다. (rwxrwxrwx) 이 경우 모든 사용자가 해당 디렉터리 안에서 파일과 디렉터리를 자유롭게 생성, 수정, 삭제할 수 있다. 그러나 777 상태에서는 문제점은 다른 사용자가 만든 파일이라도, 누구나 해당 파일을 삭제하거나 이름 변경할 수 있다. (예: A 사용자가 만든 파일을 B 사용자가 마음대로 삭제 가능) 이러한 보안 문제를 해결하기 위해 사용하는 것이 Sticky-bit이다.
 
@@ -1295,9 +1310,11 @@ ls: cannot open directory '/solhome/sol_tmp/': 허가 거부
 # 내부 파일 읽기/복사/삭제 : 전부 허가 거부
 ```
 
+**정리**: **Set-UID**(4xxx)는 실행 중 소유주 권한을 부여하고, **Sticky-bit**(1xxx)는 공유 디렉터리에서 자신이 소유하지 않은 파일의 삭제/이름변경을 막아 `/tmp` 같은 공용 공간을 안전하게 만든다.
+
 ---
 
-# Set-GID
+## Set-GID
 
 - Set-GID (2XXX, 3XXX)
   - Set-GID는 Linux의 특수 권한 중 하나로, 파일이나 디렉터리에 적용할 수 있다.
@@ -1309,7 +1326,7 @@ ls: cannot open directory '/solhome/sol_tmp/': 허가 거부
   - Set-GID: 2775
   - 기존 권한 앞에 2, 3가 붙으면 Set-GID가 된다.
 
-## Set-GID의 기본 개념
+### Set-GID의 기본 개념
 
 - Set-GID는 Set Group ID의 의미를 가진다.
 - 일반적으로 사용자가 파일을 생성하면, 새 파일의 소유 그룹은 파일을 만든 사용자의 기본 그룹으로 설정된다.
@@ -1350,7 +1367,7 @@ ls: cannot open directory '/solhome/sol_tmp/': 허가 거부
     - 처럼 소유 그룹이 통일된다.
   - 따라서 팀 프로젝트, 공동 작업 폴더, 부서별 공유 디렉터리에서 사용할 수 있다.
 
-## Set-GID EX1
+### Set-GID EX1
 
 ### EX1) 아래의 조건에 맞게 설정하시오.
 - solGroup 그룹을 생성해야 한다.
@@ -1468,3 +1485,5 @@ drwxr-sr-x 2 userSol1 solGroup 6  7월  9 17:43 userSol1D
 ```
 
 - 이름 변경 및 파일, 디렉터리 삭제가 불가는한 기능은 Sticky-bit이다. (Set-GID는 소유 그룹만 통일하며, 삭제/이름변경 제한은 Sticky-bit의 역할이다.)
+
+**정리**: **Set-GID**를 디렉터리에 설정하면(`chmod 2xxx`) 그 안에서 생성되는 모든 파일/디렉터리의 소유 그룹이 사용자와 무관하게 상위 디렉터리 그룹으로 통일되어, 팀 공유 폴더에서 소유 그룹 일관성을 유지하는 데 사용된다.

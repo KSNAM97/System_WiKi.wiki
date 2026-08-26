@@ -1,5 +1,14 @@
 # Docker 05 — Docker Container Storage
 
+## 목차
+
+1. [Docker Container Storage 개요](#docker-container-storage-개요)
+2. [Docker Container Storage 실습 (MySQL)](#docker-container-storage-실습-mysql)
+3. [Nginx 웹 로그를 이용한 데이터 영구 보존 실습](#nginx-웹-로그를-이용한-데이터-영구-보존-실습)
+4. [웹데이터 Read-Only 서비스](#웹데이터-read-only-서비스)
+5. [텍스트 파일 작성 + Nginx autoindex 설정](#텍스트-파일-작성--nginx-autoindex-설정)
+6. [2대의 Web 서버가 1대의 DB를 공유하는 실습](#2대의-web-서버가-1대의-db를-공유하는-실습)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -19,7 +28,7 @@
 
 ## Docker Container Storage 개요
 
-- 도커 컨테이너는 이미지 + 쓰기 계층(write layer)으로 구성된다.
+- 도커 컨테이너는 이미지 + **쓰기 계층(write layer)**으로 구성된다.
 - 이미지는 읽기 전용이며, 컨테이너는 이 이미지 위에 얇은 쓰기 가능한 레이어(Write Layer)가 추가된다.
   - Docker Image = 읽기 전용(Read-only)
   - Container = Image + 쓰기 가능 레이어(Write Layer)
@@ -95,6 +104,8 @@ overlay2 동작 순서
 | Docker Volume | 삭제하지 않는 한 유지 | 빠른 편 | DB, 웹 데이터, 영구 저장 |
 
 정리하면 컨테이너 레이어는 일회성, 볼륨은 영구 저장이다.
+
+**정리**: 이미지 레이어, 컨테이너 쓰기 레이어, 스토리지 드라이버(overlay2)의 구조와 Volume의 필요성을 살펴봤다. 이어서 실제 MySQL 컨테이너로 익명 볼륨과 바인드 마운트를 실습한다.
 
 ---
 
@@ -347,6 +358,8 @@ mysql> SELECT * FROM product_info;
 '#ib_16384_0.dblwr'   binlog.000002   ib_buffer_pool   mysql_upgrade_history   soldesk    <----
 ```
 
+**정리**: 익명 볼륨(`-v /var/lib/mysql`)과 호스트 디렉터리 바인드 마운트(`-v /dbdata:/var/lib/mysql`)로 MySQL 데이터를 영구 보존하는 방법을 실습했다. 이어서 같은 원리를 Nginx 로그에 적용한다.
+
 ---
 
 ## Nginx 웹 로그를 이용한 데이터 영구 보존 실습
@@ -404,6 +417,8 @@ Error response from daemon: No such container: web1
 ```
 
 - 호스트의 `/web_log` 디렉터리에 로그가 영구 보존된다.
+
+**정리**: 볼륨 없이 실행한 경우 로그가 컨테이너와 함께 사라지지만, 바인드 마운트를 사용하면 로그가 호스트에 영구 보존됨을 확인했다. 다음 절에서는 여기서 한 단계 더 나아가 읽기/쓰기 권한을 컨테이너별로 분리하는 실습을 진행한다.
 
 ---
 
@@ -540,6 +555,8 @@ root@1904fd996033:/# vi /webdata/index.html
 <a href="/text/">교육자료 목록 보기</a>    # 추가 설정
 ```
 
+**정리**: `writer` 컨테이너는 쓰기 가능, `web` 컨테이너는 `:ro`로 읽기 전용 마운트하여 데이터 수정 권한을 역할별로 분리하는 패턴을 실습했다. 이어서 이 구조에 텍스트 자료 디렉터리와 Nginx의 autoindex 기능을 추가한다.
+
 ---
 
 ## 텍스트 파일 작성 + Nginx autoindex 설정
@@ -629,6 +646,8 @@ docker.txt      07-Aug-2026 05:42    28    <--- 클릭 시 텍스트 내용 출�
 linux.txt       07-Aug-2026 05:42    28    <--- 클릭 시 텍스트 내용 출력
 network.txt     07-Aug-2026 05:42    23    <--- 클릭 시 텍스트 내용 출력
 ```
+
+**정리**: Nginx의 `autoindex` 설정과 설정 파일 자체를 read-only 볼륨으로 마운트하는 방법을 실습했다. 마지막으로 여러 웹 컨테이너가 하나의 DB 컨테이너를 공유하는 멀티 컨테이너 구조를 실습한다.
 
 ---
 

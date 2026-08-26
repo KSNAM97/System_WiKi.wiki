@@ -1,5 +1,23 @@
 # Kubernetes Controller
 
+## 목차
+
+1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
+2. [파드 3개 요청시 쿠버네티스 동작 순서](#파드-3개-요청시-쿠버네티스-동작-순서)
+3. [Kubernetes Controller](#kubernetes-controller-1)
+4. [ReplicationController (RC)](#replicationcontroller-rc)
+5. [ReplicaSet](#replicaset)
+6. [ReplicaSet (selector or)](#replicaset-selector-or)
+7. [실습 B — selector 사고 재현과 복구](#실습-b--selector-사고-재현과-복구)
+8. [Deployment](#deployment)
+9. [Rolling Update](#rolling-update)
+10. [Rolling Update & Rollback (실습)](#rolling-update--rollback-실습)
+11. [DaemonSet](#daemonset)
+12. [StatefulSet](#statefulset)
+13. [쿠버네티스는 desired state를 관리한다 (Job 도입부 실습)](#쿠버네티스는-desired-state를-관리한다-job-도입부-실습)
+14. [Job Controller](#job-controller)
+15. [CronJob](#cronjob)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 사용 컨트롤러 | 이유 |
@@ -84,7 +102,7 @@
 
 ## Kubernetes Controller
 
-- Controller는 쿠버네티스에서 현재 상태를 감시하고, 원하는 상태(desired state)로 맞추기 위해 자동으로 조정하는 관리자 역할이다.
+- **Controller**는 쿠버네티스에서 현재 상태를 감시하고, 원하는 상태(desired state)로 맞추기 위해 자동으로 조정하는 관리자 역할이다.
 - 쿠버네티스는 사람이 직접 하나하나 관리하는 시스템이 아니라 원하는 상태만 선언하면, 나머지는 컨트롤러가 자동으로 맞춰주는 시스템이다.
 - 이 자동 조정의 핵심 주체가 바로 Controller이다.
 
@@ -116,7 +134,7 @@ Controller는 항상 아래 구조로 동작한다.
 - 죽었으면 재생성
 - 이 과정을 무한 반복한다.
 
-이 구조를 Reconciliation Loop(상태 동기화 루프)라고 부른다.
+이 구조를 **Reconciliation Loop**(상태 동기화 루프)라고 부른다.
 
 ### Controller가 관리하는 대표적인 대상
 
@@ -130,11 +148,13 @@ Controller는 보통 직접 Pod를 관리하지 않고, Pod를 관리하는 상�
 - StatefulSet Controller
 - Job / CronJob Controller
 
+정리: Controller는 사람이 매번 개입하지 않아도 감시-비교-조정을 반복하는 Reconciliation Loop로 원하는 상태를 유지하며, 이 개념을 실제로 구현한 첫 사례가 다음의 ReplicationController다.
+
 ---
 
 ## ReplicationController (RC)
 
-- ReplicationController는 Pod의 개수를 항상 일정하게 유지해주는 Controller이다. 즉, Pod가 죽거나 삭제되면 자동으로 다시 생성해서 지정한 개수(replicas)를 보장한다.
+- **ReplicationController**는 Pod의 개수를 항상 일정하게 유지해주는 Controller이다. 즉, Pod가 죽거나 삭제되면 자동으로 다시 생성해서 지정한 개수(**replicas**)를 보장한다.
 
 ### ReplicationController의 역할
 
@@ -148,8 +168,8 @@ ReplicationController는 다음을 보장한다.
 ### Label 기반 관리 개념
 
 ReplicationController는 아래 두 가지를 항상 확인한다.
-- 몇 개를 유지할 것인가? (replicas)
-- 어떤 Pod를 관리할 것인가? (selector)
+- 몇 개를 유지할 것인가? (**replicas**)
+- 어떤 Pod를 관리할 것인가? (**selector**)
 
 예시 개념
 ```
@@ -656,13 +676,15 @@ No resources found in default namespace.
 - Rolling Update 기능이 부족함
 - 더 발전된 ReplicaSet / Deployment를 사용
 
+정리: ReplicationController는 selector 기반 Pod 개수 유지라는 핵심 개념을 보여주지만 Rolling Update 등 실무 기능이 부족해 표준 자리를 **ReplicaSet**에 넘겨준다.
+
 ---
 
 ## ReplicaSet
 
-- ReplicaSet은 지정한 개수만큼 Pod가 항상 존재하도록 유지하는 컨트롤러다.
-- Pod가 죽거나 삭제되면 자동으로 다시 만들고, Pod가 너무 많으면 줄여서 원하는 개수(replicas)를 맞춘다.
-- 쿠버네티스에서 Pod 개수 보장의 표준 컨트롤러지만, 실무에서는 ReplicaSet을 직접 쓰기보다 Deployment가 ReplicaSet을 만들어서 관리하는 형태가 가장 흔하다.
+- **ReplicaSet**은 지정한 개수만큼 Pod가 항상 존재하도록 유지하는 컨트롤러다.
+- Pod가 죽거나 삭제되면 자동으로 다시 만들고, Pod가 너무 많으면 줄여서 원하는 개수(**replicas**)를 맞춘다.
+- 쿠버네티스에서 Pod 개수 보장의 표준 컨트롤러지만, 실무에서는 ReplicaSet을 직접 쓰기보다 **Deployment**가 ReplicaSet을 만들어서 관리하는 형태가 가장 흔하다.
 
 ### ReplicaSet이 필요한 이유
 
@@ -674,7 +696,7 @@ No resources found in default namespace.
 
 - **replicas** : 유지해야 하는 Pod 개수(목표치). 예: replicas: 3 이면 항상 3개를 유지하려고 한다
 - **selector** : ReplicaSet이 내가 관리할 Pod를 고르는 조건(라벨 조건). selector에 걸리는 Pod를 세어서 replicas에 맞춘다. 매우 중요: selector를 너무 넓게 잡으면 다른 Pod까지 관리 대상으로 잡아버릴 수 있다
-- **template** : Pod가 부족할 때 새로 만들 Pod의 설계도. 어떤 이미지, 포트, 환경변수로 Pod를 만들지 정의한다. template.metadata.labels는 selector와 일치해야 한다.
+- **template** : Pod가 부족할 때 새로 만들 Pod의 설계도. 어떤 이미지, 포트, 환경변수로 Pod를 만들지 정의한다. **template.metadata.labels는 selector와 일치해야 한다.**
   - 예: replicas: 3, selector: app=webui 라고 했을 때 ReplicaSet은 현재 클러스터에서 label이 app=webui인 Pod만 센다.
   - 개수가 3보다 적으면 template으로 Pod를 추가 생성한다.
   - 개수가 3보다 많으면 초과된 Pod를 삭제한다.
@@ -1606,11 +1628,13 @@ pod "otherteam" deleted from selector-lab-b namespace
 Context "kubernetes-admin@kubernetes" modified.
 ```
 
+정리: **selector**를 너무 넓게 잡으면 다른 용도의 Pod까지 관리 대상으로 편입되는 사고가 발생할 수 있으므로, 실무에서는 라벨을 목적별로 세밀하게 조합해 selector를 설계해야 한다. 이제 ReplicaSet 위에서 무중단 배포와 롤백까지 담당하는 **Deployment**를 살펴본다.
+
 ---
 
 ## Deployment
 
-- Deployment는 Pod를 어떻게 만들고, 어떻게 업데이트하고, 문제가 생기면 어떻게 되돌릴지를 쿠버네티스에게 선언적으로 알려주는 컨트롤러다.
+- **Deployment**는 Pod를 어떻게 만들고, 어떻게 업데이트하고, 문제가 생기면 어떻게 되돌릴지를 쿠버네티스에게 선언적으로 알려주는 컨트롤러다.
 - Deployment = Pod 생성 + Pod 개수 유지 + 무중단 업데이트 + 버전 관리 + 롤백
 
 ### Deployment를 사용하는 이유
@@ -1756,11 +1780,13 @@ Deployment를 쓰지 않는 경우
 - DB (StatefulSet 사용)
 - 노드마다 1개씩 필요한 경우 (DaemonSet)
 
+정리: Deployment는 ReplicaSet을 감싸서 버전 관리, 롤백, 무중단 업데이트를 자동화하는 운영 표준 컨트롤러이며, 그 무중단 업데이트의 실제 동작 방식이 바로 **Rolling Update**다.
+
 ---
 
 ## Rolling Update
 
-- 롤링 업데이트는 서비스를 멈추지 않고 기존 Pod를 새 Pod로 하나씩 교체하는 업데이트 방식이다. 즉, 전체 Pod를 한 번에 삭제하지 않는다.
+- **Rolling Update**(롤링 업데이트)는 서비스를 멈추지 않고 기존 Pod를 새 Pod로 하나씩 교체하는 업데이트 방식이다. 즉, 전체 Pod를 한 번에 삭제하지 않는다.
 - 기존 Pod를 유지한 상태에서 새 Pod를 조금씩 늘리고 오래된 Pod를 조금씩 줄인다. 그래서 무중단 업데이트라고 부른다.
 
 ### 왜 롤링 업데이트가 필요한가?
@@ -1822,7 +1848,7 @@ Pod가 3개 있는 Deployment에서 이미지를 변경시 내부에 동작
 ### 롤링 업데이트 전략 옵션
 
 - Deployment에는 롤링 업데이트 속도와 안정성을 조절하는 옵션이 있다.
-- 대표 옵션 2가지: maxSurge, maxUnavailable
+- 대표 옵션 2가지: **maxSurge**, **maxUnavailable**
 - 이 옵션들은 얼마나 여유 있게 업데이트할 것인가를 정한다.
 
 **maxSurge**
@@ -1997,6 +2023,8 @@ deployment.apps "deploy-nginx" deleted from default namespace
 [root@k8s-master ~]# kubectl  get  pods
 No resources found in default namespace.
 ```
+
+정리: Rolling Update는 **maxSurge**(초과 생성 허용치)와 **maxUnavailable**(서비스 불가 허용치)로 교체 속도와 안정성을 조절하며, 이어지는 실습에서는 실제 `kubectl` 명령으로 이 업데이트와 **롤백(Rollback)** 을 직접 수행해 본다.
 
 ---
 
@@ -3098,11 +3126,13 @@ deploy-update-6cbccd8b88   8         8         8       5m35s
 deployment.apps "deploy-update" deleted from default namespace
 ```
 
+정리: `rollout undo`, `rollout pause/resume`, `change-cause` annotation을 조합하면 Rolling Update의 이력 관리와 안전한 되돌리기가 가능하다. 다음은 서비스용 Pod 개수를 관리하는 Deployment와 달리, 노드마다 Pod를 하나씩 배치하는 **DaemonSet**이다.
+
 ---
 
 ## DaemonSet
 
-- DaemonSet은 클러스터의 각 Node마다 특정 Pod를 1개씩(또는 조건에 맞는 노드마다) 자동으로 실행해 주는 컨트롤러
+- **DaemonSet**은 클러스터의 각 Node마다 특정 Pod를 1개씩(또는 조건에 맞는 노드마다) 자동으로 실행해 주는 컨트롤러
 - 즉, Deployment가 서비스용 Pod를 n개 유지라면, DaemonSet은 노드마다 1개씩 유지한다.
 
 ### DaemonSet이 필요한 이유
@@ -3491,11 +3521,13 @@ daemonset-nginx-psrvx   1/1     Running             0          1s      10.244.1.
     Image:         nginx:1.31
 ```
 
+정리: DaemonSet은 노드 수에 맞춰 자동으로 늘고 줄며, ReplicaSet 대신 **ControllerRevision**으로 이력을 관리한다. 다음은 이름과 저장소의 정체성을 고정해야 하는 상태 저장(stateful) 워크로드를 위한 **StatefulSet**이다.
+
 ---
 
 ## StatefulSet
 
-- StatefulSet은 상태(State)가 있는 애플리케이션을 안정적으로 운영하기 위한 Kubernetes 컨트롤러이다.
+- **StatefulSet**은 상태(State)가 있는 애플리케이션을 안정적으로 운영하기 위한 Kubernetes 컨트롤러이다.
 - Deployment와 비슷하게 여러 Pod를 관리하지만, StatefulSet은 각 Pod의 고유한 이름과 순서를 유지한다.
 - 상태(state)란 애플리케이션이 실행되면서 계속 기억하거나 유지해야 하는 정보를 말한다.
 
@@ -3820,6 +3852,8 @@ sf-nginx-0   1/1     Running             0    1s      10.244.2.49   k8s-worker2 
 
 - StatefulSet 롤링 업데이트도 순서를 보장한다: 가장 높은 번호(sf-nginx-2)부터 먼저 교체되고, 마지막으로 sf-nginx-0이 교체된다.
 
+정리: StatefulSet은 고정된 이름·전용 PVC·순서 보장이라는 세 축으로 DB 등 상태 저장 서비스를 안정적으로 운영한다. 다음 실습은 관점을 바꿔, 항상 떠 있어야 하는 서비스가 아니라 "한 번 실행하고 끝나는 작업"을 다루는 **Job**의 필요성을 보여준다.
+
 ---
 
 ## 쿠버네티스는 desired state를 관리한다 (Job 도입부 실습)
@@ -3877,7 +3911,7 @@ pod "jobpod" deleted from default namespace
 
 ## Job Controller
 
-- Job Controller는 한 번 실행하고 끝나는 작업을 쿠버네티스에서 실행하기 위한 컨트롤러다.
+- **Job Controller**는 한 번 실행하고 끝나는 작업을 쿠버네티스에서 실행하기 위한 컨트롤러다.
 - 쿠버네티스를 배우다 보면 가장 먼저 접하는 개념이 Deployment다.
 - Deployment는 웹 서버처럼 항상 살아 있어야 하는 서비스를 관리하기 위한 컨트롤러다.
 - 하지만 실무에서는 항상 떠 있을 필요가 없는 작업도 많다.
@@ -3941,9 +3975,9 @@ Job 하나가 실행될 때 실제 내부에서는 다음 순서로 움직인다
 
 ### Job의 주요 개념 옵션
 
-- completions : 이 Job이 총 몇 번 성공해야 끝나는가. 기본적인 Job은 completions 1. 여러 번 성공해야 하는 반복 작업도 가능
-- parallelism : 동시에 몇 개의 Pod를 실행할 것인가. 병렬 처리가 필요한 작업에서 사용
-- backoffLimit : 실패를 몇 번까지 허용할 것인가. 무한 재시도를 막기 위한 안전장치
+- **completions** : 이 Job이 총 몇 번 성공해야 끝나는가. 기본적인 Job은 completions 1. 여러 번 성공해야 하는 반복 작업도 가능
+- **parallelism** : 동시에 몇 개의 Pod를 실행할 것인가. 병렬 처리가 필요한 작업에서 사용
+- **backoffLimit** : 실패를 몇 번까지 허용할 것인가. 무한 재시도를 막기 위한 안전장치
 
 - 이 옵션들을 조합하면 단일 실행 Job, 병렬 Job, 반복 성공 Job 같은 다양한 작업 패턴을 만들 수 있다.
 
@@ -4425,6 +4459,8 @@ centos-job-d8q4z   1/1     Terminating         0          10s   10.244.2.15   k8
 centos-job-d8q4z   1/1     Terminating         0          10s   10.244.2.15   k8s-worker2   <none>            <none>
 ```
 
+정리: Job은 **completions**·**parallelism**·**backoffLimit**·`activeDeadlineSeconds` 조합으로 단발성 배치 작업의 성공/실패와 재시도를 제어한다. 이 Job을 정해진 시간마다 자동으로 만들어주는 것이 다음의 **CronJob**이다.
+
 ---
 
 ## CronJob
@@ -4442,7 +4478,7 @@ centos-job-d8q4z   1/1     Terminating         0          10s   10.244.2.15   k8
   - 작업을 수행하고 종료된다.
 
 - 리눅스에서는 이러한 정기적인 작업을 cron으로 처리한다.
-- 쿠버네티스에서는 cron과 같은 역할을 하는 전용 리소스가 CronJob이다.
+- 쿠버네티스에서는 cron과 같은 역할을 하는 전용 리소스가 **CronJob**이다.
 - CronJob은 지정된 일정(Schedule)에 따라 Job을 자동으로 생성하는 컨트롤러다.
 - 중요한 점은 CronJob이 실제 작업을 직접 수행하는 것이 아니라는 것이다.
 
@@ -4507,13 +4543,13 @@ Cronjob Schedule: `"30 2 1 * *"`
 
 ### CronJob 주요 옵션 개념 설명
 
-(1) schedule : 언제 실행할지 결정. 예) `schedule: "*/5 * * * *"` : 5분마다 Job 생성
+(1) **schedule** : 언제 실행할지 결정. 예) `schedule: "*/5 * * * *"` : 5분마다 Job 생성
 
-(2) jobTemplate : CronJob이 만들 Job의 템플릿. CronJob 안에는 Job 정의가 들어 있다
+(2) **jobTemplate** : CronJob이 만들 Job의 템플릿. CronJob 안에는 Job 정의가 들어 있다
 
-(3) successfulJobsHistoryLimit : 예) `successfulJobsHistoryLimit: 3` : 성공한 Job을 최대 3개까지 보관
+(3) **successfulJobsHistoryLimit** : 예) `successfulJobsHistoryLimit: 3` : 성공한 Job을 최대 3개까지 보관
 
-(4) failedJobsHistoryLimit : 예) `failedJobsHistoryLimit: 2` : 실패한 Job을 최대 2개까지 보관
+(4) **failedJobsHistoryLimit** : 예) `failedJobsHistoryLimit: 2` : 실패한 Job을 최대 2개까지 보관
 
 - 이 옵션이 없으면 Job이 계속 쌓여서 관리가 어려워질 수 있다
 
@@ -4572,7 +4608,7 @@ spec:
           restartPolicy: Never
 ```
 
-- concurrencyPolicy: Allow
+- **concurrencyPolicy: Allow**
   - default로 적용
   - 이전 Job이 아직 실행 중이어도 스케줄 시간이 되면 새 Job을 또 생성
   - 동시에 여러 Job 실행 가능
@@ -4585,7 +4621,7 @@ spec:
 03:02 Job C 시작
 ```
 
-- concurrencyPolicy: Forbid
+- **concurrencyPolicy: Forbid**
   - 이전 Job이 아직 실행 중이면 다음 스케줄의 Job은 아예 실행하지 않음
   - 항상 1개 Job만 실행 (중복 실행 완전 차단)
   - 데이터 무결성 보장에 유리, 파일 이동/삭제, 상태 변경 작업
@@ -4657,7 +4693,7 @@ cronjob.batch "cronjob-exam" deleted from default namespace
 
 ### "concurrencyPolicy: Forbid" 옵션으로 CronJob 확인
 
-- concurrencyPolicy: Forbid
+- **concurrencyPolicy: Forbid**
   - 이전 Job이 아직 실행 중이면 다음 스케줄의 Job은 실행하지 않음
   - 항상 1개 Job만 실행 (중복 실행 완전 차단)
   - 데이터 무결성 보장에 유리, 파일 이동/삭제, 상태 변경 작업
@@ -4748,7 +4784,7 @@ Thu Aug 20 05:39:26 UTC 2026
 
 ### "concurrencyPolicy: Allow" 옵션으로 CronJob 확인
 
-- concurrencyPolicy: Allow
+- **concurrencyPolicy: Allow**
   - default로 적용
   - 이전 Job이 아직 실행 중이어도 스케줄 시간이 되면 새 Job을 또 생성
   - 동시에 여러 Job 실행 가능
@@ -4942,3 +4978,5 @@ cron-http-check-29786780-6m5s2    0/1     Error       0          60s
 ```
 
 - 서비스(hc-nginx-ctr)를 replicas=0으로 줄여 백엔드가 없어지자, curl 헬스체크가 실패(Error)로 바뀐다. CronJob이 만든 Job의 성공/실패 이력만 보고도 서비스 장애 시점을 판단할 수 있다.
+
+정리: CronJob은 **schedule**로 정한 시간마다 Job을 새로 만들 뿐 실제 작업은 하지 않으며, **concurrencyPolicy**(Allow/Forbid/Replace)로 동시 실행 여부를 제어한다. 이처럼 ReplicationController부터 CronJob까지 모든 Controller는 "현재 상태를 감시하고 원하는 상태로 맞춘다"는 동일한 Reconciliation Loop 원리 위에서, 각자의 목적(개수 유지, 무중단 배포, 노드당 배치, 상태 저장, 단발성/주기성 작업)에 맞게 특화되어 있다.

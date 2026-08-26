@@ -1,5 +1,35 @@
 # K8s-04 쿠버네티스 아키텍처
 
+## 목차
+
+1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
+2. [쿠버네티스 전체 구조 개요](#쿠버네티스-전체-구조-개요)
+3. [마스터(Control Plane) 컴포넌트](#마스터control-plane-컴포넌트)
+4. [워커 노드(Node) 컴포넌트](#워커-노드node-컴포넌트)
+5. [전체 구성요소](#전체-구성요소)
+6. [전체 배포 흐름 (0~6단계)](#전체-배포-흐름-06단계)
+7. [namespace](#namespace)
+8. [클러스터 노드 및 네임스페이스 확인](#클러스터-노드-및-네임스페이스-확인)
+9. [YAML로 Pod 생성](#yaml로-pod-생성)
+10. [- 와 -- 옵션 차이](#--와---옵션-차이)
+11. [namespace에 pod 생성](#namespace에-pod-생성)
+12. [Base namespace 변경 (Context 관리)](#base-namespace-변경-context-관리)
+13. [커스텀 Nginx 이미지 생성 및 Kubernetes 배포 실습](#커스텀-nginx-이미지-생성-및-kubernetes-배포-실습)
+14. [왜 자원 제한이 필요한가](#왜-자원-제한이-필요한가)
+15. [ResourceQuota](#resourcequota)
+16. [LimitRange](#limitrange)
+17. [EX1) 베이스라인 만들기](#ex1-베이스라인-만들기)
+18. [EX2) 파드 개수 제한](#ex2-파드-개수-제한)
+19. [EX3-1) requests.cpu 총합 제한](#ex3-1-requestscpu-총합-제한)
+20. [EX3-2) requests.memory 총합 제한](#ex3-2-requestsmemory-총합-제한)
+21. [Limits-EX1) limits.cpu / limits.memory 총합 제한](#limits-ex1-limitscpu--limitsmemory-총합-제한)
+22. [Limits-EX2) resources 없는 파드 생성 금지 확인](#limits-ex2-resources-없는-파드-생성-금지-확인)
+23. [EX1) LimitRange 최소값 제한](#ex1-limitrange-최소값-제한)
+24. [EX2) LimitRange min/max 범위 강제](#ex2-limitrange-minmax-범위-강제)
+25. [Limit-TEST) CPU / Memory Limit 초과 동작 확인](#limit-test-cpu--memory-limit-초과-동작-확인)
+
+---
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -20,7 +50,9 @@
 
 ## 쿠버네티스 전체 구조 개요
 
--쿠버네티스 클러스터는 크게 Control Plane(컨트롤 플레인) 과 Worker Node(워커 노드) 로 나뉜다.
+쿠버네티스 클러스터의 전체 골격을 먼저 살펴본다.
+
+-쿠버네티스 클러스터는 크게 **Control Plane**(컨트롤 플레인) 과 **Worker Node**(워커 노드) 로 나뉜다.
 
 1) 마스터(Control Plane) 컴포넌트
  # 클러스터 전체를 관리하고 무엇을, 어떻게 실행할지 결정하는 두뇌 역할
@@ -31,21 +63,27 @@
 
 -개발자는 kubectl이나 API 요청을 통해 원하는 상태만 선언하고, 쿠버네티스는 이 상태를 계속 유지하도록 자동으로 동작한다.
 
+**정리:** Control Plane은 두뇌, Worker Node는 현장 역할을 맡으며 개발자는 원하는 상태만 선언하면 된다. 이어서 각 Control Plane 컴포넌트를 하나씩 살펴본다.
+
 ---
 
 ## 마스터(Control Plane) 컴포넌트
 
+Control Plane을 구성하는 핵심 컴포넌트들을 순서대로 설명한다.
+
 ### 1) kube-api server
+**API Server**는 쿠버네티스의 모든 요청이 반드시 거치는 중앙 관문이다.
 -쿠버네티스의 모든 요청이 반드시 거치는 중앙 관문
 -kubectl 요청 수신
 -REST API 형태로 요청 처리
 -인증(Authentication)
 -권한 확인(Authorization)
 -요청 유효성 검사(Validation)
--최종적으로 etcd에 상태 저장
+-최종적으로 **etcd**에 상태 저장
 -다른 컴포넌트들은 직접 통신하지 않고 API Server를 통해서만 통신 (쿠버네티스의 단일 진입점)
 
 ### 2) etcd
+**etcd**는 클러스터의 모든 상태 정보를 저장하는 저장소이다.
 -Pod 정보
 -Deployment 정보
 -ReplicaSet 정보
@@ -58,6 +96,8 @@
 -사용자가 선언한 원하는 상태(Desired State)
 
 ### 3) kube-scheduler
+
+**kube-scheduler**는 새로 생성될 Pod를 어떤 Worker Node에 배치할지 결정하는 컴포넌트다.
 
 -새로 생성될 Pod를 어떤 Worker Node에 배치할지 결정하는 컴포넌트
 -Pod를 직접 실행하지 않는다.
@@ -75,6 +115,8 @@
 EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 
 ### 4) kube-controller-manager
+
+**kube-controller-manager**는 원하는 상태와 실제 상태를 비교해 자동으로 조정하는 컴포넌트다.
 
 -클러스터의 현재 상태(Current State)를 지속적으로 감시하고
  사용자가 선언한 원하는 상태(Desired State) 와 비교 후 두 상태가 다르면 원하는 상태가 되도록 자동으로 조정한다.
@@ -96,13 +138,17 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
  # 실제 Pod가 2개만 실행 중
  # 현재 상태와 원하는 상태를 비교해서 새 Pod 1개 생성
 
+**정리:** Control Plane의 4대 컴포넌트(API Server, etcd, Scheduler, Controller Manager)는 각각 관문/저장소/배치결정/상태조정 역할을 나누어 맡는다. 이어서 실제 실행을 담당하는 Worker Node 컴포넌트를 살펴본다.
+
 ---
 
 ## 워커 노드(Node) 컴포넌트
 
-실제 Pod와 컨테이너가 실행되는 작업 Node로 Control Plane이 결정한 내용을 실제로 수행하는 역할
+실제 Pod와 컨테이너가 실행되는 작업 Node로 **Control Plane**이 결정한 내용을 실제로 수행하는 역할
 
 ### 1) kubelet
+
+**kubelet**은 각 Worker Node에서 실행되는 Kubernetes 에이전트다.
 
 -각 Worker Node에서 실행되는 Kubernetes 에이전트
 -각 Worker Node마다 하나씩 실행되며, 백그라운드에서 지속적으로 동작하는 데몬 형태의 프로세스
@@ -120,6 +166,8 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 
 ### 2) kube-proxy
 
+**kube-proxy**는 Kubernetes의 Service 네트워크 기능을 구현하는 데 관여한다.
+
 -Kubernetes의 Service 네트워크 기능을 구현하는 데 관여한다.
 -Service로 들어온 트래픽을 적절한 Pod로 전달할 수 있도록 Node의 네트워크 규칙을 관리한다.
  # Service 동작 구현
@@ -134,11 +182,15 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 
 ### 3) Container Runtime
 
+**Container Runtime**은 실제로 컨테이너를 실행하는 엔진이다.
+
 -실제로 컨테이너를 실행하는 엔진
 -대표 종류
  # containerd	: 현재 쿠버네티스에서 가장 널리 쓰이는 컨테이너 런타임
  # CRI-O		: Docker 기능 없이 쿠버네티스 실행에 필요한 최소 기능만 제공
  # (과거) Docker	: 예전 쿠버네티스에서 사용되던 컨테이너 런타임
+
+**정리:** Worker Node는 kubelet(에이전트) - kube-proxy(네트워크) - Container Runtime(실행 엔진) 3요소로 구성된다.
 
 ---
 
@@ -162,6 +214,8 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
  # kubelet	: 현장 에이전트(명령 감시, 실행 지시, 상태 보고)
  # containerd	: 컨테이너 런타임(이미지 pull, 컨테이너 실행)
  # CNI(네트워크 플러그인): Pod IP/통신 구성
+
+**정리:** 개발자 PC, 이미지 레지스트리, Control Plane, Worker Node가 각각의 역할로 연결되어 하나의 배포 파이프라인을 이룬다. 다음 절에서 이 흐름을 0~6단계로 나눠 자세히 추적한다.
 
 ---
 
@@ -246,9 +300,13 @@ docker push hub.example.com/myapp:1.0
 9) Pod 생성 완료
 ```
 
+**정리:** 이미지 생성부터 Pod 실행까지의 0~6단계는 선언(사용자) → 저장(API Server) → 감시/조정(Controller Manager) → 배치(Scheduler) → 실행(kubelet/Container Runtime)의 순환 구조로 요약된다. 이제 리소스를 논리적으로 분리하는 namespace 개념을 살펴본다.
+
 ---
 
 ## namespace
+
+**namespace**는 한 개의 쿠버네티스 클러스터를 여러 개의 가상의 공간으로 나눠서 리소스를 서로 섞이지 않게 관리하는 기능이다.
 
 -namespace는 한 개의 쿠버네티스 클러스터를 여러 개의 가상의 공간으로 나눠서 리소스를 서로 섞이지 않게 관리하는 기능
 
@@ -294,6 +352,8 @@ docker push hub.example.com/myapp:1.0
  # Namespace 자체
  # ClusterRole / ClusterRoleBinding(권한 관련)
 
+**정리:** namespace는 격리, 이름 충돌 방지, 권한/자원 제한이라는 세 가지 특징으로 클러스터를 논리적으로 나눈다.
+
 ### namespace 생성 방법
 
 ```bash
@@ -311,6 +371,8 @@ kubectl create namespace soldesk --dry-run=client -o yaml > soldesk-ns.yaml
 ---
 
 ## 클러스터 노드 및 네임스페이스 확인
+
+실제 클러스터에서 노드와 네임스페이스, kube-system 내부 Pod들을 명령어로 확인해본다.
 
 ```bash
 [root@k8s-master ~]# kubectl  get  nodes
@@ -382,9 +444,13 @@ kube-flannel-ds-f9wcz     1/1     Running   1 (158m ago)   20h
 kube-flannel-ds-z4fbv     1/1     Running   2 (149m ago)   20h
 ```
 
+**정리:** kube-system 네임스페이스 안에는 CoreDNS, etcd, API Server, Controller Manager, Scheduler, kube-proxy 등 Control Plane/Worker Node의 실체가 Pod 형태로 실행되고 있음을 확인할 수 있다.
+
 ---
 
 ## YAML로 Pod 생성
+
+YAML 매니페스트로 Pod를 직접 생성하고, `create`와 `apply`의 차이를 실습으로 확인한다.
 
 ```bash
 [root@k8s-master ~]# vi  nginx.yaml
@@ -432,9 +498,13 @@ pod/mypod created
 pod/mypod unchanged
 ```
 
+**정리:** `create`는 이미 존재하면 에러를 내지만, `apply`는 변경사항만 반영하므로 반복 실행에 안전하다.
+
 ---
 
 ## - 와 -- 옵션 차이
+
+리눅스 명령어와 kubectl에서는 옵션을 크게 **짧은 옵션**(short option)과 **긴 옵션**(long option)으로 구분한다.
 
 -리눅스 명령어와 kubectl에서는 옵션을 크게 짧은 옵션(short option)과 긴 옵션(long option)으로 구분한다.
 
@@ -462,9 +532,13 @@ kubectl apply -f nginx.yaml
 kubectl apply --filename nginx.yaml
 ```
 
+**정리:** 짧은 옵션(-n, -o, -f)과 긴 옵션(--namespace, --output, --filename)은 동일한 의미이며 상황에 맞게 혼용할 수 있다.
+
 ---
 
 ## namespace에 pod 생성
+
+하나의 YAML 파일 안에 Namespace와 Pod를 함께 정의해 특정 namespace에 Pod를 생성하는 방법을 실습한다.
 
 ```yaml
 # mynginx.yaml
@@ -530,9 +604,13 @@ namespace "studydesk" deleted
 pod "studyweb" deleted from studydesk namespace
 ```
 
+**정리:** 하나의 YAML 파일에 Namespace 리소스와 Pod 리소스를 `---`로 구분해 함께 선언하면, 지정한 namespace 안에 Pod가 생성된다.
+
 ---
 
 ## Base namespace 변경 (Context 관리)
+
+매번 `-n` 옵션으로 namespace를 지정하는 대신, **Context**를 이용해 기본 namespace 자체를 바꾸는 방법을 다룬다.
 
 -예를 들어 이번주는 계속 soldesk의 namespace에 관련된 작업을 수행해야 하는데
  기본값으로 default namespace로 설정되어 있다.
@@ -606,6 +684,8 @@ NAME       READY   STATUS    RESTARTS   AGE
 nameweb    1/1     Running   0          31s
 ```
 
+**정리:** kubectl config로 **Context**를 만들고 `use-context`로 전환하면, 매번 `-n`을 붙이지 않아도 지정한 namespace가 기본값으로 적용된다.
+
 ### 여러 namespace에 Pod 동시 생성 (하나의 YAML)
 
 ```yaml
@@ -677,9 +757,13 @@ pod "nameweb" deleted from soldesk namespace
 pod "web1" deleted from soldesk namespace
 ```
 
+**정리:** 하나의 YAML에 서로 다른 `namespace:` 필드를 지정한 여러 Pod를 정의하면 한 번의 apply로 각 namespace에 분산 배치할 수 있고, 현재 Context의 기본 namespace가 지정되지 않은 리소스에 적용된다.
+
 ---
 
 ## 커스텀 Nginx 이미지 생성 및 Kubernetes 배포 실습
+
+control-plane에서 직접 Nginx 커스텀 이미지를 생성한 후 **Docker Hub**에 Push하고, Worker Node가 이를 Pull하여 Pod/Deployment로 실행하는 전체 파이프라인을 실습한다.
 
 -control-plane에서 직접 Nginx 커스텀 이미지를 생성한 후 Docker Hub에 Push하고,
  Kubernetes의 Worker Node가 해당 이미지를 Pull하여 Pod와 Deployment를 실행하는 전체 과정을 실습
@@ -760,6 +844,8 @@ custom-nginx-web:1.31          02218a3d52d6    348MB        97MB
 ```
 
 ### 5단계. docker tag로 Hub용 이미지 태그 생성
+
+**docker tag**는 이미지를 새로 만드는 게 아니라 기존 이미지에 이름표를 하나 더 붙이는 것이다.
 
 -docker tag는 이미지를 새로 만드는 게 아니라 기존 이미지에 이름표를 하나 더 붙이는 것
 
@@ -923,6 +1009,8 @@ nginx-custom-deploy-6ccb7f6479-shjxl    1/1     Running   0          8s
 nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
 ```
 
+**정리:** 커스텀 이미지는 build → tag → push → (Pod 실행 또는 Deployment 배포) 순서로 Kubernetes 클러스터까지 전달되며, Deployment를 사용하면 replicas 수만큼 Pod가 자동으로 유지된다. 다음으로 여러 파드가 자원을 공유할 때 필요한 제한 정책을 다룬다.
+
 ---
 
 ## 왜 자원 제한이 필요한가
@@ -934,11 +1022,13 @@ nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
  # 어떤 파드가 메모리, CPU를 과도하게 사용
  # 다른 팀 서비스가 갑자기 느려지거나 죽음
 
--여기서 등장하는 개념이 ResourceQuota 와 LimitRange다.
+-여기서 등장하는 개념이 **ResourceQuota** 와 **LimitRange**다.
 
 ---
 
 ## ResourceQuota
+
+**ResourceQuota**는 네임스페이스 전체에 걸리는 제한이다. 쉽게 말하면 "이 네임스페이스는 총량이 여기까지다." 라고 말하는 규칙이다.
 
 -ResourceQuota는 네임스페이스 전체에 걸리는 제한이다.
  쉽게 말하면 "이 네임스페이스는 총량이 여기까지다." 라고 말하는 규칙이다.
@@ -973,9 +1063,13 @@ nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
  # 네임스페이스에서 생성 가능한 Service 객체 개수 제한
  # 예: services: 5
 
+**정리:** ResourceQuota는 pods 개수, requests/limits의 cpu·memory, services 개수 등 네임스페이스 단위의 총량을 통제한다. 다음은 파드 하나하나에 적용되는 LimitRange다.
+
 ---
 
 ## LimitRange
+
+**LimitRange**는 개별 파드(또는 컨테이너)에 적용되는 규칙이다. 쉽게 말하면 파드 하나당 규칙이다.
 
 -LimitRange는 개별 파드(또는 컨테이너)에 적용되는 규칙이다.
  쉽게 말하면 파드 하나당 규칙이다.
@@ -1014,6 +1108,8 @@ nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
  # 예: 파드 메모리 128Mi ~ 512Mi
 
 -LimitRange로 파드 모양을 통제, ResourceQuota로 네임스페이스 전체 규모를 통제하는 조합으로 운영 단위를 만든다.
+
+**정리:** ResourceQuota(네임스페이스 총량)와 LimitRange(파드 단위 규격)는 서로 보완적으로 동작한다. 이제 실습으로 두 개념의 동작을 직접 확인한다.
 
 ---
 
@@ -1079,11 +1175,13 @@ spec:
       image: konan7979/custom-nginx-web:1.31
 ```
 
+**정리:** 제한이 없는 상태에서는 파드 개수나 자원 사용량에 아무 제약 없이 생성이 가능함을 베이스라인으로 확인했다.
+
 ---
 
 ## EX2) 파드 개수 제한
 
-resource에 pods=2 ResourceQuota를 걸고 파드 3개 생성 시 3번째 pod부터 거부되는지 확인
+resource에 pods=2 **ResourceQuota**를 걸고 파드 3개 생성 시 3번째 pod부터 거부되는지 확인
 
 ```yaml
 # rq-step2-qouta.yaml
@@ -1135,6 +1233,8 @@ rq-pod-count    pods: 2/2           6m4s
 [root@k8s-master ~]# kubectl  run  base-pod3  --image=konan7979/custom-nginx-web:1.31  -n resource
 Error from server (Forbidden): pods "base-pod3" is forbidden: exceeded quota: rq-pod-count, requested: pods=1, used: pods=2, limited: pods=2
 ```
+
+**정리:** `pods: 2`로 설정한 ResourceQuota는 Hard(허용 최대치)를 초과하는 3번째 Pod 생성 요청을 거부한다.
 
 ---
 
@@ -1219,6 +1319,8 @@ NAME           REQUEST                LIMIT   AGE
 rq-req-total   requests.cpu: 900m/1           19m
 ```
 
+**정리:** `requests.cpu: "1"` 제한 하에서 500m+400m=900m까지는 허용되고, 추가 400m 요청은 총합이 1을 초과하므로 거부된다.
+
 ---
 
 ## EX3-2) requests.memory 총합 제한
@@ -1293,6 +1395,8 @@ Resource          Used  Hard
 --------          ----  ----
 requests.memory   1Gi   1Gi
 ```
+
+**정리:** `requests.memory`도 `requests.cpu`와 동일한 방식으로 네임스페이스 총합을 제한하며, 512Mi+512Mi=1Gi를 채운 뒤 추가 요청은 거부된다.
 
 ---
 
@@ -1380,6 +1484,8 @@ rq-limits-total              limits.cpu: 2/2, limits.memory: 1Gi/1Gi   19m
       memory:     512Mi
 ```
 
+**정리:** `limits.cpu`/`limits.memory` 제한도 requests와 같은 원리로 동작하며, limit을 지정하면 request도 함께 채워짐을 확인했다.
+
 ---
 
 ## Limits-EX2) resources 없는 파드 생성 금지 확인
@@ -1466,6 +1572,8 @@ NAME                       REQUEST                                             L
 rq-request-limits-total    requests.cpu: 1/1, requests.memory: 512Mi/512Mi    limits.cpu: 1800m/2, limits.memory: 1Gi/1Gi     3m29s
 ```
 
+**정리:** requests/limits의 cpu·memory를 모두 관리하는 ResourceQuota가 있는 네임스페이스에서는, 파드에도 resources 값을 반드시 명시해야 생성이 허용된다. 이제 파드 개별 규격을 강제하는 **LimitRange** 실습으로 넘어간다.
+
 ---
 
 ## EX1) LimitRange 최소값 제한
@@ -1511,6 +1619,8 @@ pod/normal-pod created
 Error from server (Forbidden): error when creating "step1-min-pod.yaml": pods "min-pod" is forbidden: minimum cpu usage per Container is 200m, but request is 50m
 ```
 
+**정리:** LimitRange의 `min` 값보다 작은 requests/limits로 파드를 생성하면 거부되어, 지나치게 작은 파드 생성을 막을 수 있다.
+
 ---
 
 ## EX2) LimitRange min/max 범위 강제
@@ -1541,6 +1651,8 @@ spec:
       cpu: "200m"
       memory: "128Mi"
 ```
+
+**정리:** LimitRange의 `min`/`max`로 파드 크기의 하한과 상한을 강제하고, `default`/`defaultRequest`로 값 미기재 시 기본값을 자동 부여할 수 있다.
 
 ---
 
@@ -1601,7 +1713,7 @@ limit-test-pod   1/1     Running   0          17s
 
 -stress가 원하는 CPU : 약 1 CPU  
 -Pod CPU Limit       : 0.5 CPU  
--실제로는 CPU Limit에 의해 제한된다.
+-실제로는 **CPU Limit**에 의해 제한된다.
 
 ### Memory 부하 테스트 (OOMKilled)
 
@@ -1645,3 +1757,5 @@ limit-test-pod   0/1     OOMKilled   2 (23s ago)   27s
 NAME             READY   STATUS      RESTARTS      AGE    IP           NODE          NOMINATED NODE   READINESS GATES
 limit-test-pod   0/1     OOMKilled   4 (67s ago)   116s   10.244.1.3   k8s-worker1   <none>           <none>
 ```
+
+**정리:** CPU Limit을 초과하는 부하는 CPU 사용량이 강제로 제한(throttling)되지만, Memory Limit을 초과하면 컨테이너가 **OOMKilled** 상태로 강제 종료된다는 차이를 확인했다. 이것으로 Control Plane/Worker Node 구조부터 namespace, ResourceQuota, LimitRange까지 쿠버네티스 아키텍처 전반을 살펴보았다.

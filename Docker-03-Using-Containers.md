@@ -1,5 +1,16 @@
 # Docker 03 — 컨테이너 사용하기
 
+## 목차
+
+1. [Container Lifecycle](#container-lifecycle)
+2. [컨테이너 생성 및 실행 (Create, Start)](#컨테이너-생성-및-실행-create-start)
+3. [컨테이너 생성 및 실행 (run + exec)](#컨테이너-생성-및-실행-run--exec)
+4. [docker top — 프로세스 확인](#docker-top--프로세스-확인)
+5. [컨테이너 내부 네트워크 도구 설치](#컨테이너-내부-네트워크-도구-설치)
+6. [컨테이너 내부에서 직접 설정하면 안 되는 이유](#컨테이너-내부에서-직접-설정하면-안-되는-이유)
+7. [Dockerfile를 사용하여 환경변수 설정 및 패키지 설치](#dockerfile를-사용하여-환경변수-설정-및-패키지-설치)
+8. [패키지 포함 이미지 내부 검증](#패키지-포함-이미지-내부-검증)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -19,7 +30,7 @@
 
 ## Container Lifecycle
 
-- 컨테이너 라이프사이클이란 도커 이미지로부터 컨테이너가 생성되고 실행되고 종료되기까지의 전체 흐름을 의미한다.
+- **컨테이너 라이프사이클**이란 도커 이미지로부터 컨테이너가 생성되고 실행되고 종료되기까지의 전체 흐름을 의미한다.
 - 즉, 컨테이너가 생성되고, 실행되고, 사라지는 과정이다.
 
 **1단계 이미지 준비 단계 (Image Pull / Local Image)**
@@ -82,6 +93,8 @@ docker rm web      # 컨테이너 삭제 (실행 중에는 먼저 stop 해야 �
 docker rmi nginx   # 이미지 삭제 (해당 이미지를 사용하는 모든 컨테이너가 삭제되어야 함)
 ```
 
+**정리**: 컨테이너는 이미지 준비 → 생성 → 실행 → 일시중지/재개 → 내부 작업 → 정지/강제종료 → 삭제의 라이프사이클을 거친다. 이어지는 절에서는 create/start를 나누어 실행하는 실습을 진행한다.
+
 ---
 
 ## 컨테이너 생성 및 실행 (Create, Start)
@@ -121,6 +134,8 @@ httpd_web
 
 [guest@Server-A ~]$ docker  rm  httpd_web
 ```
+
+**정리**: `docker create`로 컨테이너를 만들고 `docker start`로 실행하는 2단계 방식과 IP 확인(`docker inspect`)을 실습했다. 다음은 `docker run`과 `docker exec`를 함께 사용하는 방식이다.
 
 ---
 
@@ -166,6 +181,8 @@ API gateway, load balancer, content cache, or other features.</p>
 </html>
 ```
 
+**정리**: `docker run`으로 컨테이너를 즉시 생성/실행하고 `docker exec -it`로 내부에 접속하는 방법을 확인했다. 이제 컨테이너 내부에서 실행 중인 프로세스를 확인하는 `docker top`을 살펴본다.
+
 ---
 
 ## docker top — 프로세스 확인
@@ -198,6 +215,8 @@ root   6371   6348   0   12:58   ?     00:00:00   nginx: master process nginx -g
 - **STIME** : Start Time으로 프로세스가 시작된 시간 (24시간제 또는 날짜 형식)
 - **CMD** : 실행된 명령어(프로세스 이름)
 
+**정리**: `docker top`으로 master/worker process 구조와 UID, PID, CPU 사용률 등을 확인했다. 다음으로 컨테이너 내부에 네트워크 도구가 기본으로 없다는 점과 이를 설치하는 방법을 살펴본다.
+
 ---
 
 ## 컨테이너 내부 네트워크 도구 설치
@@ -227,6 +246,8 @@ root@5e4cf32df303:/# ip addr
     inet 172.17.0.2/16 brd 172.17.255.255 scope global eth0
        valid_lft forever preferred_lft forever
 ```
+
+**정리**: 컨테이너에는 기본적으로 iproute2, net-tools 같은 네트워크 도구가 없어 필요 시 직접 설치해야 한다는 점을 확인했다. 하지만 이렇게 컨테이너 내부에서 직접 설정하는 방식에는 근본적인 문제가 있는데, 다음 절에서 그 이유를 다룬다.
 
 ---
 
@@ -284,6 +305,8 @@ bash: ip: command not found
  → 동작 결과가 달라짐
  → 장애 원인 추적 어려움
 ```
+
+**정리**: 컨테이너 내부에서 직접 설정하면 재현 불가능, 재생성 시 소실, 컨테이너 간 불일치라는 세 가지 문제가 발생한다. 따라서 다음 절에서는 Dockerfile을 통해 환경변수와 패키지를 이미지 자체에 고정하는 방법을 실습한다.
 
 ---
 
@@ -348,6 +371,8 @@ CONTAINER ID   IMAGE                      COMMAND                CREATED       S
 e4b09cb18ed2   nginx-with-package:1.1   "/docker-entrypoint.…"  3 seconds ago  Up 3 seconds   0.0.0.0:8080->80/tcp   nginx_package_web
 5e4cf32df303   nginx:latest              "/docker-entrypoint.…"  2 hours ago    Up 2 hours     0.0.0.0:80->80/tcp     nginx_web
 ```
+
+**정리**: Dockerfile에 `ENV LANG`/`LC_ALL`과 `RUN apt-get install`을 작성해 환경변수와 패키지가 이미지에 고정된 새 이미지를 빌드하고 실행했다. 마지막으로 이 이미지 내부에 실제로 패키지와 UTF-8 설정이 반영되었는지 검증한다.
 
 ---
 

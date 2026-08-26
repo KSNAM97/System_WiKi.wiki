@@ -1,5 +1,30 @@
 # K8s-05 쿠버네티스 Pod 개념과 동작 원리
 
+## 목차
+
+1. [Pod란 무엇인가](#pod란-무엇인가)
+2. [Single Container Pod와 Multi Container Pod](#single-container-pod와-multi-container-pod)
+3. [CLI를 사용한 pod 생성](#cli를-사용한-pod-생성)
+4. [YAML 파일을 사용한 pod 생성](#yaml-파일을-사용한-pod-생성)
+5. [CLI를 YAML 파일로 생성해서 pod 생성](#cli를-yaml-파일로-생성해서-pod-생성)
+6. [multi container pod 생성](#multi-container-pod-생성)
+7. [컨테이너로 접속](#컨테이너로-접속)
+8. [Pod 동작 flow](#pod-동작-flow)
+9. [쿠버네티스 Pod - livenessProbe](#쿠버네티스-pod---livenessprobe)
+10. [livenessProbe 메커니즘](#livenessprobe-메커니즘)
+11. [livenessProbe 기본 설정](#livenessprobe-기본-설정)
+12. [/health 경로를 이용한 livenessProbe 실습](#health-경로를-이용한-livenessprobe-실습)
+13. [EX1) 커스텀 이미지 + livenessProbe 실습](#ex1-커스텀-이미지--livenessprobe-실습)
+14. [smlinux/unhealthy 이미지 실습](#smlinuxunhealthy-이미지-실습)
+15. [EX) tcpSocket Probe를 이용한 SSH 서비스 장애 감지 및 자동 복구](#ex-tcpsocket-probe를-이용한-ssh-서비스-장애-감지-및-자동-복구)
+16. [실습 3) exec probe - /healthy 파일 존재 여부 검사](#실습-3-exec-probe---healthy-파일-존재-여부-검사)
+17. [Pod - init container & infra container](#pod---init-container--infra-container)
+18. [EX1) Init Container를 이용하여 메인 컨테이너의 실행을 지연시키시오.](#ex1-init-container를-이용하여-메인-컨테이너의-실행을-지연시키시오)
+19. [EX2) init이 실패하면 main 컨테이너는 실행되지 않는다.](#ex2-init이-실패하면-main-컨테이너는-실행되지-않는다)
+20. [EX3) Init Container와 emptyDir 볼륨을 이용하여 nginx 웹 페이지를 생성](#ex3-init-container와-emptydir-볼륨을-이용하여-nginx-웹-페이지를-생성)
+21. [Infra Container (pause)](#infra-container-pause)
+22. [Static Pod란 무엇인가](#static-pod란-무엇인가)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -19,93 +44,99 @@
 
 ## Pod란 무엇인가
 
--Pod는 쿠버네티스에서 컨테이너를 실행하는 가장 작은 단위이다.
+**Pod**는 쿠버네티스에서 **컨테이너**를 실행하는 가장 작은 단위이다.
 
--쿠버네티스에서는 컨테이너(Docker 컨테이너)를 혼자서 바로 실행하지 않는다.
- 반드시 Pod라는 그릇 안에 담아서 실행한다.
- 즉, 컨테이너는 실행 파일이고 Pod는 컨테이너를 담는 실행 단위이다.
+쿠버네티스에서는 컨테이너(Docker 컨테이너)를 혼자서 바로 실행하지 않는다.
+반드시 Pod라는 그릇 안에 담아서 실행한다.
+즉, 컨테이너는 실행 파일이고 Pod는 컨테이너를 담는 실행 단위이다.
 
--쿠버네티스 입장에서 컨테이너 하나 실행해줘가 아니라 Pod 하나 실행해줘라고 요청한다.
+쿠버네티스 입장에서 컨테이너 하나 실행해줘가 아니라 Pod 하나 실행해줘라고 요청한다.
 
 ### 왜 컨테이너를 바로 실행하지 않고 Pod를 쓰는가
 
--이유는 여러 컨테이너를 하나의 묶음으로 관리하기 위해서이다.
--실제 서비스에서는 컨테이너 하나만 단독으로 동작하는 경우보다 
- 서로 밀접하게 연결된 컨테이너들이 함께 움직이는 경우가 많다.
+이유는 여러 컨테이너를 하나의 묶음으로 관리하기 위해서이다.
+실제 서비스에서는 컨테이너 하나만 단독으로 동작하는 경우보다 
+서로 밀접하게 연결된 컨테이너들이 함께 움직이는 경우가 많다.
 
--예를 들어, 웹 서버 컨테이너 + 로그 수집 컨테이너
- 이 두 개는 항상 같이 실행되고 같이 종료되고 같은 네트워크를 사용해야 한다.
+예를 들어, 웹 서버 컨테이너 + 로그 수집 컨테이너
+이 두 개는 항상 같이 실행되고 같이 종료되고 같은 네트워크를 사용해야 한다.
 
--이때 쿠버네티스는 이 컨테이너들을 각각 따로 관리하지 않고 하나의 Pod 안에 넣어서 하나의 덩어리로 관리한다.
- 그래서 Pod는 컨테이너들을 묶은 단위이다.
+이때 쿠버네티스는 이 컨테이너들을 각각 따로 관리하지 않고 하나의 Pod 안에 넣어서 하나의 덩어리로 관리한다.
+그래서 Pod는 컨테이너들을 묶은 단위이다.
 
 ### Pod 안에는 무엇이 들어 있는가
 
--Pod 안에는 다음과 같은 것들이 들어 있다.
- # 하나 이상의 컨테이너
- # 공통 네트워크(IP, Port 공간)
- # 공통 스토리지(볼륨)
- # 컨테이너 실행 규칙
+Pod 안에는 다음과 같은 것들이 들어 있다.
+- 하나 이상의 컨테이너
+- 공통 네트워크(IP, Port 공간)
+- 공통 스토리지(볼륨)
+- 컨테이너 실행 규칙
 
--중요한 포인트는 Pod 안의 모든 컨테이너는 같은 IP를 사용한다는 것이다.
- 그래서 Pod 안의 컨테이너들은 localhost로 서로 통신할 수 있다.
- 이것이 Pod를 쓰는 핵심 이유 중 하나다.
+중요한 포인트는 Pod 안의 모든 컨테이너는 같은 **IP**를 사용한다는 것이다.
+그래서 Pod 안의 컨테이너들은 **localhost**로 서로 통신할 수 있다.
+이것이 Pod를 쓰는 핵심 이유 중 하나다.
+
+**정리:** Pod는 하나 이상의 컨테이너와 네트워크·스토리지를 함께 묶어 관리하는 쿠버네티스의 최소 실행 단위이며, 같은 Pod 안의 컨테이너들은 같은 IP를 공유해 localhost로 통신한다.
 
 ---
 
 ## Single Container Pod와 Multi Container Pod
 
--Pod에는 컨테이너가 1개일 수도 있고 여러 개일 수도 있다.
+Pod에는 컨테이너가 1개일 수도 있고 여러 개일 수도 있다.
 
--Single Container Pod
- # Pod 안에 컨테이너 1개
- # 가장 기본적인 형태
- # 연습, 테스트, 단순 서비스에서 주로 사용
- # 예) nginx 컨테이너 1개만 들어 있는 Pod
+**Single Container Pod**
+- Pod 안에 컨테이너 1개
+- 가장 기본적인 형태
+- 연습, 테스트, 단순 서비스에서 주로 사용
+- 예) nginx 컨테이너 1개만 들어 있는 Pod
 
--Multi Container Pod
- # Pod 안에 컨테이너 여러 개
- # 서로 강하게 의존하는 컨테이너들을 묶는다.
- # 예) 웹 서버 컨테이너 + 로그 수집 컨테이너
- # 예) 웹 서버 컨테이너 + 프록시 컨테이너
+**Multi Container Pod**
+- Pod 안에 컨테이너 여러 개
+- 서로 강하게 의존하는 컨테이너들을 묶는다.
+- 예) 웹 서버 컨테이너 + 로그 수집 컨테이너
+- 예) 웹 서버 컨테이너 + 프록시 컨테이너
 
 ### Pod는 어떻게 생성되는가
 
--Pod는 보통 두 가지 방법으로 생성된다.
+Pod는 보통 두 가지 방법으로 생성된다.
 
--명령어로 생성
- # kubectl run 명령을 사용하면 쿠버네티스가 내부적으로 Pod를 만든다.
- # EX) kubectl  run  webserver  --image=nginx:latest
- # EX) kubectl  get pods
+**명령어로 생성**
+- kubectl run 명령을 사용하면 쿠버네티스가 내부적으로 Pod를 만든다.
+- EX) kubectl  run  webserver  --image=nginx:latest
+- EX) kubectl  get pods
 
--YAML 파일로 생성
- # Pod의 설정을 YAML 파일로 작성하고 kubectl apply로 생성한다.
- # EX) kubectl  create  -f  webserver.nginx.yaml
- # EX) kubectl  get pods
+**YAML 파일로 생성**
+- Pod의 설정을 YAML 파일로 작성하고 kubectl apply로 생성한다.
+- EX) kubectl  create  -f  webserver.nginx.yaml
+- EX) kubectl  get pods
 
--쿠버네티스에서 가장 정석적인 방법은 YAML이다.
- # YAML 안에는 어떤 이미지로 어떤 컨테이너를 어떤 이름의 Pod로 실행할지 작성되어 있다.
+쿠버네티스에서 가장 정석적인 방법은 **YAML**이다.
+- YAML 안에는 어떤 이미지로 어떤 컨테이너를 어떤 이름의 Pod로 실행할지 작성되어 있다.
 
 ### Pod의 생명 주기
 
--Pod는 영구적인 존재가 아니다.
--Pod는 언제든지 삭제될 수 있고 재생성될 수 있고 다른 노드로 옮겨질 수 있다.
--Pod가 죽으면 같은 Pod가 살아나는 것이 아니라 새 Pod가 만들어진다. 
+- Pod는 영구적인 존재가 아니다.
+- Pod는 언제든지 삭제될 수 있고 재생성될 수 있고 다른 노드로 옮겨질 수 있다.
+- Pod가 죽으면 같은 Pod가 살아나는 것이 아니라 새 Pod가 만들어진다.
  그래서 Pod의 IP도 바뀐다.
--이것이 중요한 이유는 Pod 자체를 믿고 서비스하면 안 되기 때문이다.
--실무에서는 Pod 위에 Deployment, Service 같은 개념을 얹어서 안정적인 서비스를 만든다.
+- 이것이 중요한 이유는 Pod 자체를 믿고 서비스하면 안 되기 때문이다.
+- 실무에서는 Pod 위에 **Deployment**, **Service** 같은 개념을 얹어서 안정적인 서비스를 만든다.
 
 ### Pod와 Node의 관계
 
--Pod는 반드시 Node(워커 노드) 위에서 실행된다.
- 하지만 사용자는 이 Pod를 이 노드에 실행해라라고 직접 지정하지 않는다.
+Pod는 반드시 **Node**(워커 노드) 위에서 실행된다.
+하지만 사용자는 이 Pod를 이 노드에 실행해라라고 직접 지정하지 않는다.
 
--쿠버네티스의 Scheduler가 현재 여유 있는 노드를 골라 Pod를 배치한다.
- 즉, Pod는 실행 단위 Node는 실행 장소 라고 생각하면 된다.
+쿠버네티스의 **Scheduler**가 현재 여유 있는 노드를 골라 Pod를 배치한다.
+즉, Pod는 실행 단위 Node는 실행 장소 라고 생각하면 된다.
+
+**정리:** Pod는 컨테이너 개수에 따라 Single/Multi로 나뉘고 명령어 또는 YAML로 생성하며, 영구적이지 않고 Scheduler가 배치하는 임시 실행 단위이므로 Deployment·Service 같은 상위 개념으로 안정성을 확보한다.
 
 ---
 
 ## CLI를 사용한 pod 생성
+
+`kubectl run` 명령으로 **Pod**를 즉시 생성하는 방법이다.
 
 ```bash
 [root@k8s-master ~]# kubectl  run  web1  --image=nginx:1.31  --port 80
@@ -133,6 +164,8 @@ web1     1/1        Running     0                 3s
 ---
 
 ## YAML 파일을 사용한 pod 생성
+
+**YAML** 파일에 Pod 스펙을 정의하고 `kubectl apply`로 생성하는, 쿠버네티스에서 가장 정석적인 방식이다.
 
 ```bash
 [root@k8s-master ~]# vi pod-nginx.yaml
@@ -163,6 +196,8 @@ web1   	   1/1        Running      0                3m25s
 ---
 
 ## CLI를 YAML 파일로 생성해서 pod 생성
+
+이미 실행 중인 Pod의 YAML을 `kubectl get pods -o yaml`로 뽑아내어 다른 Pod의 YAML로 재활용하는 방법이다.
 
 ```bash
 [root@k8s-master ~]# kubectl  get  pods  web1  -o  yaml
@@ -214,6 +249,8 @@ pod/web1-copy created
 ---
 
 ## multi container pod 생성
+
+하나의 Pod 안에 **nginx-container**와 **centos-container** 두 개의 컨테이너를 함께 넣어 **Multi Container Pod**를 만드는 실습이다.
 
 ```bash
 [root@k8s-master ~]# vi  multi-pod.yaml
@@ -314,6 +351,10 @@ Containers:
 ---
 
 ## 컨테이너로 접속
+
+`kubectl exec -c`로 Multi Container Pod 안의 특정 컨테이너에 접속해 웹 페이지를 수정하고 로그를 확인하는 실습이다.
+
+**정리:** 여기까지 CLI/YAML을 통한 Pod 생성 방법과 Single/Multi Container Pod 구성, 컨테이너 접속 방법을 살펴봤다. 다음은 Pod가 실제로 생성되어 Running 상태가 되기까지의 내부 동작 흐름을 다룬다.
 
 ```bash
 [root@k8s-master ~]# cat  multi-pod.yaml
@@ -453,88 +494,88 @@ web1-copy   	1/1     Running   0          34m   10.244.1.7   k8s-worker1   <none
 # kubectl run nginx --image=nginx
 ```
 
--사용자가 Pod 만들어줘"라고 API Server에게 요청
- # kubectl은 Pod를 직접 만들지 않는다.
- # kubectl은 그냥 요청 도구이다.
+사용자가 Pod 만들어줘"라고 **API Server**에게 요청
+- kubectl은 Pod를 직접 만들지 않는다.
+- kubectl은 그냥 요청 도구이다.
 
 ### 2) API Server가 kubectl 요청을 받는다.
 
--API Server 역할
- # 요청 문법 검사
- # YAML 문법 맞는지
- # apiVersion, kind, spec 구조 맞는지
+**API Server 역할**
+- 요청 문법 검사
+- YAML 문법 맞는지
+- apiVersion, kind, spec 구조 맞는지
 
--권한 검사
- # 이 사용자가 Pod 만들 권한 있는지
+**권한 검사**
+- 이 사용자가 Pod 만들 권한 있는지
 
--이상 없으면 etcd에 저장
+이상 없으면 **etcd**에 저장
 
--이 상태의 Pod는
- # 상태 : Pending
- # 이유 : 아직 실행할 노드가 정해지지 않음
+이 상태의 Pod는
+- 상태 : Pending
+- 이유 : 아직 실행할 노드가 정해지지 않음
 
 ### 3) Scheduler가 노드를 선택
 
--Scheduler는 아직 노드가 정해지지 않은 Pod 있나 계속 확인한다.
+**Scheduler**는 아직 노드가 정해지지 않은 Pod 있나 계속 확인한다.
 
--노드가 정해지지 않은 Pod있으면 아래 기준으로 노드를 고른다.
- # CPU, 메모리 여유
- # nodeSelector, affinity 조건
- # taint / toleration
- # 기존 Pod 분포
+노드가 정해지지 않은 Pod있으면 아래 기준으로 노드를 고른다.
+- CPU, 메모리 여유
+- nodeSelector, affinity 조건
+- taint / toleration
+- 기존 Pod 분포
 
--위의 기준에 의해 Pod는 worker-node-X 를 선택하고 그 결과를 API Server에 다시 알려준다.
+위의 기준에 의해 Pod는 worker-node-X 를 선택하고 그 결과를 API Server에 다시 알려준다.
 
 ### 4) 선택된 노드의 kubelet이 감지
 
--worker-node-X에는 kubelet이 항상 실행 중이다.
+worker-node-X에는 **kubelet**이 항상 실행 중이다.
 
--kubelet은 내 노드에서 실행해야 할 Pod 있나 계속 감시한다.
+kubelet은 내 노드에서 실행해야 할 Pod 있나 계속 감시한다.
 
--API Server에서 worker-node-X 이 Pod 실행해 라는 정보를 받으면 실행 시작
+API Server에서 worker-node-X 이 Pod 실행해 라는 정보를 받으면 실행 시작
 
 ### 5) 컨테이너 생성 준비
 
--kubelet이 하는 일
- # Pod 스펙 읽기
- # 파드가 이렇게 생겼어
- # 컨테이너는 몇 개고
- # 이미지는 뭐고
- # 포트, 볼륨은 이렇게 써를 판단하고 지시하는 프로그램이다.
+**kubelet이 하는 일**
+- Pod 스펙 읽기
+- 파드가 이렇게 생겼어
+- 컨테이너는 몇 개고
+- 이미지는 뭐고
+- 포트, 볼륨은 이렇게 써를 판단하고 지시하는 프로그램이다.
 
--kubelet은
- # 이미지 다운로드
- # 컨테이너 프로세스 생성
- # 네임스페이스 / cgroup 설정
- # 실제 리눅스 프로세스 실행 같은 저수준 리눅스 작업을 직접 하지 않는다.
+kubelet은
+- 이미지 다운로드
+- 컨테이너 프로세스 생성
+- 네임스페이스 / cgroup 설정
+- 실제 리눅스 프로세스 실행 같은 저수준 리눅스 작업을 직접 하지 않는다.
 
--컨테이너 런타임은 컨테이너 만드는 전문 엔진이다.
+**컨테이너 런타임**은 컨테이너 만드는 전문 엔진이다.
 
--예시
- # containerd
- # CRI-O
+예시
+- containerd
+- CRI-O
 
--컨테이너 런타임은
- # 이미지 pull
- # 컨테이너 생성
- # 컨테이너 실행
- # 컨테이너 중지 / 삭제같은 작업을 수행한다.
+컨테이너 런타임은
+- 이미지 pull
+- 컨테이너 생성
+- 컨테이너 실행
+- 컨테이너 중지 / 삭제같은 작업을 수행한다.
 
 ### 6) 이미지 다운로드
 
--컨테이너 런타임 동작
--이미지가 로컬에 이미지 있으면 바로 사용하고 없으면 레지스트리에서 pull한다.
--이미지 다운로드 완료 후 컨테이너를 생성하고 실행한다.
+컨테이너 런타임 동작
+- 이미지가 로컬에 이미지 있으면 바로 사용하고 없으면 레지스트리에서 pull한다.
+- 이미지 다운로드 완료 후 컨테이너를 생성하고 실행한다.
 
 ### 7) Pod Running 상태
 
--컨테이너가 정상 실행
- # kubelet --> API Server에 상태 보고
+컨테이너가 정상 실행
+- kubelet --> API Server에 상태 보고
 
--Pod 상태 변화
- # Pending --> Running
+Pod 상태 변화
+- Pending --> Running
 
--결과
+결과
 
 ```bash
 kubectl get pods
@@ -543,16 +584,18 @@ STATUS: Running
 
 ### Pod 실행 이후 지속 동작
 
--Pod가 실행된 이후에도 kubelet은 계속 감시한다.
- # 컨테이너 죽었나? (컨테이너 프로세스가 종료되었는지 확인)
- # readiness probe 실패? (이 컨테이너가 서비스 요청을 받을 준비가 되었는지 확인)
- # liveness probe 실패? (이 컨테이너가 정상적으로 살아있는지 확인)
-   * 프로세스는 살아 있지만 응답이 없는 경우
-   * liveness probe 실패 시 kubelet이 컨테이너를 삭제 후 컨테이너를 다시 생성한
+Pod가 실행된 이후에도 kubelet은 계속 감시한다.
+- 컨테이너 죽었나? (컨테이너 프로세스가 종료되었는지 확인)
+- **readiness probe** 실패? (이 컨테이너가 서비스 요청을 받을 준비가 되었는지 확인)
+- **liveness probe** 실패? (이 컨테이너가 정상적으로 살아있는지 확인)
+   - 프로세스는 살아 있지만 응답이 없는 경우
+   - liveness probe 실패 시 kubelet이 컨테이너를 삭제 후 컨테이너를 다시 생성한
 
--상황에 따라
- # 컨테이너 재시작
- # Pod 재생성 (Deployment라면)
+상황에 따라
+- 컨테이너 재시작
+- Pod 재생성 (Deployment라면)
+
+**정리:** Pod 생성은 kubectl 요청 → API Server 검증/etcd 저장 → Scheduler의 노드 선택 → kubelet 감지 → 컨테이너 런타임의 이미지 pull/컨테이너 생성 → Running 상태 순으로 진행되며, 이후에도 kubelet이 readiness/liveness probe로 지속 감시한다.
 
 ---
 
@@ -560,52 +603,52 @@ STATUS: Running
 
 ### livenessProbe를 이용해서 Self-healing Pod 만들기
 
--실제 서버에서 가장 무서운 상황은 프로그램이 멈췄는데 서버는 살아 있는 것처럼 보이는 상태다.
+실제 서버에서 가장 무서운 상황은 프로그램이 멈췄는데 서버는 살아 있는 것처럼 보이는 상태다.
 
--예제 상황
- # 웹 서버 프로세스는 떠 있다.
- # 포트도 열려 있다.
- # 그런데 요청을 보내면 응답이 없다.
- # 로그도 안 찍힌다.
+예제 상황
+- 웹 서버 프로세스는 떠 있다.
+- 포트도 열려 있다.
+- 그런데 요청을 보내면 응답이 없다.
+- 로그도 안 찍힌다.
 
--이걸 사람 손으로 관리하면 왜 안되는지를 찾고 시스템을 재부팅하는 상황이 반복될 수 있다.
--쿠버네티스는 이걸 사람이 아니라 시스템이 자동으로 처리하도록 설계되어 있다.
--그 핵심이 바로 livenessProbe, Self-healing Pod이다.
+이걸 사람 손으로 관리하면 왜 안되는지를 찾고 시스템을 재부팅하는 상황이 반복될 수 있다.
+쿠버네티스는 이걸 사람이 아니라 시스템이 자동으로 처리하도록 설계되어 있다.
+그 핵심이 바로 **livenessProbe**, **Self-healing Pod**이다.
 
 ### livenessProbe란 무엇인가
 
--livenessProbe를 한 문장으로 말하면 이렇다.
- # 컨테이너가 아직 살아있는 상태인가를 쿠버네티스가 직접 확인하는 방법
+**livenessProbe**를 한 문장으로 말하면 이렇다.
+- 컨테이너가 아직 살아있는 상태인가를 쿠버네티스가 직접 확인하는 방법
 
--여기서 중요한 포인트는 프로세스가 떠 있냐가 아니라 정상적으로 살아있냐를 본다는 점이다.
--프로세스는 살아 있는데 무한 루프에 빠졌거나 데드락 상태이거나 외부 요청에 전혀 응답하지 못하는 상태
--이런 경우는 실제로는 죽은 것과 다름없다.
+여기서 중요한 포인트는 프로세스가 떠 있냐가 아니라 정상적으로 살아있냐를 본다는 점이다.
+프로세스는 살아 있는데 무한 루프에 빠졌거나 데드락 상태이거나 외부 요청에 전혀 응답하지 못하는 상태
+이런 경우는 실제로는 죽은 것과 다름없다.
 
--livenessProbe는 바로 이 상태를 잡아내기 위한 장치다.
+livenessProbe는 바로 이 상태를 잡아내기 위한 장치다.
 
 ### kubelet이 livenessProbe를 사용하는 방식
 
--Pod가 워커 노드에서 실행되면 해당 노드의 kubelet은 가만히 있는 게 아니라
- kubelet은 정해진 주기마다 컨테이너에게 정상적으로 동작 중인지를 확인한다. 
+Pod가 워커 노드에서 실행되면 해당 노드의 **kubelet**은 가만히 있는 게 아니라
+kubelet은 정해진 주기마다 컨테이너에게 정상적으로 동작 중인지를 확인한다. 
 
--이 질문을 하는 방식이 바로 livenessProbe다.
--Probe 결과는 단순하다.
- # 요청 메시지 전송 후 응답 메세지를 수신 성공시  -->  정상
- # 요청 메시지 전송 후 응답 메세지를 수신 실패시  -->  비정상
+이 질문을 하는 방식이 바로 livenessProbe다.
+Probe 결과는 단순하다.
+- 요청 메시지 전송 후 응답 메세지를 수신 성공시  -->  정상
+- 요청 메시지 전송 후 응답 메세지를 수신 실패시  -->  비정상
 
--livenessProbe가 실패하면 kubelet은 해당 컨테이너는 살아있는 상태가 아니라고 판단하고
- 해당 컨테이너를 종료시킨 후 컨테이너를 다시 생성한다.
+livenessProbe가 실패하면 kubelet은 해당 컨테이너는 살아있는 상태가 아니라고 판단하고
+해당 컨테이너를 종료시킨 후 컨테이너를 다시 생성한다.
 
--Pod 전체를 지우는 게 아니라 컨테이너만 재 시작한다.
- 즉, Pod IP는 유지, Pod는 그대로 유지 컨테이너만 새로 생성한다.
+Pod 전체를 지우는 게 아니라 컨테이너만 재 시작한다.
+즉, Pod IP는 유지, Pod는 그대로 유지 컨테이너만 새로 생성한다.
 
--이게 바로 자동 복구의 시작점이다.
+이게 바로 자동 복구의 시작점이다.
 
 ### Self-healing Pod란 무엇인가
 
--Self-healing Pod는 특정 기능이 아니라 개념이다.
--문제가 발생했을 때 사람 개입 없이 쿠버네티스가 스스로 정상 상태로 되돌리는 구조
--Self-healing은 한 가지 기능으로 이루어지지 않는다. (여러 요소가 합쳐진 결과)
+**Self-healing Pod**는 특정 기능이 아니라 개념이다.
+- 문제가 발생했을 때 사람 개입 없이 쿠버네티스가 스스로 정상 상태로 되돌리는 구조
+- Self-healing은 한 가지 기능으로 이루어지지 않는다. (여러 요소가 합쳐진 결과)
 
 ### Self-healing이 이루어지는 실제 흐름
 
@@ -621,44 +664,47 @@ STATUS: Running
 7) 서비스 정상화
 ```
 
--이 과정에서 관리자는 아무것도 하지 않았다.
--이게 바로 Self-healing Pod의 핵심이다.
+이 과정에서 관리자는 아무것도 하지 않았다.
+이게 바로 Self-healing Pod의 핵심이다.
 
 ### livenessProbe가 Self-healing의 핵심인 이유
 
--livenessProbe가 없다면
- 1) 컨테이너는 멈췄다, 하지만 쿠버네티스는 컨테이너가 떠 있으니까 괜찮겠지라고 판단할 수 있다.
- 2) Pod는 계속 Running
- 3) 서비스는 장애 상태
--즉, 자동 복구 자체가 일어나지 않는다.
+livenessProbe가 없다면
+1) 컨테이너는 멈췄다, 하지만 쿠버네티스는 컨테이너가 떠 있으니까 괜찮겠지라고 판단할 수 있다.
+2) Pod는 계속 Running
+3) 서비스는 장애 상태
+
+즉, 자동 복구 자체가 일어나지 않는다.
 
 ### livenessProbe와 readinessProbe의 결정적 차이
 
--readinessProbe
- # 지금 이 컨테이너가 요청을 받아도 돼?
+**readinessProbe**
+- 지금 이 컨테이너가 요청을 받아도 돼?
 
--livenessProbe
- # 이 컨테이너, 살아있긴 한 거야?
+**livenessProbe**
+- 이 컨테이너, 살아있긴 한 거야?
 
--livenessProbe와 readinessProbe는 요청이 다르기 때문에 결과도 다르다.
- # readiness 실패	: 트래픽만 차단
- # liveness 실패	: 컨테이너 재시작
+livenessProbe와 readinessProbe는 요청이 다르기 때문에 결과도 다르다.
+- readiness 실패	: 트래픽만 차단
+- liveness 실패	: 컨테이너 재시작
 
--Self-healing은 livenessProbe가 있어야만 가능하다.
+Self-healing은 livenessProbe가 있어야만 가능하다.
+
+**정리:** livenessProbe는 컨테이너의 생존 여부를 kubelet이 주기적으로 확인해 실패 시 컨테이너를 재생성하는 장치이며, 트래픽만 차단하는 readinessProbe와 달리 재시작까지 이어지는 Self-healing Pod의 핵심 요소다.
 
 ---
 
 ## livenessProbe 메커니즘
 
--livenessProbe는 컨테이너가 정상적으로 살아있는지를 쿠버네티스가 주기적으로 확인하는 기능이다.
--정상으로 판단되지 않으면 해당 컨테이너를 종료하고 다시 시작한다.
+livenessProbe는 컨테이너가 정상적으로 살아있는지를 쿠버네티스가 주기적으로 확인하는 기능이다.
+정상으로 판단되지 않으면 해당 컨테이너를 종료하고 다시 시작한다. livenessProbe는 확인 방식에 따라 아래 세 가지로 나뉜다.
 
 ### 1) httpGet probe
 
--지정한 IP 주소, port, path로 HTTP GET 요청을 보낸다.
--HTTP 응답 코드가 200번대이면 정상으로 판단한다.
--응답이 없거나 오류 코드가 반환되면 비정상으로 판단하고 컨테이너를 다시 시작한다.
--nginx, apache, spring boot, node.js 같은 웹 애플리케이션은 항상 HTTP 요청을 받아서 응답해야 정상이다.
+- 지정한 IP 주소, port, path로 HTTP GET 요청을 보낸다.
+- HTTP 응답 코드가 200번대이면 정상으로 판단한다.
+- 응답이 없거나 오류 코드가 반환되면 비정상으로 판단하고 컨테이너를 다시 시작한다.
+- nginx, apache, spring boot, node.js 같은 웹 애플리케이션은 항상 HTTP 요청을 받아서 응답해야 정상이다.
 
 ```yaml
 livenessProbe:
@@ -669,13 +715,13 @@ livenessProbe:
 
 ### 2) tcpSocket probe
 
--지정된 port로 TCP 연결을 시도 후 TCP 연결이 성공하면 정상으로 판단한다.
--연결이 실패하면 비정상으로 판단하고 컨테이너를 다시 시작한다.
--HTTP 응답까지는 필요 없고 서비스가 떠 있는지만 확인하면 되는 경우에 사용한다.
- # MySQL, MariaDB, PostgreSQL
- # Redis
- # SSH 데몬
- # 단순 TCP 서버
+- 지정된 port로 TCP 연결을 시도 후 TCP 연결이 성공하면 정상으로 판단한다.
+- 연결이 실패하면 비정상으로 판단하고 컨테이너를 다시 시작한다.
+- HTTP 응답까지는 필요 없고 서비스가 떠 있는지만 확인하면 되는 경우에 사용한다.
+  - MySQL, MariaDB, PostgreSQL
+  - Redis
+  - SSH 데몬
+  - 단순 TCP 서버
 
 ```yaml
 livenessProbe:
@@ -685,13 +731,13 @@ livenessProbe:
 
 ### 3) exec probe
 
--컨테이너 내부에서 지정한 명령어를 실행한다.
--명령어 실행 결과의 종료 코드가(exit code) 0이면 정상으로 판단한다.
--종료 코드가 0이 아니면 비정상으로 판단하고 컨테이너를 다시 시작한다.
--컨테이너 내부 상태까지 직접 검사해야 할 때 쓰는 방식이다.
- # 특정 파일이 존재해야 정상
- # 특정 프로세스가 떠 있어야 정상
- # 내부 스크립트 결과가 정상이어야 정상
+- 컨테이너 내부에서 지정한 명령어를 실행한다.
+- 명령어 실행 결과의 종료 코드가(exit code) 0이면 정상으로 판단한다.
+- 종료 코드가 0이 아니면 비정상으로 판단하고 컨테이너를 다시 시작한다.
+- 컨테이너 내부 상태까지 직접 검사해야 할 때 쓰는 방식이다.
+  - 특정 파일이 존재해야 정상
+  - 특정 프로세스가 떠 있어야 정상
+  - 내부 스크립트 결과가 정상이어야 정상
 
 ```yaml
 livenessProbe:
@@ -701,6 +747,8 @@ livenessProbe:
       - -c
       - cat /data/file
 ```
+
+**정리:** livenessProbe는 httpGet, tcpSocket, exec 세 방식 중 하나로 컨테이너의 생존 상태를 확인하며, 다음 절부터는 initialDelaySeconds 등 실제 파라미터 설정과 실습 예제를 다룬다.
 
 ---
 
@@ -829,6 +877,8 @@ nginx-pod-liveness 	1/1         Running      1 (1s ago)   	2m33s   10.244.1.12	 
 
 ## /health 경로를 이용한 livenessProbe 실습
 
+`httpGet` probe의 검사 경로를 `/health`로 지정해, 해당 경로에 파일이 있는지에 따라 probe 성공/실패가 어떻게 갈리는지 확인하는 실습이다.
+
 ```yaml
 # pod-nginx-liveness.yaml (health 경로 변경)
 [root@k8s-master ~]# vi pod-nginx-liveness.yaml
@@ -884,6 +934,8 @@ root@nginx-pod-liveness:/# exit
 
 [root@k8s-master ~]# kubectl  exec  nginx-pod-liveness  --  rm  /usr/share/nginx/html/health
 ```
+
+**정리:** /health 파일이 있으면 200 OK로 probe가 성공하고, 파일을 지우면 probe가 실패해 컨테이너가 재시작되는 것을 실습으로 확인했다. 이어서 이 개념을 **커스텀 이미지**로 직접 빌드해 재현한다.
 
 ---
 
@@ -1134,21 +1186,20 @@ total 12
 -다시 컨테이너에 접속하게되면 이미지로 컨테이너를 다시 만들기 때문에 health 파일이 확인된다.
 ```
 
+**정리:** 커스텀 이미지에 /health 파일을 심어 httpGet probe를 통과시키고, 파일 삭제 시 kubelet이 컨테이너를 강제로 재시작(exit code 137)하는 전체 흐름을 확인했다.
+
 ---
 
 ## smlinux/unhealthy 이미지 실습
 
--smlinux/unhealthy는 Kubernetes의 livenessProbe 실습용 교육 이미지
+**smlinux/unhealthy**는 Kubernetes의 livenessProbe 실습용 교육 이미지이다.
 
--일반적인 nginx 이미지처럼 계속 정상 응답하는 것이 아니라, 일정 조건 이후 일부러 비정상 응답을 반환하도록 만들어졌다.
-
--livenessProbe, readinessProbe, self-healing 같은 Kubernetes의 상태 점검과  자동 복구 기능을 설명하기 위한 데모 용도로 사용
-
--실제 서비스 운영용 이미지가 아니라, Kubernetes가 컨테이너 장애를 감지하고  재시작하는 과정을 확인하기 위한 실습용 이미지
-
--HTTP 요청이 5번까지는 200 OK로 정상 응답하지만, 6번째 요청부터는 500 Internal Server Error를 반환하도록 동작
+- 일반적인 nginx 이미지처럼 계속 정상 응답하는 것이 아니라, 일정 조건 이후 일부러 비정상 응답을 반환하도록 만들어졌다.
+- livenessProbe, readinessProbe, self-healing 같은 Kubernetes의 상태 점검과  자동 복구 기능을 설명하기 위한 데모 용도로 사용
+- 실제 서비스 운영용 이미지가 아니라, Kubernetes가 컨테이너 장애를 감지하고  재시작하는 과정을 확인하기 위한 실습용 이미지
+- HTTP 요청이 5번까지는 200 OK로 정상 응답하지만, 6번째 요청부터는 500 Internal Server Error를 반환하도록 동작
  따라서 livenessProbe가 주기적으로 HTTP 요청을 보내면, 처음에는 성공하다가 
- 이후 실패가 누적되고, failureThreshold 조건을 만족하면 kubelet이 해당 컨테이너를 재시작
+ 이후 실패가 누적되고, **failureThreshold** 조건을 만족하면 kubelet이 해당 컨테이너를 재시작
 
 ```yaml
 [root@k8s-master ~]# vi  pod-nginx-unhealthy.yaml
@@ -1236,12 +1287,14 @@ pod "nginx-pod-liveness" deleted from default namespace
 error: the server doesn't have a resource type "unhealthy-pod-liveness"
 ```
 
+**정리:** smlinux/unhealthy 이미지로 일정 횟수 이후 응답이 실패로 바뀌는 상황을 재현해, failureThreshold가 쌓이면 kubelet이 컨테이너를 재시작(RESTARTS 증가)하는 것을 확인했다. 다음은 httpGet이 아닌 **tcpSocket** 방식의 probe 실습이다.
+
 ---
 
 ## EX) tcpSocket Probe를 이용한 SSH 서비스 장애 감지 및 자동 복구
 
 - SSH 서버가 실행되는 Pod를 생성한다.
-- SSH 서비스는 기본적으로 22번 포트를 사용하며, tcpSocket 방식의 livenessProbe를 이용하여 22번 포트가 정상적으로 열려 있는지 확인한다.
+- SSH 서비스는 기본적으로 22번 포트를 사용하며, **tcpSocket** 방식의 livenessProbe를 이용하여 22번 포트가 정상적으로 열려 있는지 확인한다.
 - 컨테이너 내부에 접속하여 /etc/ssh/sshd_config 파일의 SSH 포트를 수동으로 22 --> 2222로 변경하고 SSH 서비스를 다시 시작한다.
 
 ```
@@ -1454,17 +1507,18 @@ LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=8,f
 LISTEN 0      128              [::]:22            [::]:*    users:(("sshd",pid=8,fd=8))
 ```
 
+**정리:** SSH 포트를 22에서 2222로 바꾸면 tcpSocket probe가 22번 포트 연결에 실패해 컨테이너가 재시작되고, 재시작된 컨테이너는 이미지의 기본 설정대로 다시 22번 포트로 뜨는 것을 확인했다. 다음은 **exec** 방식 probe 실습이다.
+
 ---
 
 ## 실습 3) exec probe - /healthy 파일 존재 여부 검사
 
--LivenessProbe의 exec 방식을 이용하여 컨테이너 내부의 /usr/share/nginx/html/healthy 파일 존재 여부를 검사하고, 
- 파일이 없을 경우 Probe 실패로 컨테이너가 자동 재시작되는 것을 확인
+**LivenessProbe**의 **exec** 방식을 이용하여 컨테이너 내부의 /usr/share/nginx/html/healthy 파일 존재 여부를 검사하고, 
+파일이 없을 경우 Probe 실패로 컨테이너가 자동 재시작되는 것을 확인
 
--이후 컨테이너 내부에 healthy 파일을 생성하여 Probe가 정상 상태로 복구되고 
+- 이후 컨테이너 내부에 healthy 파일을 생성하여 Probe가 정상 상태로 복구되고 
  더 이상 컨테이너가 재시작되지 않는 것을 확인
-
--해당 파일을 다시 삭제하여 livenessProbe 실패와 컨테이너 재시작이 다시 발생하는지 확인하시오
+- 해당 파일을 다시 삭제하여 livenessProbe 실패와 컨테이너 재시작이 다시 발생하는지 확인하시오
 
 ```bash
 	# 실습 디렉터리 생성
@@ -1649,32 +1703,34 @@ total 12
 -rw-r--r-- 1 root root 896  Jul  15 16:03 index.html
 ```
 
+**정리:** exec probe는 컨테이너 내부에서 명령을 실행해 그 종료 코드로 정상 여부를 판단하며, 여기서는 /healthy 파일 존재 여부로 그 동작을 확인했다. httpGet, tcpSocket, exec 세 가지 livenessProbe 방식을 모두 실습했으니, 이제 Pod 내부의 또 다른 구성요소인 Init/Infra Container로 넘어간다.
+
 ---
 
 ## Pod - init container & infra container
 
--Pod 안에는 실제로 일을 하는 컨테이너 말고도, 보이지 않지만 반드시 존재하거나, 먼저 실행되는 컨테이너들이 있다.
+Pod 안에는 실제로 일을 하는 컨테이너 말고도, 보이지 않지만 반드시 존재하거나, 먼저 실행되는 컨테이너들이 있다.
 
--Init Container	: 본 컨테이너가 실행되기 전에 준비 작업을 하는 컨테이너
--Infra Container 	: Pod 자체를 유지하기 위해 자동으로 생성되는 기반 컨테이너
+- **Init Container**	: 본 컨테이너가 실행되기 전에 준비 작업을 하는 컨테이너
+- **Infra Container** 	: Pod 자체를 유지하기 위해 자동으로 생성되는 기반 컨테이너
 
 ### Init Container (초기화 컨테이너)
 
--Init Container는 Pod가 시작될 때 메인 컨테이너보다 먼저 실행되는 컨테이너이다.
+**Init Container**는 Pod가 시작될 때 메인 컨테이너보다 먼저 실행되는 컨테이너이다.
 
--특징
- # 메인 컨테이너보다 먼저 실행된다.
- # 순차적으로 실행된다. (여러 개 가능)
- # Init Container가 모두 정상 종료되어야만 메인Container가 실행된다.
- # 한 번 실행되고 종료된다.
- # Init Container가 실패하면 Pod 전체가 시작되지 않는다.
+**특징**
+- 메인 컨테이너보다 먼저 실행된다.
+- 순차적으로 실행된다. (여러 개 가능)
+- Init Container가 모두 정상 종료되어야만 메인Container가 실행된다.
+- 한 번 실행되고 종료된다.
+- Init Container가 실패하면 Pod 전체가 시작되지 않는다.
 
--메인 컨테이너는 환경이 이미 준비되어 있다는 가정 하에 만들어진 경우가 많다.
- 그래서 다음과 같은 준비 작업을 미리 수행한다.
- # 설정 파일 생성
- # DB 연결 가능 여부 확인
- # 공용 볼륨에 파일 생성
- # 외부 서비스 준비 대기
+메인 컨테이너는 환경이 이미 준비되어 있다는 가정 하에 만들어진 경우가 많다.
+그래서 다음과 같은 준비 작업을 미리 수행한다.
+- 설정 파일 생성
+- DB 연결 가능 여부 확인
+- 공용 볼륨에 파일 생성
+- 외부 서비스 준비 대기
 
 ---
 
@@ -1747,9 +1803,11 @@ init-test-pod    0/1        PodInitializing	0                 36s   10.244.1.2  
 init-test-pod    1/1        Running       	0                 39s   10.244.1.2   k8s-worker1   	<none>           	  <none>
 
 
--PodInitializing : init 컨테이너가 거의 끝나거나 init 컨테이너 종료 이후, 
+**PodInitializing** : init 컨테이너가 거의 끝나거나 init 컨테이너 종료 이후, 
   메인 컨테이너(nginx)를 올리는 과정(이미지 풀, 네트워크, 볼륨 마운트, 컨테이너 생성 등)에 들어간 상태
 ```
+
+**정리:** Init Container가 실행되는 30초 동안 Pod 상태가 Init:0/1로 머물다가, Init Container 종료 후 PodInitializing을 거쳐 nginx가 Running으로 올라오는 순서를 확인했다.
 
 ---
 
@@ -1795,6 +1853,8 @@ pod/init-test-pod created
 [root@k8s-master ~]# kubectl logs  init-test-pod init-sleep
 init fail now
 ```
+
+**정리:** Init Container가 exit 1로 실패하면 메인 컨테이너(nginx)는 아예 시작되지 않으며, Pod는 Init 단계에서 멈춘 채 로그로만 실패 원인을 확인할 수 있다.
 
 ---
 
@@ -1892,33 +1952,35 @@ init-test-pod    1/1        Running      	0                 38s    10.244.1.3   
 Init Container가 만든 페이지입니다
 ```
 
+**정리:** Init Container와 nginx 컨테이너가 **emptyDir** 볼륨(shared-data)을 공유해, Init Container가 만든 index.html을 nginx가 그대로 서비스하는 것을 확인했다. 이제 Pod를 눈에 보이지 않게 떠받치는 Infra Container를 살펴본다.
+
 ---
 
 ## Infra Container (pause)
 
--Infra Container는 Pod를 Pod답게 유지하기 위해 쿠버네티스가 내부적으로 자동 생성하는 컨테이너다.
--사용자가 YAML로 만들지 않는다.
+**Infra Container**는 Pod를 Pod답게 유지하기 위해 쿠버네티스가 내부적으로 자동 생성하는 컨테이너다.
+사용자가 YAML로 만들지 않는다.
 
--왜 필요한가
- # Pod의 핵심 개념은 여러 컨테이너가 네트워크와 볼륨을 공유하는 하나의 묶음 이다.
- # 이 공유 공간을 유지할 주체가 필요한데 그 역할을 하는 것이 Infra Container다.
+**왜 필요한가**
+- Pod의 핵심 개념은 여러 컨테이너가 네트워크와 볼륨을 공유하는 하나의 묶음 이다.
+- 이 공유 공간을 유지할 주체가 필요한데 그 역할을 하는 것이 Infra Container다.
 
--Infra Container가 담당하는 것
- # Pod의 IP 주소 유지
- # 네트워크 네임스페이스 유지
- # 볼륨 마운트 유지
- # 컨테이너 간 통신 공간 유지
+**Infra Container가 담당하는 것**
+- Pod의 IP 주소 유지
+- 네트워크 네임스페이스 유지
+- 볼륨 마운트 유지
+- 컨테이너 간 통신 공간 유지
 
--메인 컨테이너가 재시작되어도 Pod IP가 바뀌지 않는 이유가 바로 이것 때문이다.
+메인 컨테이너가 재시작되어도 Pod IP가 바뀌지 않는 이유가 바로 이것 때문이다.
 
--동작 흐름
- # Pod 생성 요청 --> Infra Container 생성 --> 네트워크/IP/볼륨 고정 --> Init Container 실행 --> 메인 컨테이너 실행
+**동작 흐름**
+- Pod 생성 요청 --> Infra Container 생성 --> 네트워크/IP/볼륨 고정 --> Init Container 실행 --> 메인 컨테이너 실행
 
--특징
- # 항상 실행 중이다.
- # 사용자가 직접 접근하지 않는다.
- # 리소스 사용량이 매우 적다.
- # Pod가 살아 있는 한 계속 유지된다.
+**특징**
+- 항상 실행 중이다.
+- 사용자가 직접 접근하지 않는다.
+- 리소스 사용량이 매우 적다.
+- Pod가 살아 있는 한 계속 유지된다.
 
 ```bash
 [root@k8s-master ~]# ssh  guest@k8s-worker1
@@ -1953,29 +2015,31 @@ f5a1f0ddbc5fb       	32 hours ago        	NotReady            	kube-flannel-ds-f
 6cc3fe1a5fa93      	 32 hours ago	NotReady    	kube-proxy-gbr4f        	kube-system         	2                          (default)
 ```
 
+**정리:** Infra Container(pause)는 Pod의 네트워크/IP/볼륨을 계속 유지해주는 보이지 않는 기반 컨테이너로, `crictl pods` 결과에서 실제 kube-flannel/kube-proxy Pod들도 이 구조 위에서 동작함을 확인할 수 있다. 마지막으로 API Server 없이도 동작하는 **Static Pod**를 다룬다.
+
 ---
 
 ## Static Pod란 무엇인가
 
--Static Pod는 kube-api server(쿠버네티스 API 서버)를 거치지 않고,각 노드의 kubelet이 직접 관리하는 Pod이다.
+**Static Pod**는 kube-api server(쿠버네티스 API 서버)를 거치지 않고, 각 노드의 kubelet이 직접 관리하는 Pod이다.
 
--일반적인 Pod 생성 흐름
- # kubectl --> API Server --> Scheduler --> kubelet --> pod 생성
+일반적인 Pod 생성 흐름
+- kubectl --> API Server --> Scheduler --> kubelet --> pod 생성
 
--Static Pod
- # kubelet이 로컬 파일(YAML)을 직접 읽어서 Pod를 생성한다.
- # 즉, 클러스터 전체가 아니라, 특정 노드에 고정되어 실행되는 Pod
+**Static Pod**
+- kubelet이 로컬 파일(YAML)을 직접 읽어서 Pod를 생성한다.
+- 즉, 클러스터 전체가 아니라, 특정 노드에 고정되어 실행되는 Pod
 
 ### 왜 Static Pod가 필요한가
 
--쿠버네티스 클러스터가 처음 올라올 때를 생각해보자.
- API Server, Scheduler, Controller Manager 같은 핵심 컴포넌트는 
- 쿠버네티스가 완전히 동작하기 전에도 먼저 실행되어야 한다.
- 하지만 이 시점에는 API Server가 아직 실행되지 않았기 때문에, 일반적인 방식으로 Pod 생성을 요청할 수 없다.
+쿠버네티스 클러스터가 처음 올라올 때를 생각해보자.
+API Server, Scheduler, Controller Manager 같은 핵심 컴포넌트는 
+쿠버네티스가 완전히 동작하기 전에도 먼저 실행되어야 한다.
+하지만 이 시점에는 API Server가 아직 실행되지 않았기 때문에, 일반적인 방식으로 Pod 생성을 요청할 수 없다.
 
--즉 API Server가 아직 없는데 API Server에게 kube-apiserver Pod를 생성해달라고 요청할 수는 없다.
+즉 API Server가 아직 없는데 API Server에게 kube-apiserver Pod를 생성해달라고 요청할 수는 없다.
 
--그래서 Control Plane의 핵심 컴포넌트들은 API Server를 거치지 않고, 각 노드의 kubelet이 Static Pod 형태로 직접 실행하고 관리한다.
+그래서 Control Plane의 핵심 컴포넌트들은 API Server를 거치지 않고, 각 노드의 kubelet이 Static Pod 형태로 직접 실행하고 관리한다.
 
 ```bash
 [root@k8s-master ~]# kubectl get pods -n kube-system
@@ -1993,48 +2057,48 @@ kube-scheduler-k8s-master            	1/1       Running   	7 (169m ago)   15d
 
 그래서 등장한 방식이 Static Pod이다.
 
--Static Pod는 쿠버네티스 없이도 kubelet 혼자서 실행 가능한 Pod 이기 때문에
- 클러스터의 시작을 책임지는 핵심 컴포넌트 실행에 사용된다.
+Static Pod는 쿠버네티스 없이도 kubelet 혼자서 실행 가능한 Pod 이기 때문에
+클러스터의 시작을 책임지는 핵심 컴포넌트 실행에 사용된다.
 
 ### Static Pod의 동작 구조
 
--kubelet은 특정 디렉터리를 감시한다.
- 예: /etc/kubernetes/manifests
+kubelet은 특정 디렉터리를 감시한다.
+- 예: /etc/kubernetes/manifests
 
--그 디렉터리 안에 YAML 파일이 있으면 kubelet이 자동으로 Pod를 생성한다.
--YAML 파일이 수정되면 Pod도 자동으로 재생성된다.
--YAML 파일을 삭제하면 Pod도 자동으로 삭제된다.
+- 그 디렉터리 안에 YAML 파일이 있으면 kubelet이 자동으로 Pod를 생성한다.
+- YAML 파일이 수정되면 Pod도 자동으로 재생성된다.
+- YAML 파일을 삭제하면 Pod도 자동으로 삭제된다.
 
--Static Pod
- # API Server에 요청하지 않는다.
- # kubelet이 혼자 처리한다.
+**Static Pod**
+- API Server에 요청하지 않는다.
+- kubelet이 혼자 처리한다.
 
 ### Static Pod와 일반 Pod의 차이
 
--일반 Pod
- # API Server를 통해 생성
- # etcd에 정보 저장
- # Scheduler가 노드 배치 결정
- # kubectl로 관리
+**일반 Pod**
+- API Server를 통해 생성
+- etcd에 정보 저장
+- Scheduler가 노드 배치 결정
+- kubectl로 관리
 
--Static Pod
- # kubelet이 직접 생성
- # etcd에 직접 저장되지 않음
- # 특정 노드에 고정
- # kubectl로 생성/삭제 불가
+**Static Pod**
+- kubelet이 직접 생성
+- etcd에 직접 저장되지 않음
+- 특정 노드에 고정
+- kubectl로 생성/삭제 불가
 
 ### Static Pod의 위치와 설정
 
--kubelet 설정 파일에 Static Pod 경로가 지정되어 있다.
--kubelet이 /etc/kubernetes/manifests 디렉터리를 계속 지켜본다.
+kubelet 설정 파일에 Static Pod 경로가 지정되어 있다.
+kubelet이 /etc/kubernetes/manifests 디렉터리를 계속 지켜본다.
 
--그 디렉터리에 다음과 같은 파일이 있으면
- kube-apiserver.yaml
- kube-scheduler.yaml
- kube-controller-manager.yaml 가 자동으로 실행된다.
+그 디렉터리에 다음과 같은 파일이 있으면
+kube-apiserver.yaml
+kube-scheduler.yaml
+kube-controller-manager.yaml 가 자동으로 실행된다.
 
--이 파일들은 kubectl apply로 만든 것이 아니라 노드에 직접 파일로 존재한다.
- kubelet의 config.yaml은 control-plane과 모든 worker node가 갖고있는 파일이다.
+이 파일들은 kubectl apply로 만든 것이 아니라 노드에 직접 파일로 존재한다.
+kubelet의 config.yaml은 control-plane과 모든 worker node가 갖고있는 파일이다.
 
 ```bash
 [root@k8s-master ~]# kubectl get pods -o  wide -n kube-system
@@ -2114,6 +2178,8 @@ volumeStatsAggPeriod: 0s
 
 ### Static Pod 실습 - k8s-worker1에서 생성
 
+k8s-worker1 노드에 직접 접속해 `/etc/kubernetes/manifests`에 YAML을 복사/삭제하며 **Static Pod**가 자동으로 생성·삭제되는 것을 확인하는 실습이다.
+
 ```bash
 	# k8s-worker1 노드 접속
 [root@k8s-master ~]# ssh  guest@k8s-worker1
@@ -2182,3 +2248,5 @@ nginx-static-pod-k8s-worker1	  1/1         Running     0                2m50s   
 [root@k8s-master ~]# kubectl get pods
 No resources found in default namespace.
 ```
+
+**정리:** `/etc/kubernetes/manifests`에 YAML을 넣으면 kubelet이 즉시 Pod를 생성하고, 파일을 지우면 즉시 삭제되는 것을 확인했다. 이는 API Server 없이도 Control Plane 핵심 컴포넌트가 부팅될 수 있게 하는 Static Pod의 핵심 동작 원리다.

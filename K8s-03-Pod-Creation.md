@@ -1,5 +1,13 @@
 # K8s-03 쿠버네티스 Pod 생성
 
+## 목차
+
+1. [언제/왜 쓰는가 — 실무 활용 개요](#언제왜-쓰는가--실무-활용-개요)
+2. [노드 확인](#노드-확인)
+3. [Kubernetes Pod 개념](#kubernetes-pod-개념)
+4. [Pod 생성](#pod-생성)
+5. [Deployment로 Pod 관리](#deployment로-pod-관리)
+
 ## 언제/왜 쓰는가 — 실무 활용 개요
 
 | 상황 | 활용 |
@@ -19,6 +27,8 @@
 ---
 
 ## 노드 확인
+
+Pod를 생성하기 전에 클러스터를 구성하는 **노드(Node)**의 상태를 먼저 확인한다. `kubectl` 명령으로 노드 목록과 상세 정보를 조회할 수 있다.
 
 ```bash
 [root@k8s-master ~]# kubectl  api-resources	# 축약 명령어 확인
@@ -40,16 +50,20 @@ k8s-worker1   Ready    <none>          58m   v1.35.7   192.168.10.101   <none>  
 k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>        Rocky Linux 9.8 (Blue Onyx)     5.14.0-687.36.1.el9_8.x86_64   containerd://2.3.3
 ```
 
+**정리:** 노드 상태가 모두 `Ready`인 것을 확인했으므로, 이제 쿠버네티스의 가장 작은 실행 단위인 **Pod** 개념을 살펴본다.
+
 ---
 
 ## Kubernetes Pod 개념
 
+**Pod**란 무엇이고 왜 컨테이너를 직접 쓰지 않고 Pod 단위로 관리하는지, 그리고 Pod의 특징과 생명주기를 정리한다.
+
 -Kubernetes에서 컨테이너를 실행하기 위한 가장 작은 단위
 
--Pod는 쿠버네티스의 기본 실행 단위 쿠버네티스에서 실제 애플리케이션이 실행되는 가장 작은 단위가 바로 Pod이다.
+-**Pod**는 쿠버네티스의 기본 실행 단위 쿠버네티스에서 실제 애플리케이션이 실행되는 가장 작은 단위가 바로 Pod이다.
  # 컨테이너를 담는 상자 또는 하나의 서비스(웹 서버 등)가 동작하는 기본 단위
 
--Docker에서는 컨테이너가 직접 실행되지만, Kubernetes에서는 컨테이너가 Pod 안에서 실행된다.
+-**Docker**에서는 컨테이너가 직접 실행되지만, Kubernetes에서는 컨테이너가 Pod 안에서 실행된다.
 
 -쿠버네티스는 Pod 단위로 관리한다.
 
@@ -61,10 +75,10 @@ k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>  
  # 쿠버네티스 스케줄링, 관리 단위가 Pod이기 때문에 쿠버네티스는 컨테이너가 아니라 Pod 단위로 배포, 복구, 이동을 관리한다.
 
 
--Pod의 특징 3가지
+-**Pod의 특징 3가지**
 
 1) IP를 가진다
- # Pod는 생성되면 고유한 Pod IP가 하나 생긴다.
+ # Pod는 생성되면 고유한 **Pod IP**가 하나 생긴다.
  # Pod 안의 모든 컨테이너는 이 IP를 공유한다.
 
 2) 네임스페이스(네트워크 + 파일시스템) 공유
@@ -88,9 +102,9 @@ k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>  
 
 
 -Pod는 직접 만들지 않는다.
- # 실무에서는 거의 절대로 kubectl run 으로 Pod를 직접 띄우지 않는다.
+ # 실무에서는 거의 절대로 **kubectl run** 으로 Pod를 직접 띄우지 않는다.
    왜냐하면 Pod는 장애가 발생하면 자동 복구가 안 되고 수평 확장(Replica 증가/감소), 롤링 업데이트도 불가능하다.
- # 실무에서는 Deployment라는 컨트롤러가 Pod를 대신 만든다.
+ # 실무에서는 **Deployment**라는 컨트롤러가 Pod를 대신 만든다.
  # 직접 Pod 만들기 (테스트 용)
  # Deployment로 Pod 관리 (실무 방식)
 
@@ -105,7 +119,7 @@ k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>  
  # 그래서 Pod는 고정된 서버라고 보면 안 되고 언제든 교체되는 실행 단위라고 봐야 한다.
 
 
--Pod의 생명주기(Life Cycle)
+-**Pod의 생명주기(Life Cycle)**
 
 -Pod는 아래와 같은 상태를 거친다.
 
@@ -115,9 +129,13 @@ Pending --> ContainerCreating --> Running --> Succeeded / Failed / CrashLoopBack
 
 -Pod가 Running이어도 내부 컨테이너는 계속 재시작될 수 있다.
 
+**정리:** Pod는 IP를 가지고, 네임스페이스를 공유하며, 언제든 사라졌다 다시 생길 수 있는 일회성 실행 단위이다. 이제 실제로 `kubectl run` 명령으로 Pod를 직접 생성해본다.
+
 ---
 
 ## Pod 생성
+
+**kubectl run** 명령으로 Pod를 직접 생성하고, 상태 조회·상세 정보 확인·응답 테스트·삭제까지의 흐름을 살펴본다.
 
 ```bash
 [root@k8s-master ~]# kubectl  run  webserver  --image=nginx:latest  --port 80
@@ -230,6 +248,8 @@ webserver   1/1     Running   0          40m   10.244.2.2   k8s-worker2   <none>
 
 ### curl 로 Pod 응답 확인
 
+생성된 Pod의 IP로 **curl**을 실행해 nginx 웹 서버가 정상 응답하는지 확인한다.
+
 ```bash
 [root@k8s-master ~]# curl http://10.244.2.2
 <!DOCTYPE html>
@@ -263,6 +283,8 @@ security features and capabilities please refer to
 
 ### elinks 설치 및 사용
 
+CLI 환경에서 웹 페이지 응답을 확인하기 위한 텍스트 기반 웹 브라우저 **elinks**를 설치하고 사용하는 과정이다.
+
 ```bash
 # EPEL(Extra Packages for Enterprise Linux) 저장소를 설치한다.
 # Rocky Linux 기본 저장소에 없는 추가 패키지를 설치할 수 있도록 저장소를 추가한다.
@@ -282,6 +304,8 @@ security features and capabilities please refer to
 
 ### Pod 삭제
 
+`kubectl delete pods` 명령으로 생성했던 webhttp, webserver Pod를 삭제한다.
+
 ```bash
 [root@k8s-master ~]# kubectl  get  pods
 NAME        READY   STATUS    RESTARTS   AGE
@@ -298,16 +322,20 @@ pod "webserver" deleted from default namespace
 No resources found in default namespace.
 ```
 
+**정리:** `kubectl run`으로 Pod를 직접 생성/삭제하는 방법을 확인했다. 하지만 실무에서는 Pod를 직접 다루지 않고 **Deployment** 컨트롤러로 관리하므로, 다음 섹션에서 이를 다룬다.
+
 ---
 
 ## Deployment로 Pod 관리
+
+**Deployment**를 사용해 여러 개의 Pod를 자동으로 생성하고, 장애 시 자동 복구되며, replicas 수를 동적으로 조정하는 방법을 다룬다.
 
 ```bash
 [root@k8s-master ~]# kubectl  create  deployment  sol-deploy  --image=nginx:latest  --replicas=3
 deployment.apps/sol-deploy created
 ```
 
--deployment
+-**deployment**
  # 리소스 종류(Type)
  # Deployment는 다음 기능을 가진 가장 중요한 쿠버네티스 컨트롤러
  # Pod 자동 생성
@@ -375,6 +403,8 @@ sol-deploy-956c888c6-c9hng   1/1     Running   0          8m54s   10.244.1.4   k
 
 ### Pod 하나 삭제 → 자동 재생성 확인
 
+Deployment가 관리하는 Pod 중 하나를 삭제했을 때 자동으로 새 Pod가 생성되어 replicas 수가 유지되는지 확인한다.
+
 ```bash
 [root@k8s-master ~]# kubectl get pods
 NAME                          READY   STATUS    RESTARTS   AGE
@@ -395,6 +425,8 @@ sol-deploy-956c888c6-pthxd    0/1     ContainerCreating   0          3s
 Pod를 삭제해도 Deployment가 즉시 새 Pod(pthxd)를 생성하여 replicas=3을 유지한다.
 
 ### kubectl edit 으로 replicas 변경 (3 → 5)
+
+**kubectl edit** 명령으로 Deployment 스펙을 직접 열어 replicas 값을 3에서 5로 수정해 스케일 아웃한다.
 
 ```bash
 [root@k8s-master ~]# kubectl  edit  deployments.apps sol-deploy
@@ -438,7 +470,11 @@ sol-deploy-956c888c6-kcv2w    1/1     Running             0          17m
 sol-deploy-956c888c6-pthxd    1/1     Running             0          5m42s
 ```
 
+**정리:** replicas 값을 수정하는 것만으로 Deployment가 Pod 개수를 즉시 목표 수치에 맞춰 조정하는 것을 확인했다.
+
 ### Deployment 삭제
+
+Deployment를 삭제하면 그것이 관리하던 모든 Pod도 함께 제거된다.
 
 ```bash
 [root@k8s-master ~]# kubectl  delete  deployments.apps  sol-deploy

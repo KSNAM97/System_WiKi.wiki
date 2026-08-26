@@ -1,8 +1,28 @@
 # Kubernetes Service
 
+## 목차
+
+1. [Service란?](#service란)
+2. [Service의 핵심 역할](#service의-핵심-역할)
+3. [Service가 하는 일 (동작 개념)](#service가-하는-일-동작-개념)
+4. [Service가 Pod를 찾는 방법 (Label & Selector)](#service가-pod를-찾는-방법-label--selector)
+5. [Kubernetes Service Type](#kubernetes-service-type)
+6. [Service 주요 타입 상세](#service-주요-타입-상세)
+7. [Service 타입별 실무 활용 가이드](#service-타입별-실무-활용-가이드)
+8. [Deployment + Service YAML 기본 예시](#deployment--service-yaml-기본-예시)
+9. [ClusterIP 실습](#clusterip-실습)
+10. [NodePort 실습](#nodeport-실습)
+11. [LoadBalancer 실습](#loadbalancer-실습)
+12. [ExternalName 실습](#externalname-실습)
+13. [EX) ExternalName Service를 생성하여 naver라는 이름으로 google.com에 접근](#ex-externalname-service를-생성하여-naver라는-이름으로-googlecom에-접근)
+14. [Headless Service 실습](#headless-service-실습)
+15. [EX) Headless Service와 StatefulSet을 연동해서 Pod 3개를 생성하고, 각 Pod가 고정된 이름으로 DNS 조회되는지 확인](#ex-headless-service와-statefulset을-연동해서-pod-3개를-생성하고-각-pod가-고정된-이름으로-dns-조회되는지-확인)
+
+---
+
 ## Service란?
 
-쿠버네티스 Service는 계속 바뀌는 Pod들을 대신해서 고정된 단일 진입점(주소와 이름)을 제공해주는 객체이다.
+쿠버네티스 **Service**는 계속 바뀌는 Pod들을 대신해서 고정된 단일 진입점(주소와 이름)을 제공해주는 객체이다.
 
 쿠버네티스에서 실제 애플리케이션은 Pod 안에서 실행된다.
 하지만 Pod는 고정된 서버처럼 계속 유지되는 리소스가 아니다.
@@ -28,11 +48,13 @@ Pod가 새로 만들어질 때마다 IP 주소가 매번 바뀐다.
 이 상태에서 DB, 다른 서비스, 외부 사용자가 Pod IP를 직접 사용한다면 서비스는 바로 끊어진다.
 그래서 필요한 것이 Service다.
 
+> **정리**: Pod의 IP는 언제든 바뀔 수 있으므로, 바뀌지 않는 고정 접점 역할을 하는 Service가 필요하다.
+
 ---
 
 ## Service의 핵심 역할
 
-Service는 다음 역할을 한다:
+**Service**는 다음 역할을 한다:
 - 여러 Pod를 하나의 서비스로 묶는다.
 - 고정된 접근 지점을 제공한다. (단일 진입점 제공)
 - Pod가 바뀌어도 사용자는 신경 쓸 필요가 없다.
@@ -46,7 +68,7 @@ Service는 Pod들이 바뀌어도 항상 동일한 주소와 이름으로 접근
 
 - Service는 Pod를 직접 생성하지 않는다.
 - Service는 Pod를 선택만 한다.
-- 선택 기준은 **label** 이다.
+- 선택 기준은 **label**(레이블) 이다.
 
 **예시 개념 흐름:**
 
@@ -58,9 +80,13 @@ Service는 Pod들이 바뀌어도 항상 동일한 주소와 이름으로 접근
 
 Pod가 추가되거나 삭제되면 Service는 자동으로 대상 목록을 갱신한다.
 
+> **정리**: Service는 Pod를 직접 관리하지 않고 label을 기준으로 대상을 자동 추적하며, 실제 트래픽 전달과 대상 갱신은 아래에서 다루는 **selector**와 **Endpoints** 메커니즘을 통해 이뤄진다.
+
 ---
 
 ## Service가 Pod를 찾는 방법 (Label & Selector)
+
+Service가 Pod를 식별하는 핵심 수단은 **selector**이다. Pod에 붙은 label과 Service의 selector가 일치하면 자동으로 연결된다.
 
 **Pod 예시:**
 ```yaml
@@ -81,6 +107,8 @@ spec:
 Service는 Pod 이름, Pod IP를 전혀 몰라도 된다.
 Label만 맞으면 자동으로 Service와 연결된다.
 
+> **정리**: selector와 label의 일치 여부만으로 Service-Pod 연결이 결정되며, 이 관계는 쿠버네티스 내부적으로 **Endpoints** 객체에 실시간으로 반영된다.
+
 ---
 
 ## Kubernetes Service Type
@@ -88,7 +116,7 @@ Label만 맞으면 자동으로 Service와 연결된다.
 쿠버네티스에서 Pod는 생성되고 삭제될 수 있으며, Pod가 다시 생성되면 IP 주소가 변경될 수 있다.
 따라서 클라이언트가 Pod의 IP를 직접 사용하면 문제가 발생한다.
 
-Service는 Pod에 접근하기 위한 고정된 네트워크 엔드포인트를 제공하고, 선택된 Pod로 트래픽을 전달하는 논리적 객체다.
+**Service**는 Pod에 접근하기 위한 고정된 네트워크 엔드포인트를 제공하고, 선택된 Pod로 트래픽을 전달하는 논리적 객체다. 쿠버네티스는 용도에 따라 여러 **Service Type**을 제공한다.
 
 **Service Type 목록:**
 | 타입 | 설명 |
@@ -105,7 +133,7 @@ Service는 Pod에 접근하기 위한 고정된 네트워크 엔드포인트를 
 
 ### 1) ClusterIP (기본값)
 
-- ClusterIP는 Service의 기본 타입이다.
+- **ClusterIP**는 Service의 기본 타입이다.
 - 클러스터 내부에서만 접근할 수 있는 가상 IP(ClusterIP)를 제공한다.
 - 외부에서 직접 접근할 수 없다.
 - 주로 클러스터 내부의 마이크로서비스 간 통신에 사용한다.
@@ -119,7 +147,7 @@ Service는 Pod에 접근하기 위한 고정된 네트워크 엔드포인트를 
 
 ### 2) NodePort
 
-- 각 Node의 특정 포트를 열어 외부에서 Service에 접근할 수 있도록 한다.
+- **NodePort**는 각 Node의 특정 포트를 열어 외부에서 Service에 접근할 수 있도록 한다.
 - 일반적으로 `30000~32767` 범위의 포트를 사용한다.
 
 ```
@@ -143,7 +171,7 @@ Node IP:NodePort  →  Service  →  Pod
 
 ### 3) LoadBalancer
 
-- 외부 Load Balancer를 통해 Service에 접근할 수 있도록 하는 타입이다.
+- **LoadBalancer**는 외부 Load Balancer를 통해 Service에 접근할 수 있도록 하는 타입이다.
 - 클라우드 환경에서 주로 사용한다. (AWS, Azure, GCP...)
 - 클라우드 환경의 Kubernetes에서 LoadBalancer Service를 생성하면 클라우드 환경에 따라 외부 Load Balancer가 프로비저닝될 수 있다.
 
@@ -157,7 +185,7 @@ Node IP:NodePort  →  Service  →  Pod
 
 ### 4) ExternalName
 
-- 쿠버네티스 외부에 있는 서비스의 DNS 이름을 Service 이름으로 매핑한다.
+- **ExternalName**은 쿠버네티스 외부에 있는 서비스의 DNS 이름을 Service 이름으로 매핑한다.
 - 즉, Pod를 연결하는 것이 아니라 "Service 이름 → 외부 DNS 이름"을 연결하는 방식이다.
 - 셀렉터(selector)를 사용하지 않는다. (연결할 Pod가 없기 때문에 Pod를 선택하지 않는다.)
 - 클러스터 내부의 애플리케이션이 외부 서비스를 쿠버네티스 내부의 Service 이름으로 사용할 수 있도록 하기 위한 목적
@@ -203,7 +231,7 @@ mydb.default.svc.cluster.local
 
 ### 5) Headless Service
 
-- Headless Service는 ClusterIP에 IP 주소가 없는 Service다.
+- **Headless Service**는 ClusterIP에 IP 주소가 없는 Service다.
 - `clusterIP: None`으로 설정한다.
 - 일반적인 Service처럼 하나의 ClusterIP로 트래픽을 전달하지 않는다.
 - DNS 조회 시 Service의 ClusterIP 대신 연결된 Pod들의 IP를 조회할 수 있다.
@@ -213,6 +241,8 @@ mydb.default.svc.cluster.local
 - StatefulSet
 - 데이터베이스 클러스터
 - 각 Pod를 개별적으로 식별해야 하는 경우
+
+> **정리**: ClusterIP, NodePort, LoadBalancer, ExternalName, Headless Service는 각각 접근 범위와 용도가 다르며, 실무에서는 상황에 맞게 조합해서 사용한다.
 
 ---
 
@@ -306,6 +336,8 @@ mydb.default.svc.cluster.local
 - DNS 조회 시 Service IP 대신 Pod IP 목록이 직접 반환됨
 - kube-proxy가 개입하지 않아 트래픽 분산 없이 Pod 직접 접근
 
+> **정리**: 실무에서는 내부 통신은 ClusterIP, 임시/개발용 외부 접근은 NodePort, 운영 환경 외부 노출은 LoadBalancer, 외부 서비스 연동은 ExternalName, Stateful 워크로드는 Headless Service를 선택하는 것이 일반적인 기준이다. 이제 실제 YAML 예시를 통해 Deployment와 Service가 어떻게 연결되는지 살펴본다.
+
 ---
 
 ## Deployment + Service YAML 기본 예시
@@ -352,6 +384,8 @@ spec:
 ---
 
 ## ClusterIP 실습
+
+앞서 살펴본 **ClusterIP** 타입을 실제로 생성하고 동작을 확인하는 실습이다.
 
 ### 개요
 - selector의 label이 동일한 파드들의 그룹으로 묶어 단일 진입점(Virtual IP)을 생성
@@ -863,6 +897,8 @@ pod "svc-in-pod" deleted from default namespace
 pod "svc-out-pod" deleted from default namespace
 ```
 
+> **정리**: ClusterIP 실습을 통해 selector와 label 일치 여부에 따라 Endpoints가 자동으로 갱신되는 것을 확인했다. 이어서 외부 접근이 가능한 **NodePort** 타입을 실습한다.
+
 ---
 
 ## NodePort 실습
@@ -976,6 +1012,8 @@ k8s-worker1   Ready    <none>        9d    v1.35.7   192.168.10.101    <none>   
 k8s-worker2   Ready    <none>        9d    v1.35.7   192.168.10.102    <none>        Rocky Linux 9.8 (Blue Onyx)   5.14.0-687.36.1.el9_8.x86_64
 ```
 
+> **정리**: NodePort는 각 노드에 동일한 포트를 열어 외부 접근을 허용한다. 다음은 클라우드 환경에서 사용하는 **LoadBalancer** 타입 실습이다.
+
 ---
 
 ## LoadBalancer 실습
@@ -1022,6 +1060,8 @@ loadbalancer-service   LoadBalancer   10.111.152.137   <pending>     80:31378/TC
 [root@k8s-master ~]# kubectl  delete   service  loadbalancer-service
 service "loadbalancer-service" deleted from default namespace
 ```
+
+> **정리**: LoadBalancer는 클라우드 환경이 아니면 `EXTERNAL-IP`가 `<pending>` 상태로 유지된다. 다음은 클러스터 외부 서비스를 내부 이름으로 매핑하는 **ExternalName** 실습이다.
 
 ---
 
@@ -1095,6 +1135,8 @@ Address: 2606:4700:10::ac42:93f3
 
 command terminated with exit code 1
 ```
+
+> **정리**: `nslookup` 결과 Service 이름이 `CNAME`으로 외부 DNS에 연결됨을 확인했다. 아래는 동일한 개념을 다른 이름으로 적용해보는 예제이다.
 
 ---
 
@@ -1203,13 +1245,15 @@ pod "curlpod" deleted from default namespace
 No resources found in default namespace.
 ```
 
+> **정리**: ExternalName Service는 Pod를 선택하지 않고 DNS CNAME만 연결하므로, 클러스터 내부 코드가 외부 서비스 주소 변경에 영향받지 않도록 하는 데 유용하다. 다음은 개별 Pod IP를 직접 노출하는 **Headless Service** 실습이다.
+
 ---
 
 ## Headless Service 실습
 
 ### 개요
 
-- Headless Service는 서비스 IP(ClusterIP)를 아예 만들지 않는 Service다.
+- **Headless Service**는 서비스 IP(ClusterIP)를 아예 만들지 않는 Service다.
 - 일반 Service는 하나의 가상 IP(ClusterIP)를 만들고 그 IP 뒤에서 여러 Pod로 트래픽을 분산한다.
 - Headless Service는 ClusterIP를 만들지 않는다. 대신 Pod 각각의 IP를 그대로 노출한다.
 - 즉, 로드밸런서를 없애고 Pod 하나하나를 직접 보이게 만드는 Service이다.
@@ -1483,6 +1527,8 @@ service "clusterip-service" deleted from default namespace
 service "headless-service" deleted from default namespace
 ```
 
+> **정리**: Headless Service는 DNS 조회 시 ClusterIP 대신 Pod IP 목록을 그대로 반환한다는 것을 확인했다. 마지막으로 **StatefulSet**과 결합해 각 Pod가 고정된 이름으로 조회되는지 실습한다.
+
 ---
 
 ## EX) Headless Service와 StatefulSet을 연동해서 Pod 3개를 생성하고, 각 Pod가 고정된 이름으로 DNS 조회되는지 확인
@@ -1684,3 +1730,5 @@ web-sts-0   1/1     Running   0          4m7s   10.244.1.9    k8s-worker1   <non
 web-sts-1   1/1     Running   0          4m5s   10.244.2.9    k8s-worker2   <none>            <none>
 web-sts-2   1/1     Running   0          4m4s   10.244.1.10   k8s-worker1   <none>            <none>
 ```
+
+> **정리**: StatefulSet과 Headless Service를 함께 사용하면 각 Pod가 `<pod-name>.<service-name>` 형태의 고정된 DNS 이름을 가지게 되어, Pod가 재생성되어도 동일한 이름으로 식별 및 접근이 가능하다.
