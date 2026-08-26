@@ -43,28 +43,28 @@
 -쿠버네티스 클러스터를 직접 구성하는 도구 정리
 
 -**kubeadm**
- # 쿠버네티스 프로젝트에서 공식으로 제공하는 클러스터 생성, 설치, 관리 도구
- # 최소한의 구성 요소만 설치해 주기 때문에 구조를 이해하면서 직접 클러스터를 구축하고 싶은 학습자에게 적합
- # 마스터 노드 초기화, 워커 노드 조인, 인증서 관리 등 기본 기능 제공
- # 클라우드 환경, 온프레미스 모두 사용 가능
- # 디버깅과 구조 이해 목적의 실습 환경에서 가장 많이 사용됨
+  - 쿠버네티스 프로젝트에서 공식으로 제공하는 클러스터 생성, 설치, 관리 도구
+  - 최소한의 구성 요소만 설치해 주기 때문에 구조를 이해하면서 직접 클러스터를 구축하고 싶은 학습자에게 적합
+  - 마스터 노드 초기화, 워커 노드 조인, 인증서 관리 등 기본 기능 제공
+  - 클라우드 환경, 온프레미스 모두 사용 가능
+  - 디버깅과 구조 이해 목적의 실습 환경에서 가장 많이 사용됨
 
 
 -**kubespray**
- # 쿠버네티스 클러스터를 자동으로 배포해 주는 오픈소스 프로젝트
- # 다양한 OS(Ubuntu, CentOS, Rocky 등)를 지원하며, 설치 옵션을 매우 세밀하게 조정할 수 있음
- # 온프레미스 환경에서 상용 수준의 쿠버네티스 클러스터를 구성하거나
+  - 쿠버네티스 클러스터를 자동으로 배포해 주는 오픈소스 프로젝트
+  - 다양한 OS(Ubuntu, CentOS, Rocky 등)를 지원하며, 설치 옵션을 매우 세밀하게 조정할 수 있음
+  - 온프레미스 환경에서 상용 수준의 쿠버네티스 클러스터를 구성하거나
    여러 대의 서버에 복잡한 설정을 반복해야 할 때 유용
- # 고가용성(HA) 구성, 인증서 관리, 네트워크 플러그인(CNI) 설치까지 자동화됨
- # Calico, Flannel, Weave 등 다양한 CNI 플러그인을 선택하여 구성 가능
- # 기업 환경에서 자동화된 쿠버네티스 배포 도구로 많이 활용됨
+  - 고가용성(HA) 구성, 인증서 관리, 네트워크 플러그인(CNI) 설치까지 자동화됨
+  - Calico, Flannel, Weave 등 다양한 CNI 플러그인을 선택하여 구성 가능
+  - 기업 환경에서 자동화된 쿠버네티스 배포 도구로 많이 활용됨
 
 
 -**CNI(Container Network Interface)**
- # 컨테이너와 쿠버네티스에서 네트워크를 사용할 수 있도록 만드는 표준 규칙(인터페이스)이다.
- # 쿠버네티스 안의 모든 컨테이너가 서로 통신할 수 있도록 네트워크를 만들어 주는 네트워크 플러그인 규격이다.
- # 쿠버네티스 자체는 네트워크 기능을 직접 제공하지 않는다.
- # 대신 CNI라는 규칙만 제공하고, 실제 네트워크 동작은 CNI 플러그인이 수행한다.
+  - 컨테이너와 쿠버네티스에서 네트워크를 사용할 수 있도록 만드는 표준 규칙(인터페이스)이다.
+  - 쿠버네티스 안의 모든 컨테이너가 서로 통신할 수 있도록 네트워크를 만들어 주는 네트워크 플러그인 규격이다.
+  - 쿠버네티스 자체는 네트워크 기능을 직접 제공하지 않는다.
+  - 대신 CNI라는 규칙만 제공하고, 실제 네트워크 동작은 CNI 플러그인이 수행한다.
 
 
 -CNI 종류
@@ -111,8 +111,8 @@
 -노드 = 쿠버네티스 클러스터를 구성하는 각각의 서버, 컨테이너(Pod)를 실행할 수 있는 컴퓨터
 
 -쿠버네티스의 노드는 크게 두 종류로 구분한다.
- # **Control Plane Node(Master Node)**	: 전체 클러스터를 관리하는 지휘자
- # **Worker Node** 			: 실제 Pod와 컨테이너를 실행하는 작업 서버
+  - **Control Plane Node(Master Node)**	: 전체 클러스터를 관리하는 지휘자
+  - **Worker Node** 			: 실제 Pod와 컨테이너를 실행하는 작업 서버
 
 
 #### Control Plane Node (Master Node)
@@ -124,12 +124,12 @@
 -사용자가 kubectl 명령을 실행하면 대부분의 요청은 Control Plane의 API Server를 통해 처리된다.
 
 -주요 역할
- # 클러스터 전체 상태 관리
- # Worker Node 상태 확인
- # Pod가 실행될 Worker Node 결정(Scheduling)
- # 장애 발생 시 Pod 재생성 및 복구
- # Kubernetes API 요청 처리
- # 클러스터 설정 및 상태 정보 저장
+  - 클러스터 전체 상태 관리
+  - Worker Node 상태 확인
+  - Pod가 실행될 Worker Node 결정(Scheduling)
+  - 장애 발생 시 Pod 재생성 및 복구
+  - Kubernetes API 요청 처리
+  - 클러스터 설정 및 상태 정보 저장
 
 
 #### Worker Node
@@ -139,11 +139,11 @@
 -웹서버, WAS, API서버, 데이터처리 프로그램 등 실제 서비스용 애플리케이션은 일반적으로 Worker Node에서 실행된다.
 
 -주요 역할
- # Pod 및 컨테이너 실행
- # CPU, Memory 등의 자원 제공
- # 서비스 트래픽 처리
- # Control Plane의 명령에 따라 Pod 생성/삭제
- # 컨테이너 런타임(containerd 등)을 이용하여 실제 컨테이너 실행
+  - Pod 및 컨테이너 실행
+  - CPU, Memory 등의 자원 제공
+  - 서비스 트래픽 처리
+  - Control Plane의 명령에 따라 Pod 생성/삭제
+  - 컨테이너 런타임(containerd 등)을 이용하여 실제 컨테이너 실행
 
 
 ### 2) 클러스터(Cluster)
@@ -155,24 +155,24 @@
 -왜 여러 서버를 하나의 클러스터로 구성하는 이유
 
 1. 장애 대응
- # 특정 Worker Node에 장애가 발생해도 다른 정상적인 Node에서 Pod를 다시 실행하도록 할 수 있다.
- # 따라서 서버 한 대의 장애가 전체 서비스 장애로 바로 이어지는 것을 줄일 수 있다.
+  - 특정 Worker Node에 장애가 발생해도 다른 정상적인 Node에서 Pod를 다시 실행하도록 할 수 있다.
+  - 따라서 서버 한 대의 장애가 전체 서비스 장애로 바로 이어지는 것을 줄일 수 있다.
 
 2. 부하 분산
- # 사용자 요청이나 트래픽이 많을 경우 여러 Pod와 Node에 작업을 분산할 수 있다.
- # 한 대의 서버가 모든 요청을 처리하는 것보다 안정적으로 서비스를 운영할 수 있다.
+  - 사용자 요청이나 트래픽이 많을 경우 여러 Pod와 Node에 작업을 분산할 수 있다.
+  - 한 대의 서버가 모든 요청을 처리하는 것보다 안정적으로 서비스를 운영할 수 있다.
 
 3. 확장성(Scaling)
- # 서비스 사용량이 증가하면 Pod의 개수를 증가시키거나 Worker Node를 추가할 수 있다.
- # 반대로 사용량이 감소하면 필요에 따라 Pod 수를 줄일 수도 있다.
+  - 서비스 사용량이 증가하면 Pod의 개수를 증가시키거나 Worker Node를 추가할 수 있다.
+  - 반대로 사용량이 감소하면 필요에 따라 Pod 수를 줄일 수도 있다.
 
 4. 자동 복구(Self-Healing)
- # 실행 중인 Pod에 장애가 발생하면 쿠버네티스가 이를 감지하고 새로운 Pod를 생성할 수 있다.
- # 사용자가 매번 직접 컨테이너를 다시 실행하지 않아도 된다.
+  - 실행 중인 Pod에 장애가 발생하면 쿠버네티스가 이를 감지하고 새로운 Pod를 생성할 수 있다.
+  - 사용자가 매번 직접 컨테이너를 다시 실행하지 않아도 된다.
 
 5. 중앙 관리
- # 수십 대 또는 수백 대의 서버에서 각각 컨테이너를 직접 관리하는 것은 매우 어렵다.
- # 쿠버네티스는 여러 Node와 Pod를 하나의 클러스터 단위로 관리할 수 있게 해준다.
+  - 수십 대 또는 수백 대의 서버에서 각각 컨테이너를 직접 관리하는 것은 매우 어렵다.
+  - 쿠버네티스는 여러 Node와 Pod를 하나의 클러스터 단위로 관리할 수 있게 해준다.
 
 
 ### 3) 파드(Pod)
@@ -189,22 +189,22 @@
 -같은 Pod 안에 있는 컨테이너들은 매우 밀접하게 동작하는 프로그램들로 구성하는 경우가 많다.
 
 -Pod의 주요 특징
- # Pod에는 하나 이상의 컨테이너가 포함될 수 있다.
- # 같은 Pod 안의 컨테이너들은 동일한 네트워크 공간을 공유한다.
- # 같은 Pod의 컨테이너는 하나의 Pod IP를 공유한다.
- # 같은 Pod 안에서는 localhost를 이용하여 서로 통신할 수 있다.
- # 필요에 따라 Volume을 연결하여 데이터를 공유할 수 있다.
- # Pod는 Worker Node 위에서 실행된다.
- # Pod에 장애가 발생하면 Deployment 등의 Controller가 새로운 Pod를 생성할 수 있다.
+  - Pod에는 하나 이상의 컨테이너가 포함될 수 있다.
+  - 같은 Pod 안의 컨테이너들은 동일한 네트워크 공간을 공유한다.
+  - 같은 Pod의 컨테이너는 하나의 Pod IP를 공유한다.
+  - 같은 Pod 안에서는 localhost를 이용하여 서로 통신할 수 있다.
+  - 필요에 따라 Volume을 연결하여 데이터를 공유할 수 있다.
+  - Pod는 Worker Node 위에서 실행된다.
+  - Pod에 장애가 발생하면 Deployment 등의 Controller가 새로운 Pod를 생성할 수 있다.
 
 -쿠버네티스는 Pod 단위로 다음과 같은 작업을 수행한다.
- # Pod 생성
- # Pod 삭제
- # Pod 배치
- # Pod 재시작 및 재생성
- # Pod 개수 확장/축소
- # Pod 네트워크 연결
- # Pod 상태 확인
+  - Pod 생성
+  - Pod 삭제
+  - Pod 배치
+  - Pod 재시작 및 재생성
+  - Pod 개수 확장/축소
+  - Pod 네트워크 연결
+  - Pod 상태 확인
 
 -Worker Node 안에서 Pod가 실행되고 Pod 안에서 Container가 실행된다.
 
@@ -567,13 +567,13 @@ SELINUXTYPE=targeted
 -Pod의 네트워크는 CNI 플러그인이 구성, 이때 Bridge를 통과하는 패킷도 Linux의 Netfilter가 검사할 수 있어야 한다.
 
 -**Netfilter**
- # Linux 커널에서 네트워크 패킷을 검사하고 처리하는 기능
+  - Linux 커널에서 네트워크 패킷을 검사하고 처리하는 기능
 
 -**br_netfilter**
- # Linux Bridge를 통과하는 패킷도 Netfilter가 처리할 수 있도록 해주는 커널 모듈
+  - Linux Bridge를 통과하는 패킷도 Netfilter가 처리할 수 있도록 해주는 커널 모듈
 
 -**iptables**
- # Netfilter에 패킷 처리 규칙을 설정하는 명령어 도구
+  - Netfilter에 패킷 처리 규칙을 설정하는 명령어 도구
 
 ```bash
 # 리눅스 커널에 bridge network도 검사해달라고 요청
@@ -610,11 +610,11 @@ EOF
 -kubelet은 API Server에서 자신의 Node에 배치된 Pod 정보를 확인한 뒤, CRI를 통해 containerd에 컨테이너 실행을 요청한다.
 
 -containerd는 요청을 받아 다음과 같은 실제 작업을 수행한다.
- # 컨테이너 이미지 다운로드(Pull)
- # 컨테이너 생성
- # 컨테이너 시작 및 종료
- # 컨테이너 상태 관리
- # 이미지 및 컨테이너 관리
+  - 컨테이너 이미지 다운로드(Pull)
+  - 컨테이너 생성
+  - 컨테이너 시작 및 종료
+  - 컨테이너 상태 관리
+  - 이미지 및 컨테이너 관리
 
 ### 2-2) Docker repo 추가 (마스터, 워커 모두 실행)
 
@@ -626,15 +626,15 @@ EOF
  대신 믿을 수 있는 창고(repo)에서만 프로그램을 가져온다.
 
 -윈도우 방식
- # 홈페이지 접속
- # exe 다운로드
- # 설치
+  - 홈페이지 접속
+  - exe 다운로드
+  - 설치
 
 -리눅스 방식
- # repo에 있는지 확인
- # 있으면 바로 설치
- # 없으면 설치 불가
- # 이유
+  - repo에 있는지 확인
+  - 있으면 바로 설치
+  - 없으면 설치 불가
+  - 이유
     * 보안
     * 버전 관리
     * 의존성 자동 해결
@@ -642,10 +642,10 @@ EOF
 -repo 없이 설치하려면 파일 직접 다운로드, 라이브러리 하나씩 수동 설치, 충돌 나면 직접 해결해야 한다.(의존성 문제)
 
 -repo 안의 정보
- # 프로그램 파일
- # 필요한 라이브러리
- # 버전 정보
- # 의존성 정보등이 전부 들어 있다.
+  - 프로그램 파일
+  - 필요한 라이브러리
+  - 버전 정보
+  - 의존성 정보등이 전부 들어 있다.
 
 그래서 dnf install nginx 이 한 줄로 nginx + 필요한 모든 것 전부 같이 설치된다.
 
@@ -701,12 +701,12 @@ EOF
 
 수정 사항:
 - `disabled_plugins` 안에 `"cri"` 제거
-  # CRI는 kubelet과 통신하기 위한 인터페이스
-  # 비활성화되어 있으면 kubelet이 런타임을 찾지 못한다.
+  - CRI는 kubelet과 통신하기 위한 인터페이스
+  - 비활성화되어 있으면 kubelet이 런타임을 찾지 못한다.
 
 - `SystemdCgroup = true` 설정
-  # cgroup: Linux에서 CPU, Memory, Process 등의 자원을 그룹별로 제한하고 관리하는 기능
-  # containerd가 cgroup을 직접 관리하지 않고 systemd를 이용해서 관리하도록 설정
+  - cgroup: Linux에서 CPU, Memory, Process 등의 자원을 그룹별로 제한하고 관리하는 기능
+  - containerd가 cgroup을 직접 관리하지 않고 systemd를 이용해서 관리하도록 설정
 
 ```bash
 [root@k8s-master ~]# systemctl restart containerd
@@ -732,9 +732,9 @@ dnf install kubeadm / dnf install kubelet / dnf install kubectl을 그대로 실
 이 작업이 바로 Kubernetes repo 추가다.
 
 -kubeadm / kubelet / kubectl
- # **kubeadm**	: 쿠버네티스 클러스터를 만드는 도구
- # **kubelet**	: 각 노드에서 항상 실행되는 에이전트
- # **kubectl**	: 쿠버네티스를 조작하는 명령어
+  - **kubeadm**	: 쿠버네티스 클러스터를 만드는 도구
+  - **kubelet**	: 각 노드에서 항상 실행되는 에이전트
+  - **kubectl**	: 쿠버네티스를 조작하는 명령어
 
 -이 3개는 쿠버네티스 공식 구성 요소이므로 공식 repo에서만 설치하는 게 원칙이다.
 
@@ -855,8 +855,8 @@ kubeadm join 192.168.10.101:6443 --token cr55qt.19pkewhugq2lg8ew \
 ```
 
 -cp /etc/kubernetes/admin.conf $HOME/.kube/config
- # kubeadm이 만들어 준 관리자 설정 파일을 kubectl이 기본으로 읽는 위치로 복사
- # kubectl은 기본적으로 $HOME/.kube/config 이 파일을 자동으로 읽는다.
+  - kubeadm이 만들어 준 관리자 설정 파일을 kubectl이 기본으로 읽는 위치로 복사
+  - kubectl은 기본적으로 $HOME/.kube/config 이 파일을 자동으로 읽는다.
 
 ```bash
 [root@k8s-master ~]# ls -la .kube/
@@ -898,13 +898,13 @@ k8s-master   NotReady   control-plane  18m   v1.30.14
  그래서 필요한 게 CNI다.
 
 -**CNI = Container Network Interface**
- # Pod 네트워크를 실제로 만들어주는 플러그인
+  - Pod 네트워크를 실제로 만들어주는 플러그인
 
 -CNI 종류
- # Flannel
- # Calico
- # Weave
- # Cilium
+  - Flannel
+  - Calico
+  - Weave
+  - Cilium
 
 -그중 Flannel은 설정이 가장 단순해서 실습에 많이 사용된다.
 
@@ -972,9 +972,9 @@ echo "source <(kubectl completion bash)" >> ~/.bashrc
 -**kubectl**은 쿠버네티스(Kubernetes) 클러스터를 관리하기 위한 명령어 도구(Command Line Tool)이다.
 
 -쉽게 말하면
- # 쿠버네티스에게 명령을 전달하는 리모컨
- # 쿠버네티스 API 서버에 요청을 보내는 통역사
- # 쿠버네티스 리소스를 만들고 관리할 수 있는 도구
+  - 쿠버네티스에게 명령을 전달하는 리모컨
+  - 쿠버네티스 API 서버에 요청을 보내는 통역사
+  - 쿠버네티스 리소스를 만들고 관리할 수 있는 도구
 
 -kubectl --> Kubernetes API Server  -->  노드/파드/서비스에 반영
 
@@ -987,13 +987,13 @@ echo "source <(kubectl completion bash)" >> ~/.bashrc
 
 2) kubectl은 kubeconfig 파일을 읽는다.  
 이 파일에 다음 정보가 들어 있다.
- # 쿠버네티스 API 서버 주소 (https://192.168.10.100:6443)
- # 인증 정보(토큰, 인증서 등)
- # 어떤 클러스터에 연결할지
- # 어떤 사용자 권한으로 실행할지
+  - 쿠버네티스 API 서버 주소 (https://192.168.10.100:6443)
+  - 인증 정보(토큰, 인증서 등)
+  - 어떤 클러스터에 연결할지
+  - 어떤 사용자 권한으로 실행할지
 
 3) API 서버에 요청 전송  
- # kubectl --> API Server 에 HTTP/HTTPS 요청을 보냄.
+  - kubectl --> API Server 에 HTTP/HTTPS 요청을 보냄.
 
 4) API 서버가 실행 중인 클러스터 상태를 확인하여 응답
 
@@ -1006,11 +1006,11 @@ echo "source <(kubectl completion bash)" >> ~/.bashrc
 -**kubeconfig**는 kubectl이 쿠버네티스와 통신하는데 필요한 설정 파일
 
 -위치
- # 리눅스 root 계정: /root/.kube/config
- # 일반 사용자: /home/USER/.kube/config
- # 이 파일이 있어야만 kubectl은 올바르게 동작한다.
- # 없으면 다음 오류가 뜬다 : The connection to the server localhost:8080 was refused
- # 즉 kubectl이 "API 서버 주소를 못 찾아서" localhost로 접속하기 때문이다.
+  - 리눅스 root 계정: /root/.kube/config
+  - 일반 사용자: /home/USER/.kube/config
+  - 이 파일이 있어야만 kubectl은 올바르게 동작한다.
+  - 없으면 다음 오류가 뜬다 : The connection to the server localhost:8080 was refused
+  - 즉 kubectl이 "API 서버 주소를 못 찾아서" localhost로 접속하기 때문이다.
 
 ### kubectl 기본 구조(명령 형식)
 
@@ -1023,13 +1023,13 @@ kubectl  [Command]  [Type]  [Name]  [Flags]
 #### Command (명령, 동작: 무엇을 할 것인가?)
 
 Command는 kubectl이 무엇을 해야 하는지를 의미한다.
- # get (조회) 		: EX) kubectl get pods
- # describe (상세 정보)	: EX) kubectl describe node k8s-worker1
- # create (생성)		: EX) kubectl create deployment web --image=nginx
- # delete (삭제)		: EX) kubectl delete pod web-123
- # logs (로그 확인)	: EX) kubectl logs web-pod
- # exec 		: Pod 내부 명령 실행
- # apply (YAML로 생성/수정) EX) kubectl apply -f web.yaml
+  - get (조회) 		: EX) kubectl get pods
+  - describe (상세 정보)	: EX) kubectl describe node k8s-worker1
+  - create (생성)		: EX) kubectl create deployment web --image=nginx
+  - delete (삭제)		: EX) kubectl delete pod web-123
+  - logs (로그 확인)	: EX) kubectl logs web-pod
+  - exec 		: Pod 내부 명령 실행
+  - apply (YAML로 생성/수정) EX) kubectl apply -f web.yaml
 
 #### Type (리소스 종류: 무엇을 대상으로 하는가?)
 
@@ -1037,24 +1037,24 @@ Type은 kubectl이 어떤 쿠버네티스 리소스를 대상으로 작업할지
 즉, Command는 무엇을 할지, Type은 무엇을 대상으로 할지를 의미한다.
 
 -pods
- # 쿠버네티스에서 실행되는 가장 작은 배포 단위
- # 컨테이너 1개 또는 여러 개가 들어있는 실행 단위
- # 예: kubectl get pods
+  - 쿠버네티스에서 실행되는 가장 작은 배포 단위
+  - 컨테이너 1개 또는 여러 개가 들어있는 실행 단위
+  - 예: kubectl get pods
 
 -deployment
- # Pod를 관리하고 자동 복구, 자동 롤링업데이트를 제공하는 상위 컨트롤러
- # 실제 운영 환경에서 가장 많이 사용되는 리소스
- # 예: kubectl get deployment
+  - Pod를 관리하고 자동 복구, 자동 롤링업데이트를 제공하는 상위 컨트롤러
+  - 실제 운영 환경에서 가장 많이 사용되는 리소스
+  - 예: kubectl get deployment
 
 -node
- # 쿠버네티스 클러스터에 참여하는 물리/가상 서버
- # Pod가 배치되는 실제 워커 머신
- # 예: kubectl get nodes
+  - 쿠버네티스 클러스터에 참여하는 물리/가상 서버
+  - Pod가 배치되는 실제 워커 머신
+  - 예: kubectl get nodes
 
 -namespace (ns)
- # 클러스터 안에서 리소스를 구분하는 논리적인 공간
- # 개발/운영/테스트 등 환경 분리 용도로 사용
- # 예: kubectl get ns
+  - 클러스터 안에서 리소스를 구분하는 논리적인 공간
+  - 개발/운영/테스트 등 환경 분리 용도로 사용
+  - 예: kubectl get ns
 
 #### Name (대상 이름: 어떤 리소스를 정확히 지정하는가?)
 
@@ -1075,14 +1075,14 @@ Flags는 옵션이다.
 어떻게 동작할지 설정하는 추가 옵션
 
 대표적인 Flags:
- # -o wide : 더 많은 정보를 출력
- # EX) kubectl get pods -o wide
+  - -o wide : 더 많은 정보를 출력
+  - EX) kubectl get pods -o wide
 
- # -n NAMESPACE : 특정 네임스페이스 조회
- # EX) kubectl get pods -n kube-system
+  - -n NAMESPACE : 특정 네임스페이스 조회
+  - EX) kubectl get pods -n kube-system
 
- # -f FILE : YAML 파일을 지정
- # EX) kubectl apply -f web.yaml
+  - -f FILE : YAML 파일을 지정
+  - EX) kubectl apply -f web.yaml
 
 **정리**: kubectl 명령은 `[Command] [Type] [Name] [Flags]` 구조로 이루어지며, kubeconfig 파일을 통해 API 서버와 통신한다는 점을 이해하면 이후 다양한 리소스 조작 명령을 응용할 수 있다.
 

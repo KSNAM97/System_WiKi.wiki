@@ -61,7 +61,7 @@ k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>  
 -Kubernetes에서 컨테이너를 실행하기 위한 가장 작은 단위
 
 -**Pod**는 쿠버네티스의 기본 실행 단위 쿠버네티스에서 실제 애플리케이션이 실행되는 가장 작은 단위가 바로 Pod이다.
- # 컨테이너를 담는 상자 또는 하나의 서비스(웹 서버 등)가 동작하는 기본 단위
+  - 컨테이너를 담는 상자 또는 하나의 서비스(웹 서버 등)가 동작하는 기본 단위
 
 -**Docker**에서는 컨테이너가 직접 실행되지만, Kubernetes에서는 컨테이너가 Pod 안에서 실행된다.
 
@@ -69,54 +69,54 @@ k8s-worker2   Ready    <none>          57m   v1.35.7   192.168.10.102   <none>  
 
 -컨테이너를 직접 안 쓰고 Pod를 사용하는 이유
  1) 컨테이너를 하나의 실행 단위로 묶기 위해
- # 예: 웹 서버 + 사이드카 로그 수집기(Fluentd)
- # 이 둘은 반드시 같은 네트워크/스토리지 공유가 필요하다.
+  - 예: 웹 서버 + 사이드카 로그 수집기(Fluentd)
+  - 이 둘은 반드시 같은 네트워크/스토리지 공유가 필요하다.
    그래서 Pod 하나 안에 넣어서 한 세트로 움직이게 만든다.
- # 쿠버네티스 스케줄링, 관리 단위가 Pod이기 때문에 쿠버네티스는 컨테이너가 아니라 Pod 단위로 배포, 복구, 이동을 관리한다.
+  - 쿠버네티스 스케줄링, 관리 단위가 Pod이기 때문에 쿠버네티스는 컨테이너가 아니라 Pod 단위로 배포, 복구, 이동을 관리한다.
 
 
 -**Pod의 특징 3가지**
 
 1) IP를 가진다
- # Pod는 생성되면 고유한 **Pod IP**가 하나 생긴다.
- # Pod 안의 모든 컨테이너는 이 IP를 공유한다.
+  - Pod는 생성되면 고유한 **Pod IP**가 하나 생긴다.
+  - Pod 안의 모든 컨테이너는 이 IP를 공유한다.
 
 2) 네임스페이스(네트워크 + 파일시스템) 공유
- # Pod 내부의 컨테이너들은 같은 네트워크(IP, 포트) 같은 localhost 같은 Volume(스토리지)를 공유한다.
- # 즉 Pod = 여러 컨테이너가 한 컴퓨터처럼 행동하는 구조
+  - Pod 내부의 컨테이너들은 같은 네트워크(IP, 포트) 같은 localhost 같은 Volume(스토리지)를 공유한다.
+  - 즉 Pod = 여러 컨테이너가 한 컴퓨터처럼 행동하는 구조
 
 3) 사라졌다가 다시 생길 수 있다
- # Pod는 고정된 존재가 아니다.
- # 재시작되면 IP도 달라진다.
- # 장애 나면 자동 복구할 수 있다.
- # 그래서 Pod는 언제든 교체되는 일회성 실행 단위라고 보면 된다.
+  - Pod는 고정된 존재가 아니다.
+  - 재시작되면 IP도 달라진다.
+  - 장애 나면 자동 복구할 수 있다.
+  - 그래서 Pod는 언제든 교체되는 일회성 실행 단위라고 보면 된다.
 
 
 -Pod는 1개 이상 컨테이너를 포함할 수 있다
 
 -Pod 내부 컨테이너 수
- # 1개 		= 가장 흔한 형태(nginx 한 개 실행)
- # 2개 이상 	= 사이드카 패턴 (로그Agent + 메인앱 등)
- # Pod가 컨테이너 모음이라고 설명하는 이유가 바로 이것이다.
- # 하지만 보통 1컨테이너 = 1개의 Pod 구조로 사용한다.
+  - 1개 		= 가장 흔한 형태(nginx 한 개 실행)
+  - 2개 이상 	= 사이드카 패턴 (로그Agent + 메인앱 등)
+  - Pod가 컨테이너 모음이라고 설명하는 이유가 바로 이것이다.
+  - 하지만 보통 1컨테이너 = 1개의 Pod 구조로 사용한다.
 
 
 -Pod는 직접 만들지 않는다.
- # 실무에서는 거의 절대로 **kubectl run** 으로 Pod를 직접 띄우지 않는다.
+  - 실무에서는 거의 절대로 **kubectl run** 으로 Pod를 직접 띄우지 않는다.
    왜냐하면 Pod는 장애가 발생하면 자동 복구가 안 되고 수평 확장(Replica 증가/감소), 롤링 업데이트도 불가능하다.
- # 실무에서는 **Deployment**라는 컨트롤러가 Pod를 대신 만든다.
- # 직접 Pod 만들기 (테스트 용)
- # Deployment로 Pod 관리 (실무 방식)
+  - 실무에서는 **Deployment**라는 컨트롤러가 Pod를 대신 만든다.
+  - 직접 Pod 만들기 (테스트 용)
+  - Deployment로 Pod 관리 (실무 방식)
 
 
 -Pod는 일회성 존재이다
 
 -Pod는 다음과 같은 특징을 가진다.
- # 고정 IP 아님 (재생성되면 IP가 바뀜)
- # 이름도 변경될 수 있음 (ReplicaSet이 새 Pod 생성)
- # 고장 나면 새 Pod가 자동으로 생성됨 (Deployment가 관리할 때)
- # 일정 주기로 재 시작될 수도 있음
- # 그래서 Pod는 고정된 서버라고 보면 안 되고 언제든 교체되는 실행 단위라고 봐야 한다.
+  - 고정 IP 아님 (재생성되면 IP가 바뀜)
+  - 이름도 변경될 수 있음 (ReplicaSet이 새 Pod 생성)
+  - 고장 나면 새 Pod가 자동으로 생성됨 (Deployment가 관리할 때)
+  - 일정 주기로 재 시작될 수도 있음
+  - 그래서 Pod는 고정된 서버라고 보면 안 되고 언제든 교체되는 실행 단위라고 봐야 한다.
 
 
 -**Pod의 생명주기(Life Cycle)**
@@ -336,34 +336,34 @@ deployment.apps/sol-deploy created
 ```
 
 -**deployment**
- # 리소스 종류(Type)
- # Deployment는 다음 기능을 가진 가장 중요한 쿠버네티스 컨트롤러
- # Pod 자동 생성
- # Pod 개수 유지(replica 관리)
- # Pod 자동 복구
- # 롤링업데이트
- # 롤백
- # 즉, 여러 개의 동일한 파드를 관리하는 상위 관리자
+  - 리소스 종류(Type)
+  - Deployment는 다음 기능을 가진 가장 중요한 쿠버네티스 컨트롤러
+  - Pod 자동 생성
+  - Pod 개수 유지(replica 관리)
+  - Pod 자동 복구
+  - 롤링업데이트
+  - 롤백
+  - 즉, 여러 개의 동일한 파드를 관리하는 상위 관리자
 
 -sol-deploy
- # Deployment의 이름(Name)
- # 리소스를 식별하는 고유 이름
- # kubectl 명령에서 sol-deploy 이라고 부르면 해당 Deployment만 조작
- # EX) kubectl get deployment sol-deploy
- # EX) kubectl delete deployment sol-deploy
+  - Deployment의 이름(Name)
+  - 리소스를 식별하는 고유 이름
+  - kubectl 명령에서 sol-deploy 이라고 부르면 해당 Deployment만 조작
+  - EX) kubectl get deployment sol-deploy
+  - EX) kubectl delete deployment sol-deploy
 
 --image=httpd:latest
- # Pod 내부에서 실행할 컨테이너 이미지 지정
- # httpd:latest = Apache 웹서버 최신 버전 이미지 사용
- # Deployment는 내부적으로 Pod 템플릿을 만들면서 컨테이너 image를 httpd:latest로 설정
- # Pod 3개가 생성되면 각 Pod 안에서 httpd 컨테이너가 실행됨
+  - Pod 내부에서 실행할 컨테이너 이미지 지정
+  - httpd:latest = Apache 웹서버 최신 버전 이미지 사용
+  - Deployment는 내부적으로 Pod 템플릿을 만들면서 컨테이너 image를 httpd:latest로 설정
+  - Pod 3개가 생성되면 각 Pod 안에서 httpd 컨테이너가 실행됨
 
 --replicas=3
- # Deployment가 생성해야 할 Pod 개수(Replica 수) 지정
- # replicas=3 : 항상 3개의 Pod를 유지하라는 뜻
- # Pod 하나가 죽으면 새로운 Pod 자동 생성
- # 노드가 죽어도 다른 노드에 다시 배치
- # 확장이 필요하면 --replicas 변경 가능
+  - Deployment가 생성해야 할 Pod 개수(Replica 수) 지정
+  - replicas=3 : 항상 3개의 Pod를 유지하라는 뜻
+  - Pod 하나가 죽으면 새로운 Pod 자동 생성
+  - 노드가 죽어도 다른 노드에 다시 배치
+  - 확장이 필요하면 --replicas 변경 가능
 
 ```bash
 [root@k8s-master ~]# kubectl get pods

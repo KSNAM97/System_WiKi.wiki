@@ -55,8 +55,8 @@
 -쿠버네티스 클러스터는 크게 **Control Plane**(컨트롤 플레인) 과 **Worker Node**(워커 노드) 로 나뉜다.
 
 1) 마스터(Control Plane) 컴포넌트
- # 클러스터 전체를 관리하고 무엇을, 어떻게 실행할지 결정하는 두뇌 역할
- # 클러스터의 원하는 상태(Desired State)를 관리하고 실제 상태(Current State)가 원하는 상태와 일치하도록 조정한다.
+  - 클러스터 전체를 관리하고 무엇을, 어떻게 실행할지 결정하는 두뇌 역할
+  - 클러스터의 원하는 상태(Desired State)를 관리하고 실제 상태(Current State)가 원하는 상태와 일치하도록 조정한다.
 
 2) 워커 노드(Node) 컴포넌트
  : 실제 컨테이너(Pod)를 실행하는 현장 역할
@@ -104,10 +104,10 @@ Control Plane을 구성하는 핵심 컴포넌트들을 순서대로 설명한�
 -적절한 Node를 선택한 후 해당 정보를 API Server에 반영한다.
 
 -판단 기준
- # Node의 CPU / Memory 여유
- # Pod의 resource request/limit
- # nodeSelector, affinity/Anti-Affinity, taint/toleration
- # 이미 실행 중인 Pod 분포
+  - Node의 CPU / Memory 여유
+  - Pod의 resource request/limit
+  - nodeSelector, affinity/Anti-Affinity, taint/toleration
+  - 이미 실행 중인 Pod 분포
 
 -kube-scheduler는 실제로 Pod를 실행하지는 않는다.
 -Pod는 Node A 또는 Node B에서 실행해라라고 결정만 한다.
@@ -122,21 +122,21 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
  사용자가 선언한 원하는 상태(Desired State) 와 비교 후 두 상태가 다르면 원하는 상태가 되도록 자동으로 조정한다.
 
 -대표적인 컨트롤러들
- # Deployment Controller
- # ReplicaSet Controller
- # DaemonSet Controller
- # Node Controller
- # Job Controller / CronJob Controller
+  - Deployment Controller
+  - ReplicaSet Controller
+  - DaemonSet Controller
+  - Node Controller
+  - Job Controller / CronJob Controller
 
 -동작 개념
- # 현재 상태(current state) 확인
- # 원하는 상태(desired state)와 비교
- # 다르면 자동으로 조치
+  - 현재 상태(current state) 확인
+  - 원하는 상태(desired state)와 비교
+  - 다르면 자동으로 조치
 
 예시
- # Pod 3개가 필요하다고 선언
- # 실제 Pod가 2개만 실행 중
- # 현재 상태와 원하는 상태를 비교해서 새 Pod 1개 생성
+  - Pod 3개가 필요하다고 선언
+  - 실제 Pod가 2개만 실행 중
+  - 현재 상태와 원하는 상태를 비교해서 새 Pod 1개 생성
 
 **정리:** Control Plane의 4대 컴포넌트(API Server, etcd, Scheduler, Controller Manager)는 각각 관문/저장소/배치결정/상태조정 역할을 나누어 맡는다. 이어서 실제 실행을 담당하는 Worker Node 컴포넌트를 살펴본다.
 
@@ -154,13 +154,13 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 -각 Worker Node마다 하나씩 실행되며, 백그라운드에서 지속적으로 동작하는 데몬 형태의 프로세스
 
 -주요 역할
- # API Server와 통신하여 자신의 Node에 배정된 Pod 정보를 확인
- # API Server의 리소스 변경 사항을 Watch 방식으로 감시
+  - API Server와 통신하여 자신의 Node에 배정된 Pod 정보를 확인
+  - API Server의 리소스 변경 사항을 Watch 방식으로 감시
   (Watch : 변경사항이 생기면 나한테 알려줘"라고 API Server에 등록해 놓는 방식)
- # 자신에게 할당된 Pod가 정상적으로 실행되고 있는지 관리
- # Container Runtime에 컨테이너의 생성·실행·중지 등의 작업을 요청
- # 컨테이너와 Pod의 상태를 지속적으로 확인
- # Pod 및 Node의 상태 정보를 API Server에 보고
+  - 자신에게 할당된 Pod가 정상적으로 실행되고 있는지 관리
+  - Container Runtime에 컨테이너의 생성·실행·중지 등의 작업을 요청
+  - 컨테이너와 Pod의 상태를 지속적으로 확인
+  - Pod 및 Node의 상태 정보를 API Server에 보고
 
 -Pod를 실제로 실행하는 것은 kubelet 자체가 아니라 Container Runtime이다.
 
@@ -170,15 +170,15 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 
 -Kubernetes의 Service 네트워크 기능을 구현하는 데 관여한다.
 -Service로 들어온 트래픽을 적절한 Pod로 전달할 수 있도록 Node의 네트워크 규칙을 관리한다.
- # Service 동작 구현
- # iptables / ipvs 규칙 설정
- # Pod 간 통신, 로드밸런싱 지원
+  - Service 동작 구현
+  - iptables / ipvs 규칙 설정
+  - Pod 간 통신, 로드밸런싱 지원
 
 예시) Service IP로 요청 : kube-proxy가 규칙에 따라 여러 Pod 중 하나로 트래픽 전달
 
 핵심 포인트
- # L4 레벨 트래픽 제어
- # 쿠버네티스 내부 네트워크의 핵심
+  - L4 레벨 트래픽 제어
+  - 쿠버네티스 내부 네트워크의 핵심
 
 ### 3) Container Runtime
 
@@ -186,9 +186,9 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 
 -실제로 컨테이너를 실행하는 엔진
 -대표 종류
- # containerd	: 현재 쿠버네티스에서 가장 널리 쓰이는 컨테이너 런타임
- # CRI-O		: Docker 기능 없이 쿠버네티스 실행에 필요한 최소 기능만 제공
- # (과거) Docker	: 예전 쿠버네티스에서 사용되던 컨테이너 런타임
+  - containerd	: 현재 쿠버네티스에서 가장 널리 쓰이는 컨테이너 런타임
+  - CRI-O		: Docker 기능 없이 쿠버네티스 실행에 필요한 최소 기능만 제공
+  - (과거) Docker	: 예전 쿠버네티스에서 사용되던 컨테이너 런타임
 
 **정리:** Worker Node는 kubelet(에이전트) - kube-proxy(네트워크) - Container Runtime(실행 엔진) 3요소로 구성된다.
 
@@ -197,23 +197,23 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 ## 전체 구성요소
 
 -개발자 PC
- # Docker(또는 빌드 도구)	: 이미지 생성
- # kubectl			: 배포 요청 전송
+  - Docker(또는 빌드 도구)	: 이미지 생성
+  - kubectl			: 배포 요청 전송
 
 -이미지 저장소(Registry)
- # Docker Hub / GitHub Container Registry / ECR
- # 이미지 보관 창고
+  - Docker Hub / GitHub Container Registry / ECR
+  - 이미지 보관 창고
 
 -쿠버네티스 Control Plane
- # API Server		: 접수/조회/권한/상태 관리
- # etcd			: 상태 저장소
- # Scheduler		: 어느 워커에 배치할지 결정
- # Controller Manager	: 지금 상태가 사용자가 원한 상태와 다르면 자동으로 계속 수정하는 역할
+  - API Server		: 접수/조회/권한/상태 관리
+  - etcd			: 상태 저장소
+  - Scheduler		: 어느 워커에 배치할지 결정
+  - Controller Manager	: 지금 상태가 사용자가 원한 상태와 다르면 자동으로 계속 수정하는 역할
 
 -쿠버네티스 Worker Node
- # kubelet	: 현장 에이전트(명령 감시, 실행 지시, 상태 보고)
- # containerd	: 컨테이너 런타임(이미지 pull, 컨테이너 실행)
- # CNI(네트워크 플러그인): Pod IP/통신 구성
+  - kubelet	: 현장 에이전트(명령 감시, 실행 지시, 상태 보고)
+  - containerd	: 컨테이너 런타임(이미지 pull, 컨테이너 실행)
+  - CNI(네트워크 플러그인): Pod IP/통신 구성
 
 **정리:** 개발자 PC, 이미지 레지스트리, Control Plane, Worker Node가 각각의 역할로 연결되어 하나의 배포 파이프라인을 이룬다. 다음 절에서 이 흐름을 0~6단계로 나눠 자세히 추적한다.
 
@@ -224,8 +224,8 @@ EX) 회사에서 업무를 직원에게 배정하는 관리자 역할
 ### 0단계) 개발자 로컬 환경 (컨테이너 이미지 생성)
 
 -실행 파일 + 라이브러리 + 설정을 하나로 묶어서 이미지로 만든다.
- # 쿠버네티스는 소스코드를 실행하지 않고 이미지를 실행한다.
- # 즉, 쿠버네티스에서 파드를 실행하려면 반드시 이미지 형태여야 한다.
+  - 쿠버네티스는 소스코드를 실행하지 않고 이미지를 실행한다.
+  - 즉, 쿠버네티스에서 파드를 실행하려면 반드시 이미지 형태여야 한다.
 
 ```bash
 docker build -t hub.example.com/nginx .
@@ -234,8 +234,8 @@ docker push hub.example.com/myapp:1.0
 ```
 
 중요 포인트
- # 쿠버네티스는 이미지를 직접 만드는 도구가 아니다.
- # 이미지는 반드시 Docker 같은 도구로 미리 만들어져 있어야 한다.
+  - 쿠버네티스는 이미지를 직접 만드는 도구가 아니다.
+  - 이미지는 반드시 Docker 같은 도구로 미리 만들어져 있어야 한다.
 
 ### 1단계) 사용자가 원하는 상태를 선언
 
@@ -258,8 +258,8 @@ docker push hub.example.com/myapp:1.0
 -Controller Manager는 쿠버네티스에서 감시와 조정을 담당하는 관리자다.
 
 -이 컴포넌트는 API Server에 저장된 정보를 계속 지켜보면서 다음 질문을 반복한다.
- # 지금 클러스터 상태가 사용자가 원한 상태와 같은가?
- # 예를 들어 Pod가 3개여야 하는데 실제로는 2개만 실행 중이라면 Controller Manager는 상태가 어긋났다고 판단한다.
+  - 지금 클러스터 상태가 사용자가 원한 상태와 같은가?
+  - 예를 들어 Pod가 3개여야 하는데 실제로는 2개만 실행 중이라면 Controller Manager는 상태가 어긋났다고 판단한다.
 
 -중요한 점은 이 감시는 한 번만 이루어지는 것이 아니라 클러스터가 살아 있는 동안 계속 반복된다.
 
@@ -324,33 +324,33 @@ docker push hub.example.com/myapp:1.0
 ### namespace 특징 3가지
 
 -분리(격리)
- # 팀/서비스/환경별로 리소스를 분리해서 관리
- # dev, test, prod를 namespace로 분리
+  - 팀/서비스/환경별로 리소스를 분리해서 관리
+  - dev, test, prod를 namespace로 분리
 
 -이름 충돌 방지
- # 같은 이름을 서로 다른 namespace에 만들 수 있음
- # 예: dev/web, prod/web
+  - 같은 이름을 서로 다른 namespace에 만들 수 있음
+  - 예: dev/web, prod/web
 
 -권한과 자원 제한 적용
- # 특정 namespace에만 접근 가능하게 권한을 줄 수 있다.(RBAC)
- # 특정 namespace는 CPU/메모리를 얼마까지 쓰게 제한할 수 있다.(ResourceQuota)
+  - 특정 namespace에만 접근 가능하게 권한을 줄 수 있다.(RBAC)
+  - 특정 namespace는 CPU/메모리를 얼마까지 쓰게 제한할 수 있다.(ResourceQuota)
 
 -namespace에 속하는 리소스(대부분)
- # Pod
- # Deployment
- # ReplicaSet
- # Service
- # ConfigMap
- # Secret
- # Ingress(설치 방식에 따라 다를 수 있음)
- # Job, CronJob 등
+  - Pod
+  - Deployment
+  - ReplicaSet
+  - Service
+  - ConfigMap
+  - Secret
+  - Ingress(설치 방식에 따라 다를 수 있음)
+  - Job, CronJob 등
 
 -namespace에 속하지 않는 리소스(클러스터 전체 공용)
- # Node
- # PersistentVolume(PV)
- # StorageClass
- # Namespace 자체
- # ClusterRole / ClusterRoleBinding(권한 관련)
+  - Node
+  - PersistentVolume(PV)
+  - StorageClass
+  - Namespace 자체
+  - ClusterRole / ClusterRoleBinding(권한 관련)
 
 **정리:** namespace는 격리, 이름 충돌 방지, 권한/자원 제한이라는 세 가지 특징으로 클러스터를 논리적으로 나눈다.
 
@@ -406,35 +406,35 @@ kube-scheduler-k8s-master                 1/1     Running   2 (137m ago)   20h
 
 컴포넌트 설명:
 -coredns-7d764666f9-2dwdd
- # 클러스터 내부 DNS 역할
- # Service 이름을 IP로 해석해 주는 핵심 컴포넌트
- # Pod 간 서비스 이름 기반 통신에 사용
+  - 클러스터 내부 DNS 역할
+  - Service 이름을 IP로 해석해 주는 핵심 컴포넌트
+  - Pod 간 서비스 이름 기반 통신에 사용
 
 -coredns-7d764666f9-klkhq
- # CoreDNS 이중화용 Pod
- # 하나의 CoreDNS Pod에 문제가 생겨도 DNS 서비스가 유지되도록 복수 개 실행
+  - CoreDNS 이중화용 Pod
+  - 하나의 CoreDNS Pod에 문제가 생겨도 DNS 서비스가 유지되도록 복수 개 실행
 
 -etcd-k8s-master
- # Kubernetes 클러스터의 모든 상태 정보를 저장하는 Key-Value 저장소
- # Pod, Deployment, Service, ConfigMap 등의 상태 정보 저장
+  - Kubernetes 클러스터의 모든 상태 정보를 저장하는 Key-Value 저장소
+  - Pod, Deployment, Service, ConfigMap 등의 상태 정보 저장
 
 -kube-apiserver-k8s-master
- # Kubernetes API의 중심
- # kubectl, Controller, Scheduler 등의 요청을 처리하는 API Server
- # Kubernetes의 모든 제어 요청이 이 컴포넌트를 통해 전달됨
+  - Kubernetes API의 중심
+  - kubectl, Controller, Scheduler 등의 요청을 처리하는 API Server
+  - Kubernetes의 모든 제어 요청이 이 컴포넌트를 통해 전달됨
 
 -kube-controller-manager-k8s-master
- # 원하는 상태(Desired State)를 유지하도록 감시하는 Controller 모음
- # Pod 개수 유지, Node 상태 감시, 자동 복구 등을 담당
+  - 원하는 상태(Desired State)를 유지하도록 감시하는 Controller 모음
+  - Pod 개수 유지, Node 상태 감시, 자동 복구 등을 담당
 
 -kube-scheduler-k8s-master
- # 새로 생성되는 Pod를 어떤 Node에 배치할지 결정
- # 실제 Pod 실행은 하지 않고 배치할 Node만 결정
+  - 새로 생성되는 Pod를 어떤 Node에 배치할지 결정
+  - 실제 Pod 실행은 하지 않고 배치할 Node만 결정
 
 -kube-proxy-bxjvw / kube-proxy-gbr4f / kube-proxy-rwhkc
- # 각 Node에서 네트워크 통신을 관리하는 컴포넌트
- # Service로 들어온 트래픽을 실제 Pod로 전달
- # iptables 또는 nftables 등의 네트워크 규칙을 관리
+  - 각 Node에서 네트워크 통신을 관리하는 컴포넌트
+  - Service로 들어온 트래픽을 실제 Pod로 전달
+  - iptables 또는 nftables 등의 네트워크 규칙을 관리
 
 ```bash
 [root@k8s-master ~]# kubectl  get  pod  -n kube-flannel
@@ -509,8 +509,8 @@ pod/mypod unchanged
 -리눅스 명령어와 kubectl에서는 옵션을 크게 짧은 옵션(short option)과 긴 옵션(long option)으로 구분한다.
 
 -짧은 옵션 (Short Option)
- # 옵션 앞에 - 를 사용한다.
- # 한 글자로 표현하는 경우가 많다.
+  - 옵션 앞에 - 를 사용한다.
+  - 한 글자로 표현하는 경우가 많다.
 
 ```
 -n       =  --namespace
@@ -1018,9 +1018,9 @@ nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
 -쿠버네티스 클러스터는 여러 팀 / 여러 서비스가 같이 쓰는 서버 묶음이다.
 
 -자원 제한이 없으면
- # 한 팀이 실수로 파드를 무한히 생성
- # 어떤 파드가 메모리, CPU를 과도하게 사용
- # 다른 팀 서비스가 갑자기 느려지거나 죽음
+  - 한 팀이 실수로 파드를 무한히 생성
+  - 어떤 파드가 메모리, CPU를 과도하게 사용
+  - 다른 팀 서비스가 갑자기 느려지거나 죽음
 
 -여기서 등장하는 개념이 **ResourceQuota** 와 **LimitRange**다.
 
@@ -1034,34 +1034,34 @@ nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
  쉽게 말하면 "이 네임스페이스는 총량이 여기까지다." 라고 말하는 규칙이다.
 
 -ResourceQuota가 제한하는 것들
- # pods
- # requests.cpu / limits.cpu
- # requests.memory / limits.memory
- # services
+  - pods
+  - requests.cpu / limits.cpu
+  - requests.memory / limits.memory
+  - services
 
 -pods
- # 해당 네임스페이스에서 생성할 수 있는 파드의 최대 개수를 제한
- # 예: pods: 10 (이 네임스페이스에는 파드를 최대 10개까지만 생성 가능)
+  - 해당 네임스페이스에서 생성할 수 있는 파드의 최대 개수를 제한
+  - 예: pods: 10 (이 네임스페이스에는 파드를 최대 10개까지만 생성 가능)
 
 -requests.cpu
- # 파드들이 "최소로 보장받고 싶다"고 요청한 CPU의 총합 제한
- # 예: requests.cpu: 2 (이 네임스페이스의 모든 파드 CPU 요청 합계는 2코어를 넘을 수 없음)
+  - 파드들이 "최소로 보장받고 싶다"고 요청한 CPU의 총합 제한
+  - 예: requests.cpu: 2 (이 네임스페이스의 모든 파드 CPU 요청 합계는 2코어를 넘을 수 없음)
 
 -limits.cpu
- # 실제로 파드가 사용할 수 있는 CPU 최대치의 총합 제한
- # 예: limits.cpu: 4 (모든 파드의 CPU limit 합계는 4코어를 초과할 수 없음)
+  - 실제로 파드가 사용할 수 있는 CPU 최대치의 총합 제한
+  - 예: limits.cpu: 4 (모든 파드의 CPU limit 합계는 4코어를 초과할 수 없음)
 
 -requests.memory
- # 파드들이 "최소 보장 메모리"로 요청한 값의 총합 제한
- # 예: requests.memory: 2Gi
+  - 파드들이 "최소 보장 메모리"로 요청한 값의 총합 제한
+  - 예: requests.memory: 2Gi
 
 -limits.memory
- # 파드들이 실제로 사용할 수 있는 메모리 최대치의 총합 제한
- # 예: limits.memory: 4Gi
+  - 파드들이 실제로 사용할 수 있는 메모리 최대치의 총합 제한
+  - 예: limits.memory: 4Gi
 
 -services
- # 네임스페이스에서 생성 가능한 Service 객체 개수 제한
- # 예: services: 5
+  - 네임스페이스에서 생성 가능한 Service 객체 개수 제한
+  - 예: services: 5
 
 **정리:** ResourceQuota는 pods 개수, requests/limits의 cpu·memory, services 개수 등 네임스페이스 단위의 총량을 통제한다. 다음은 파드 하나하나에 적용되는 LimitRange다.
 
@@ -1075,37 +1075,37 @@ nginx-custom-deploy-6ccb7f6479-tcgtx    1/1     Running   0          8s
  쉽게 말하면 파드 하나당 규칙이다.
 
 -LimitRange가 하는 핵심 역할
- # 너무 작은 값 방지 (말도 안 되는 파드 생성 방지)
- # 너무 큰 값 방지 (한 파드가 자원 독점하는 것 방지)
- # request / limit 안 적어도 기본값 강제 (아무 생각 없이 만든 파드를 통제)
+  - 너무 작은 값 방지 (말도 안 되는 파드 생성 방지)
+  - 너무 큰 값 방지 (한 파드가 자원 독점하는 것 방지)
+  - request / limit 안 적어도 기본값 강제 (아무 생각 없이 만든 파드를 통제)
 
 ### LimitRange 주요 설정값
 
 -default
- # Pod/Container에 limits를 작성하지 않았을 때 자동으로 적용되는 기본 Limit 값
+  - Pod/Container에 limits를 작성하지 않았을 때 자동으로 적용되는 기본 Limit 값
 
 -defaultRequest
- # Pod/Container에 requests를 작성하지 않았을 때 자동으로 적용되는 기본 Request 값
+  - Pod/Container에 requests를 작성하지 않았을 때 자동으로 적용되는 기본 Request 값
 
 -min
- # 사용자가 설정할 수 있는 최소 requests/limits 값
- # 이 값보다 작게 설정하면 Pod 생성이 거부됨
+  - 사용자가 설정할 수 있는 최소 requests/limits 값
+  - 이 값보다 작게 설정하면 Pod 생성이 거부됨
 
 -max
- # 사용자가 설정할 수 있는 최대 requests/limits 값
- # 이 값보다 크게 설정하면 Pod 생성이 거부됨
+  - 사용자가 설정할 수 있는 최대 requests/limits 값
+  - 이 값보다 크게 설정하면 Pod 생성이 거부됨
 
 ### ResourceQuota와 LimitRange 차이
 
 -ResourceQuota
- # 범위: 네임스페이스 전체
- # 목적: 전체 자원 총량 통제
- # 예: 파드 최대 10개, CPU 총합 2코어
+  - 범위: 네임스페이스 전체
+  - 목적: 전체 자원 총량 통제
+  - 예: 파드 최대 10개, CPU 총합 2코어
 
 -LimitRange
- # 범위: 파드/컨테이너 하나
- # 목적: 파드 크기 규격화
- # 예: 파드 메모리 128Mi ~ 512Mi
+  - 범위: 파드/컨테이너 하나
+  - 목적: 파드 크기 규격화
+  - 예: 파드 메모리 128Mi ~ 512Mi
 
 -LimitRange로 파드 모양을 통제, ResourceQuota로 네임스페이스 전체 규모를 통제하는 조합으로 운영 단위를 만든다.
 
@@ -1524,10 +1524,10 @@ Error from server (Forbidden): error when creating "rq-step2-no-limit-quota-pod.
 ```
 
 -ResourceQuota가 보는 항목은 4개다
- # requests.cpu
- # requests.memory
- # limits.cpu
- # limits.memory
+  - requests.cpu
+  - requests.memory
+  - limits.cpu
+  - limits.memory
 
 -파드에 resources가 없으면(= requests/limits 미기재) 쿠버네티스 입장에서는
  이 파드의 requests.cpu는 얼마지 알 수 없다.
