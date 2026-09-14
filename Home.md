@@ -240,6 +240,7 @@ Amazon Web Services 클라우드 기초 개념 및 핵심 서비스
 | [AWS-T07-Decoupling-SQS.md](AWS-T07-Decoupling-SQS) | 디커플링 개념, 결합(Coupling) 유형, Amazon SQS(Standard/FIFO, 멱등성, 메시지 상태, Producer/Consumer, Visibility Timeout, Long/Short Polling) |
 | [AWS-T08-SNS.md](AWS-T08-SNS) | Amazon SNS(Pub/Sub, Fan Out), SNS vs SQS, 메시지 필터링, SQS/SNS FIFO(Deduplication ID, Message Group ID), SNS FIFO Archive/Replay |
 | [AWS-T09-Route53.md](AWS-T09-Route53) | DNS 개념, 도메인·APEX·서브도메인, 레코드 종류(A·AAAA·CNAME·Alias·NS·MX·TXT), TTL, Hosted Zone, Alias Record 우선 사용 이유, 라우팅 정책, 도메인 등록(Route 53 vs 외부) |
+| [AWS-T10-Route53-HealthCheck-RoutingPolicy.md](AWS-T10-Route53-HealthCheck-RoutingPolicy) | Route 53 Health Check(모니터링 대상·리소스 점검 방식·18% 상태 판정 규칙·조합), 8가지 라우팅 정책(Simple·Failover·Geolocation·Geoproximity·Latency-Based·IP-based·Multivalue Answer·Weighted) 비교와 실무 포인트 |
 
 ### 가이드
 
@@ -257,6 +258,7 @@ Amazon Web Services 클라우드 기초 개념 및 핵심 서비스
 | [AWS-G10-SNS-Practice.md](AWS-G10-SNS-Practice) | S3 업로드를 Lambda로 감지해 SNS 알림 발행, EventBridge 이벤트 패턴 필터링(버킷+접두사/버킷만/필터 없음) |
 | [AWS-G11-SNS-FIFO-Practice.md](AWS-G11-SNS-FIFO-Practice) | EC2에 SQS FIFO 소비자(user-data) 배포, SNS FIFO 알림 발행·수신 확인, SNS 메시지 봉투 구조와 필드별 의미 |
 | [AWS-G12-HA-Web-Service-Practice.md](AWS-G12-HA-Web-Service-Practice) | VPC(Public/Private Subnet)+S3+IAM Role+보안 그룹+Launch Template(User Data)+Target Group+ALB+Auto Scaling Group+Route 53을 통합한 고가용성 웹 서비스 구축, 트래픽 흐름 정리, 장애 테스트 |
+| [AWS-G13-Route53-Failover-Practice.md](AWS-G13-Route53-Failover-Practice) | Primary/Secondary EC2 준비(User Data 자동화 vs scp 수동 배포), S3 정적 웹 호스팅 백업(선택), Route 53 Health Check 생성, Failover 레코드(Primary/Secondary) 구성, 장애 조치 테스트, DNS 전파 확인(whatsmydns.net), Health Check 조합 활용 |
 
 ## Python
 

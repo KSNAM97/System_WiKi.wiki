@@ -121,6 +121,7 @@
 - [AWS-T07. 디커플링 서비스와 SQS](AWS-T07-Decoupling-SQS)
 - [AWS-T08. SNS (Simple Notification Service)](AWS-T08-SNS)
 - [AWS-T09. Route 53](AWS-T09-Route53)
+- [AWS-T10. Route 53 Health Check와 라우팅 정책](AWS-T10-Route53-HealthCheck-RoutingPolicy)
 
 **2. 가이드**
 - [AWS-G01. AWS 가입하기](AWS-G01-Signup)
@@ -135,6 +136,7 @@
 - [AWS-G10. SNS 실습 (S3 업로드 알림 · EventBridge)](AWS-G10-SNS-Practice)
 - [AWS-G11. SNS FIFO 실습 (SQS FIFO 소비자 배포)](AWS-G11-SNS-FIFO-Practice)
 - [AWS-G12. 고가용성 웹 서비스 구축 종합 실습 (VPC+S3+EC2+ALB+ASG+Route53)](AWS-G12-HA-Web-Service-Practice)
+- [AWS-G13. Route 53 Failover 라우팅 실습 (Health Check + Failover)](AWS-G13-Route53-Failover-Practice)
 
 ---
 
