@@ -262,6 +262,37 @@ Amazon Web Services 클라우드 기초 개념 및 핵심 서비스
 | [AWS-G13-Route53-Failover-Practice.md](AWS-G13-Route53-Failover-Practice) | Primary/Secondary EC2 준비(User Data 자동화 vs scp 수동 배포), S3 정적 웹 호스팅 백업(선택), Route 53 Health Check 생성, Failover 레코드(Primary/Secondary) 구성, 장애 조치 테스트, DNS 전파 확인(whatsmydns.net), Health Check 조합 활용 |
 | [AWS-G14-CloudFront-Practice.md](AWS-G14-CloudFront-Practice) | S3 Origin + OAC로 CloudFront 전용 접근 구성, Origin Group으로 Primary/Secondary EC2 장애 조치, Behavior로 정적 콘텐츠(S3)와 API(ALB→EC2) 요청 분기, 캐시 무효화(Invalidation) vs 버저닝 실습 팁 |
 
+### AWS 실습 파일
+
+| 파일 | 내용 |
+|------|------|
+| [AWS-L01-EC2-Lab-Files.md](AWS-L01-EC2-Lab-Files) | 이론 2. AWS EC2 - 배포와 가이드 3~5에서 사용하는 명령어·User Data·SDK 예제 파일을 모은 문서다. 인증 정보 값은 `<ACCESS_KEY_ID>`, `<SECRET_ACCESS_KEY>`로 가렸다. |
+| [AWS-L02-VPC-Lab-Files.md](AWS-L02-VPC-Lab-Files) | 이론 3. AWS VPC와 가이드 6·7·12에서 사용하는 User Data, MariaDB 접속 계정, VPC Endpoint 구분, EFS 마운트 cloud-config를 모은 문서다. |
+| [AWS-L03-S3-Lab-Files.md](AWS-L03-S3-Lab-Files) | 이론 4. AWS S3와 가이드 7에서 사용하는 AWS CLI 명령, 버킷 정책 JSON, 이미지 리사이즈 Lambda 코드를 모은 문서다. |
+| [AWS-L04-RDS-Lab-Files.md](AWS-L04-RDS-Lab-Files) | 이론 5. AWS RDS와 가이드 8(WordPress 3-Tier)에서 사용하는 SQL·IAM DB 인증 명령, User Data, wp-config 템플릿을 모은 문서다. DB 비밀번호와 엔드포인트는 가렸다. |
+| [AWS-L06-Monitoring-Lab-Files.md](AWS-L06-Monitoring-Lab-Files) | 이론 6. AWS CloudWatch와 가이드 9에서 사용하는 CloudWatch Agent 설정, 로그 수집 JSON, httpd.conf를 모은 문서다. |
+| [AWS-L07-Decoupling-Lab-Files.md](AWS-L07-Decoupling-Lab-Files) | 이론 9·10과 가이드 10·11에서 사용하는 Lambda 코드, EventBridge 이벤트 패턴, SNS 메시지 봉투 예시를 모은 문서다. 계정 ID는 `123456789012`로 가렸다. |
+| [AWS-L08-Route53-Lab-Files.md](AWS-L08-Route53-Lab-Files) | 이론 11과 가이드 13에서 사용하는 User Data와 확인 명령을 모은 문서다. |
+| [AWS-L09-CloudFront-Lab-Files.md](AWS-L09-CloudFront-Lab-Files) | 이론 12와 가이드 14에서 사용하는 명령, Origin 테스트 페이지, 버저닝 정적 파일을 모은 문서다. |
+
+## Terraform
+
+Terraform(IaC) 환경 구축
+
+| 파일 | 내용 |
+|------|------|
+| [TF-01-Environment-Setup.md](TF-01-Environment-Setup) | AWS CLI 프로파일, 플러그인 캐시(TF_PLUGIN_CACHE_DIR), VS Code 포맷터, main.tf 골격, user_data 예시, init/plan/apply 순서 |
+| [TF-02-AWS-Overview.md](TF-02-AWS-Overview) | Terraform - AWS와 Terraform 개요 이론·실습 정리 |
+| [TF-03-HCL.md](TF-03-HCL) | Terraform - HCL 문법 이론·실습 정리 |
+| [TF-04-Provider.md](TF-04-Provider) | Terraform - Provider 이론·실습 정리 |
+| [TF-05-EC2-VPC.md](TF-05-EC2-VPC) | Terraform - EC2 · VPC 이론·실습 정리 |
+| [TF-06-Modules.md](TF-06-Modules) | Terraform - Modules 이론·실습 정리 |
+| [TF-07-S3.md](TF-07-S3) | Terraform - S3 이론·실습 정리 |
+| [TF-08-RDS.md](TF-08-RDS) | Terraform - RDS 이론·실습 정리 |
+| [TF-09-ALB-ASG.md](TF-09-ALB-ASG) | Terraform - ALB · ASG 이론·실습 정리 |
+| [TF-10-IAM.md](TF-10-IAM) | Terraform - IAM 이론·실습 정리 |
+| [TF-11-Practice-Files.md](TF-11-Practice-Files) | Terraform 실습 파일 모음(폴더별 개요, 핵심 리소스, 저장소 링크) |
+
 ## Python
 
 Python 기초 문법 정리

@@ -140,6 +140,31 @@
 - [AWS-G13. Route 53 Failover 라우팅 실습 (Health Check + Failover)](AWS-G13-Route53-Failover-Practice)
 - [AWS-G14. CloudFront 실습 (OAC 접근 제어 · Origin Group Failover · Behavior 라우팅)](AWS-G14-CloudFront-Practice)
 
+- [AWS-L01. AWS EC2 - 실습 파일](AWS-L01-EC2-Lab-Files)
+- [AWS-L02. AWS VPC - 실습 파일](AWS-L02-VPC-Lab-Files)
+- [AWS-L03. AWS S3 - 실습 파일](AWS-L03-S3-Lab-Files)
+- [AWS-L04. AWS RDS - 실습 파일](AWS-L04-RDS-Lab-Files)
+- [AWS-L06. AWS CloudWatch - 실습 파일](AWS-L06-Monitoring-Lab-Files)
+- [AWS-L07. AWS 디커플링(SQS · SNS) - 실습 파일](AWS-L07-Decoupling-Lab-Files)
+- [AWS-L08. Amazon Route 53 - 실습 파일](AWS-L08-Route53-Lab-Files)
+- [AWS-L09. Amazon CloudFront - 실습 파일](AWS-L09-CloudFront-Lab-Files)
+
+---
+
+### 🏗️ Terraform
+
+- [TF-01. Terraform 환경 구축 (AWS CLI · 플러그인 캐시 · VS Code)](TF-01-Environment-Setup)
+- [TF-02. Terraform - AWS와 Terraform 개요](TF-02-AWS-Overview)
+- [TF-03. Terraform - HCL 문법](TF-03-HCL)
+- [TF-04. Terraform - Provider](TF-04-Provider)
+- [TF-05. Terraform - EC2 · VPC](TF-05-EC2-VPC)
+- [TF-06. Terraform - Modules](TF-06-Modules)
+- [TF-07. Terraform - S3](TF-07-S3)
+- [TF-08. Terraform - RDS](TF-08-RDS)
+- [TF-09. Terraform - ALB · ASG](TF-09-ALB-ASG)
+- [TF-10. Terraform - IAM](TF-10-IAM)
+- [TF-11. Terraform 실습 파일 모음](TF-11-Practice-Files)
+
 ---
 
 ### 🐍 Python
