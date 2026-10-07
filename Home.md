@@ -262,6 +262,27 @@ Amazon Web Services 클라우드 기초 개념 및 핵심 서비스
 | [AWS-G13-Route53-Failover-Practice.md](AWS-G13-Route53-Failover-Practice) | Primary/Secondary EC2 준비(User Data 자동화 vs scp 수동 배포), S3 정적 웹 호스팅 백업(선택), Route 53 Health Check 생성, Failover 레코드(Primary/Secondary) 구성, 장애 조치 테스트, DNS 전파 확인(whatsmydns.net), Health Check 조합 활용 |
 | [AWS-G14-CloudFront-Practice.md](AWS-G14-CloudFront-Practice) | S3 Origin + OAC로 CloudFront 전용 접근 구성, Origin Group으로 Primary/Secondary EC2 장애 조치, Behavior로 정적 콘텐츠(S3)와 API(ALB→EC2) 요청 분기, 캐시 무효화(Invalidation) vs 버저닝 실습 팁 |
 
+### AWS 강의 노트 (HWP 원본)
+
+| 파일 | 내용 |
+|------|------|
+| [AWS-N01-Cloud-Fundamentals.md](AWS-N01-Cloud-Fundamentals) | AWS 클라우드 기초 개념 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N02-EC2-Deployment-1.md](AWS-N02-EC2-Deployment-1) | AWS EC2 - 배포 (1) - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N03-EC2-Deployment-2.md](AWS-N03-EC2-Deployment-2) | AWS EC2 - 배포 (2) - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N04-VPC.md](AWS-N04-VPC) | Amazon VPC - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N05-Endpoint-EFS.md](AWS-N05-Endpoint-EFS) | VPC Endpoint · EFS - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N06-S3.md](AWS-N06-S3) | AWS S3 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N07-S3-Policy.md](AWS-N07-S3-Policy) | S3 정책 만들기 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N08-RDS.md](AWS-N08-RDS) | AWS RDS - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N09-3Tier-Practice.md](AWS-N09-3Tier-Practice) | 3-Tier Architecture 실습 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N10-WordPress-Cluster.md](AWS-N10-WordPress-Cluster) | WordPress 서버 클러스터 구성 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N11-CloudWatch.md](AWS-N11-CloudWatch) | Amazon CloudWatch 기초 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N12-Decoupling-SQS.md](AWS-N12-Decoupling-SQS) | AWS 디커플링 서비스 (SQS) - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N13-Decoupling-SNS.md](AWS-N13-Decoupling-SNS) | AWS 디커플링 서비스 (SNS) - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N14-Route53.md](AWS-N14-Route53) | Amazon Route 53 - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N15-Route53-HealthCheck.md](AWS-N15-Route53-HealthCheck) | Route 53 Health Check · Routing Policy - 강의 노트 (HWP 원본 이미지·설정 포함) |
+| [AWS-N16-CloudFront.md](AWS-N16-CloudFront) | Amazon CloudFront - 강의 노트 (HWP 원본 이미지·설정 포함) |
+
 ### AWS 실습 파일
 
 | 파일 | 내용 |
